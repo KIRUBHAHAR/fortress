@@ -1,0 +1,1904 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Fortress v12.1 — Predictive Stock Finder (F&amp;O + BTST)</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121826;
+    --panel2: #182134;
+    --border: #25314d;
+    --text: #e6edf7;
+    --muted: #8ea0c0;
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.14);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.14);
+    --blue: #3b82f6;
+    --blue-bg: rgba(59, 130, 246, 0.14);
+    --purple: #8b5cf6;
+    --grey: #64748b;
+    --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.45; }
+  body { padding-bottom: 78px; }
+  a { color: var(--blue); text-decoration: none; }
+  button, input, select, textarea { font-family: inherit; font-size: 14px; color: var(--text); }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--panel2); border-radius: 8px; padding: 8px 12px; font-weight: 600; transition: opacity .15s; }
+  button:active { opacity: 0.8; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.success { background: var(--green); border-color: var(--green); color: #052e16; }
+  button.danger { background: var(--red-bg); border-color: var(--red); color: #fca5a5; }
+  button.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  input, select, textarea { background: #0d1320; border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 1px solid var(--blue); border-color: var(--blue); }
+
+  /* Header & Regime Strip */
+  header { position: sticky; top: 0; z-index: 40; background: rgba(11, 15, 23, 0.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 10px 12px; }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 16px; letter-spacing: 0.2px; display: flex; align-items: center; gap: 6px; }
+  .brand small { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .header-actions { display: flex; gap: 6px; align-items: center; }
+  .btn-sm { padding: 5px 9px; font-size: 12px; }
+  .regime-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; margin-top: 8px; }
+  .metric-pill { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; }
+  .metric-pill .lbl { font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.4px; }
+  .metric-pill .val { font-family: var(--mono); font-weight: 700; font-size: 13px; margin-top: 2px; }
+
+  /* Badges */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; font-family: var(--mono); white-space: nowrap; }
+  .b-live { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,0.4); }
+  .b-stale { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+  .b-nodata { background: rgba(100,116,139,0.2); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); }
+  .b-thin { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.45); }
+  .b-exec { background: var(--green); color: #052e16; }
+  .b-small { background: var(--amber); color: #451a03; }
+  .b-armed { background: var(--blue-bg); color: #93c5fd; border: 1px solid rgba(59,130,246,0.45); }
+  .b-wait { background: rgba(100,116,139,0.18); color: #cbd5e1; }
+  .b-nogo { background: rgba(100,116,139,0.22); color: #94a3b8; border: 1px solid var(--border); }
+
+  /* Banners & Cards */
+  main { max-width: 1100px; margin: 0 auto; padding: 12px; }
+  .banner { border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; font-size: 13px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .banner.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.5); color: #fde68a; }
+  .banner.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.55); color: #fecaca; }
+  .banner.info { background: var(--blue-bg); border-color: rgba(59,130,246,0.45); color: #bfdbfe; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .card-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .mono { font-family: var(--mono); }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+
+  /* Candidate rows (Mobile-first cards) */
+  .cand-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+  .cand-card.exec { border-color: var(--green); }
+  .cand-card.small { border-color: var(--amber); }
+  .cand-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cand-sym { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+  .cand-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 6px; margin-top: 8px; font-family: var(--mono); font-size: 12px; }
+  .cand-kv { background: rgba(11,15,23,0.55); border-radius: 6px; padding: 5px 7px; }
+  .cand-kv span { display: block; font-size: 10px; color: var(--muted); font-family: var(--sans); }
+  .factors-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .f-chip { font-size: 10px; font-family: var(--mono); padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid rgba(255,255,255,0.07); }
+  .f-chip.hi { color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
+  .f-chip.lo { color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+  .gate-fail-list { margin-top: 6px; font-size: 11px; color: #fca5a5; }
+  .spread-box { margin-top: 8px; padding: 7px 9px; border-radius: 8px; background: rgba(16,185,129,0.07); border: 1px dashed rgba(16,185,129,0.35); font-size: 12px; font-family: var(--mono); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; font-weight: 600; }
+
+  /* Bottom Navigation */
+  nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; background: rgba(11,15,23,0.98); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px env(safe-area-inset-bottom, 6px); }
+  .nav-btn { background: transparent; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; font-size: 11px; font-weight: 600; border-radius: 8px; }
+  .nav-btn.active { color: var(--blue); background: var(--blue-bg); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Modal */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; max-width: 440px; width: 100%; padding: 16px; }
+  .form-row { margin-bottom: 10px; }
+  .form-row label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .disclaimer { font-size: 11px; color: var(--muted); margin-top: 14px; padding: 10px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="brand">
+      <span>FORTRESS v12.1</span>
+      <small id="clockIst">--:--:-- IST</small>
+    </div>
+    <div class="header-actions">
+      <span id="feedGlobalBadge" class="badge b-nodata">NO DATA</span>
+      <button id="btnWake" class="btn-sm ghost" title="Keep phone screen awake">Wake: OFF</button>
+      <button id="btnScanNow" class="btn-sm primary">Scan</button>
+      <button id="btnSettings" class="btn-sm">Connect</button>
+    </div>
+  </div>
+  <div class="regime-strip">
+    <div class="metric-pill">
+      <span class="lbl">Nifty 50</span>
+      <span class="val" id="mNifty">NO DATA</span>
+    </div>
+    <div class="metric-pill">
+      <span class="lbl">Regime (15m)</span>
+      <span class="val" id="mRegime">WAIT</span>
+    </div>
+    <div class="metric-pill">
+      <span class="lbl">India VIX</span>
+      <span class="val" id="mVix">NO DATA</span>
+    </div>
+    <div class="metric-pill">
+      <span class="lbl">Daily Guard</span>
+      <span class="val" id="mBreaker">0/2 | ₹0</span>
+    </div>
+    <div class="metric-pill">
+      <span class="lbl">Scrip Master</span>
+      <span class="val" id="mMaster">Not loaded</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="alertBanner" class="banner warn" style="display:none;"></div>
+
+  <!-- TAB 1: F&O FINDER (DEFAULT) -->
+  <section id="tab-fno" class="tab-pane active">
+    <!-- Today's List (Top 5 ranked) -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Today's Action List (Top 5)</div>
+        <div class="muted" id="fnoMeta">Waiting for live scan</div>
+      </div>
+      <div id="todaysListContainer">
+        <div class="muted">No trade — connect your Cloudflare Worker and load today's Scrip Master to start live scanning.</div>
+      </div>
+    </div>
+
+    <!-- Optional LLM Daily Watchlist Card -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Daily Watchlist (Optional Free LLM)</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="muted" id="llmStatus">Idle (1-2x/day)</span>
+          <button id="btnRunLlm" class="btn-sm">Synthesize Top ≤8</button>
+        </div>
+      </div>
+      <div id="llmWatchlistContainer" class="muted">
+        Pure-JS scanner runs live without any LLM. Tap "Synthesize Top ≤8" once at pre-open or mid-morning to fetch news catalysts and rank ARMED setups via your Worker's free Hugging Face route (degrades gracefully if unset).
+      </div>
+    </div>
+
+    <!-- Full F&O Universe Scanner -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">F&amp;O 9-Factor Universe (50 Liquid NSE Names)</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <select id="fnoFilter" style="width:auto;padding:4px 8px;font-size:12px;">
+            <option value="passing">Passing Gates Only</option>
+            <option value="armed">ARMED / TRIGGERED</option>
+            <option value="all" selected>Show All 50 (Diagnostics)</option>
+          </select>
+        </div>
+      </div>
+      <div id="fnoListContainer" class="muted">Connect Worker to load live quotes &amp; 5m/15m candles.</div>
+    </div>
+  </section>
+
+  <!-- TAB 2: BTST CASH FINDER -->
+  <section id="tab-btst" class="tab-pane">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">BTST Cash Finder (CNC — Zero Theta)</div>
+        <span class="badge b-wait" id="btstWindowBadge">Window: 15:00–15:20 IST</span>
+      </div>
+      <div id="btstGuardBox"></div>
+      <div id="btstListContainer" class="muted">
+        Evaluates 8 cash BTST factors (Close vs VWAP/EMA20/50, top-30% bullish candle HH+HL, ≥1.5× 20d volume, sector tailwind, VIX &lt; 15, no adverse event next 2 sessions, R:R ≥ 1.5:1, liquidity). Blocks automatically if India VIX &gt; 18.
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: POSITIONS & HOLDINGS -->
+  <section id="tab-portfolio" class="tab-pane">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Live Angel One Positions &amp; Risk Caps</div>
+        <button id="btnRefreshPort" class="btn-sm">Refresh Live</button>
+      </div>
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div class="metric-pill"><span class="lbl">Open F&amp;O Structures</span><span class="val" id="pOpenCount">NO DATA</span></div>
+        <div class="metric-pill"><span class="lbl">Live Total MTM</span><span class="val" id="pTotalMtm">NO DATA</span></div>
+        <div class="metric-pill"><span class="lbl">Risk Cap Status</span><span class="val" id="pRiskCap">Max 2 / ₹30k</span></div>
+      </div>
+      <div id="positionsContainer" class="muted">Tap "Refresh Live" after connecting Worker. Never displays hardcoded or cached positions.</div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Live CNC Holdings</div>
+      </div>
+      <div id="holdingsContainer" class="muted">No holdings fetched yet.</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: GLOBAL CUES & EVENT VETO -->
+  <section id="tab-cues" class="tab-pane">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Manual Global Cues (Auto-Expires After 2 Hours)</div>
+        <span class="badge b-nodata" id="cuesAgeBadge">Not set</span>
+      </div>
+      <p class="muted" style="margin-top:0;">Global cues are not in the Angel One bridge and are never invented. Enter them manually before open; entries older than 2 hours are automatically ignored.</p>
+      <div class="grid-2">
+        <div class="form-row"><label>GIFT Nifty (%)</label><input id="cueGift" type="number" step="0.05" placeholder="e.g. -0.35"></div>
+        <div class="form-row"><label>US Futures S&amp;P / Nasdaq (%)</label><input id="cueUs" type="number" step="0.05" placeholder="e.g. 0.20"></div>
+        <div class="form-row"><label>Brent Crude ($/bbl)</label><input id="cueCrude" type="number" step="0.1" placeholder="e.g. 90.5"></div>
+        <div class="form-row"><label>USD / INR</label><input id="cueUsdinr" type="number" step="0.05" placeholder="e.g. 92.40"></div>
+      </div>
+      <div class="form-row"><label>Asia / FII Note</label><input id="cueNote" type="text" placeholder="e.g. FII net sellers, Nikkei weak"></div>
+      <button id="btnSaveCues" class="primary">Save Global Cues</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Event Veto &amp; Catalyst Registry (events.json)</div>
+      </div>
+      <p class="muted" style="margin-top:0;">Earnings, RBI/Fed meetings, and ex-dates inside the holding window trigger a hard <b>noEvent = false</b> veto. Positive verified catalysts (USFDA, MoD order, upgrade) add the +6% F&amp;O overlay only when all hard gates pass.</p>
+      <div class="grid-2">
+        <div class="form-row"><label>Symbol (or ALL for macro)</label><input id="evSym" placeholder="e.g. SUNPHARMA or ALL"></div>
+        <div class="form-row"><label>Date (YYYY-MM-DD)</label><input id="evDate" type="date"></div>
+        <div class="form-row"><label>Type</label>
+          <select id="evType">
+            <option value="VETO">VETO (Earnings / RBI / Fed / Ex-Date)</option>
+            <option value="CATALYST">CATALYST (+6% Positive Trigger Tag)</option>
+          </select>
+        </div>
+        <div class="form-row"><label>Source / Note</label><input id="evNote" placeholder="e.g. Q3 Results / NSE Filing"></div>
+      </div>
+      <button id="btnAddEvent" class="primary">Add Event</button>
+      <div id="eventsList" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: JOURNAL & GUARDRAILS -->
+  <section id="tab-journal" class="tab-pane">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Paper / Live Trade Journal (IndexedDB)</div>
+        <div style="display:flex;gap:6px;">
+          <button id="btnExportCsv" class="btn-sm primary">Export CSV</button>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:0;">Daily stop-loss breaker (2 losses or -₹20,000 realized) is computed strictly from today's journal entries and cannot be reset by clicking. Paper-trade ≥ 100 signals across up &amp; down markets before risking real capital.</p>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div class="metric-pill"><span class="lbl">Total Logged</span><span class="val" id="jTotal">0</span></div>
+        <div class="metric-pill"><span class="lbl">Net P&amp;L (After Costs)</span><span class="val" id="jNetPnl">₹0</span></div>
+        <div class="metric-pill"><span class="lbl">Avg Expectancy (R)</span><span class="val" id="jAvgR">0.00 R</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-row"><label>Symbol</label><input id="jSym" placeholder="e.g. SUNPHARMA"></div>
+        <div class="form-row"><label>Setup</label>
+          <select id="jSetup">
+            <option value="BREAKOUT">BREAKOUT</option>
+            <option value="PULLBACK">PULLBACK</option>
+            <option value="FAILED_BREAKDOWN">FAILED_BREAKDOWN</option>
+            <option value="SHORT_BREAKOUT">SHORT_BREAKOUT</option>
+            <option value="BTST_CASH">BTST_CASH</option>
+          </select>
+        </div>
+        <div class="form-row"><label>Planned Risk (₹)</label><input id="jRisk" type="number" value="10000"></div>
+        <div class="form-row"><label>Gross P&amp;L (₹)</label><input id="jGross" type="number" placeholder="e.g. 15000 or -8500"></div>
+        <div class="form-row"><label>Sell Premium Turnover (₹, for 0.15% STT)</label><input id="jSellTurn" type="number" value="0"></div>
+        <div class="form-row"><label>Lots</label><input id="jLots" type="number" value="1"></div>
+      </div>
+      <div class="form-row"><label>Notes / LLM Conviction</label><input id="jNotes" placeholder="e.g. Debit spread ATM/OTM, Conv 4/5"></div>
+      <button id="btnLogTrade" class="success">Log Closed Trade</button>
+      <div class="table-wrap" style="margin-top:12px;">
+        <table>
+          <thead><tr><th>Date</th><th>Sym</th><th>Setup</th><th>Lots</th><th>Net ₹</th><th>R</th></tr></thead>
+          <tbody id="journalTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:6px;">Active Hard Guardrails (Config — Enforced in Code)</div>
+      <div id="configSummary" class="mono muted" style="font-size:11px;white-space:pre-wrap;"></div>
+    </div>
+  </section>
+
+  <div class="disclaimer">
+    <b>Honest Limits (Not Financial Advice):</b> No rule set or AI predicts the next move. SEBI's FY26 study found 87.7% of individual F&amp;O traders lost money after costs (~92% in options). Defined-risk debit spreads only (₹10,000 max loss cap). Zero invented or fallback prices; missing or &gt;10s stale quotes force NO GO. Validate ≥100 paper signals before live capital.
+  </div>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="tab-fno"><span>F&amp;O</span></button>
+  <button class="nav-btn" data-tab="tab-btst"><span>BTST</span></button>
+  <button class="nav-btn" data-tab="tab-portfolio"><span>Positions</span></button>
+  <button class="nav-btn" data-tab="tab-cues"><span>Cues</span></button>
+  <button class="nav-btn" data-tab="tab-journal"><span>Journal</span></button>
+</nav>
+
+<!-- Connection Modal -->
+<div id="connectModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="card-head">
+      <div class="card-title">Connect Private Cloudflare Worker</div>
+      <button id="btnCloseModal" class="btn-sm ghost">Close</button>
+    </div>
+    <p class="muted" style="margin-top:0;">All Angel One and Hugging Face keys stay encrypted inside Cloudflare Secrets. Only your Worker URL and App Passphrase are used here.</p>
+    <div class="form-row">
+      <label>Cloudflare Worker URL</label>
+      <input id="inWorkerUrl" placeholder="https://fortress-bridge.yourname.workers.dev" autocomplete="url">
+    </div>
+    <div class="form-row">
+      <label>App Passphrase (X-App-Pass)</label>
+      <input id="inAppPass" type="password" placeholder="Your 20+ char APP_PASS">
+    </div>
+    <div class="form-row" style="display:flex;align-items:center;gap:8px;">
+      <input id="chkRememberPass" type="checkbox" style="width:auto;">
+      <label for="chkRememberPass" style="margin:0;">Keep passphrase in this tab session only (never stored in HTML/console)</label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button id="btnSaveConnect" class="primary" style="flex:1;">Connect &amp; Load Master</button>
+      <button id="btnReloadMaster" class="ghost">Force Master</button>
+    </div>
+    <div id="connectStatus" class="muted mono" style="margin-top:10px;font-size:12px;"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================================
+ * 1. CENTRAL STRATEGY CONFIG (All (P) thresholds in one object)
+ * ========================================================================== */
+const CONFIG = Object.freeze({
+  capital: 1000000,
+  maxActiveMargin: 300000,
+  riskPerStructure: 10000,      // Max loss ₹10,000 incl. costs (defined-risk only)
+  costPerLot: 150,              // Brokerage + GST + base slippage estimate per lot
+  sttOptionSellPct: 0.0015,     // 0.15% STT on option sell premium (Apr 2026)
+  maxStructures: 2,             // Max 2 F&O structures
+  maxPerSector: 1,              // Max 1 structure per sector
+  maxOpenRisk: 30000,           // (P) Total open risk cap
+  dailyMaxLosses: 2,            // (P) Stop for day after 2 losses
+  dailyMaxLossRupees: 20000,    // (P) Stop for day after -₹20,000 realized
+  cashMaxPositionValue: 150000, // (P) Max cash BTST position value
+  minDteSessions: 10,           // Monthly stock options >= 10 sessions at entry
+  exitBeforeDteSessions: 5,     // Exit before last 5 sessions
+  maxBidAskSpreadPct: 2.0,      // (P) Bid-ask <= 2% of mid on each leg
+  quoteLiveMaxSec: 10,          // <= 10s from exchFeedTime = LIVE, else STALE
+  optionThinMaxSec: 60,         // (P) Option exchTradeTime > 60s = THIN
+  minFnoScore: 55,              // Minimum 9-factor score to display as candidate
+  minRewardRisk: 1.5,           // Minimum R:R after costs
+  vixHalfRiskJumpPct: 8.0,      // (P) VIX jump > 8% halves risk
+  vixBtstBlock: 18.0,           // VIX > 18 blocks BTST
+  vixBtstIdeal: 15.0,           // VIX < 15 favourable for BTST
+  quoteBatchSize: 40,           // <= 40 tokens/request (Angel cap is 50)
+  quoteSpacingMs: 1250,         // >= 1250ms between quote batches
+  candleSpacingMs: 360,         // <= 3 req/sec for historical candles
+  pollIntervalMs: 3000,         // Quote refresh cadence while tab visible
+  cuesMaxAgeMs: 2 * 3600 * 1000 // Manual global cues expire after 2 hours
+});
+
+// NSE Holidays 2026-2027 (update yearly from NSE circular)
+const NSE_HOLIDAYS = new Set([
+  '2026-01-26','2026-03-03','2026-03-26','2026-03-31','2026-04-03','2026-04-14',
+  '2026-05-01','2026-05-28','2026-06-26','2026-09-14','2026-10-02','2026-10-20',
+  '2026-11-10','2026-11-24','2026-12-25',
+  '2027-01-26','2027-03-22','2027-03-26','2027-04-14','2027-05-01','2027-08-15','2027-10-02','2027-12-25'
+]);
+
+// 50 Liquid NSE F&O Universe with Sector tags (for 1-per-sector cap & sector tailwind)
+const FNO_UNIVERSE = [
+  { sym: 'RELIANCE', sector: 'ENERGY' }, { sym: 'ONGC', sector: 'ENERGY' }, { sym: 'NTPC', sector: 'ENERGY' }, { sym: 'POWERGRID', sector: 'ENERGY' },
+  { sym: 'HDFCBANK', sector: 'BANK' }, { sym: 'ICICIBANK', sector: 'BANK' }, { sym: 'SBIN', sector: 'BANK' }, { sym: 'KOTAKBANK', sector: 'BANK' },
+  { sym: 'AXISBANK', sector: 'BANK' }, { sym: 'INDUSINDBK', sector: 'BANK' }, { sym: 'BANKBARODA', sector: 'BANK' },
+  { sym: 'BAJFINANCE', sector: 'FIN' }, { sym: 'BAJAJFINSV', sector: 'FIN' }, { sym: 'SHRIRAMFIN', sector: 'FIN' }, { sym: 'CHOLAFIN', sector: 'FIN' },
+  { sym: 'INFY', sector: 'IT' }, { sym: 'TCS', sector: 'IT' }, { sym: 'HCLTECH', sector: 'IT' }, { sym: 'WIPRO', sector: 'IT' },
+  { sym: 'TECHM', sector: 'IT' }, { sym: 'LTIM', sector: 'IT' }, { sym: 'COFORGE', sector: 'IT' }, { sym: 'PERSISTENT', sector: 'IT' },
+  { sym: 'SUNPHARMA', sector: 'PHARMA' }, { sym: 'CIPLA', sector: 'PHARMA' }, { sym: 'DRREDDY', sector: 'PHARMA' }, { sym: 'DIVISLAB', sector: 'PHARMA' },
+  { sym: 'AUROPHARMA', sector: 'PHARMA' }, { sym: 'LUPIN', sector: 'PHARMA' },
+  { sym: 'TATAMOTORS', sector: 'AUTO' }, { sym: 'M&M', sector: 'AUTO' }, { sym: 'MARUTI', sector: 'AUTO' }, { sym: 'BAJAJ-AUTO', sector: 'AUTO' },
+  { sym: 'EICHERMOT', sector: 'AUTO' }, { sym: 'BHARATFORG', sector: 'AUTO' },
+  { sym: 'TATASTEEL', sector: 'METAL' }, { sym: 'HINDALCO', sector: 'METAL' }, { sym: 'JSWSTEEL', sector: 'METAL' }, { sym: 'VEDL', sector: 'METAL' },
+  { sym: 'LT', sector: 'INFRA' }, { sym: 'HAL', sector: 'DEFENCE' }, { sym: 'BEL', sector: 'DEFENCE' }, { sym: 'SIEMENS', sector: 'INFRA' },
+  { sym: 'BHARTIARTL', sector: 'TELECOM' }, { sym: 'ITC', sector: 'FMCG' }, { sym: 'HINDUNILVR', sector: 'FMCG' },
+  { sym: 'TITAN', sector: 'CONSUMER' }, { sym: 'TRENT', sector: 'CONSUMER' }, { sym: 'ASIANPAINT', sector: 'CONSUMER' }, { sym: 'ULTRACEMCO', sector: 'CEMENT' }
+];
+
+/* ============================================================================
+ * 2. ENGINE.JS CORE (Inlined verbatim from v12 Spec §8, module.exports removed)
+ * ========================================================================== */
+// All functions take CLOSED candles only: {t (ms), o, h, l, c, v}
+const closedOnly = (c, mins, now) => c.filter(k => k.t + mins * 60000 <= now);
+const ema = (a, n) => a.reduce((out, x, i) => (out.push(i ? out[i - 1] + (x - out[i - 1]) * 2 / (n + 1) : x), out), []);
+const macdHist = c => { const x = c.map(k => k.c), f = ema(x, 12), s = ema(x, 26), m = f.map((v, i) => v - s[i]), sig = ema(m, 9); return m.map((v, i) => v - sig[i]); };
+function atr(c, n) {
+  const tr = c.map((k, i) => i ? Math.max(k.h - k.l, Math.abs(k.h - c[i - 1].c), Math.abs(k.l - c[i - 1].c)) : k.h - k.l);
+  return tr.reduce((out, x, i) => (out.push(i < n ? (tr.slice(0, i + 1).reduce((a, b) => a + b) / (i + 1)) : (out[i - 1] * (n - 1) + x) / n), out), []);
+}
+function supertrend(c, n = 10, m = 3) {
+  const a = atr(c, n); let up, dn, dir = 1;
+  return c.map((k, i) => {
+    const mid = (k.h + k.l) / 2, u = mid + m * a[i], d = mid - m * a[i], p = c[i - 1]?.c;
+    up = i && u > up && p <= up ? up : u;
+    dn = i && d < dn && p >= dn ? dn : d;
+    if (i) dir = k.c > up ? 1 : k.c < dn ? -1 : dir;
+    return dir;
+  });
+}
+// Long breakout state. The level is fixed BEFORE the move (previous day high or 09:15-09:30 high).
+function breakout(level, k, atr5) {
+  if (k.c <= level) return level - k.c <= 0.5 * atr5 ? 'ARMED' : 'WATCH';
+  return k.c - level <= 0.25 * atr5 ? 'TRIGGERED' : 'MISSED';
+}
+function lots(maxLossPerUnit, lotSize, riskRupees = 10000, costPerLot = 150) {
+  return maxLossPerUnit > 0 ? Math.floor(riskRupees / (maxLossPerUnit * lotSize + costPerLot)) : 0;
+}
+// Pullback: 15m trend up, a recent 5m dip to VWAP/EMA20, then a break of the reversal candle high.
+function pullback(trendUp, hist15, c5, vwap, atr5) {
+  if (!trendUp || hist15 <= 0 || c5.length < 22) return 'WATCH';
+  const e = ema(c5.map(k => k.c), 20), i = c5.length - 1, r = c5[i - 1], k = c5[i];
+  const touched = r.l <= Math.max(vwap, e[i - 1]) + 0.1 * atr5 && r.c > r.o;
+  return touched ? breakout(r.h, k, atr5) : 'WATCH';
+}
+// Failed breakdown: previous day low swept, closed back above, then that candle's high breaks.
+function failedBreakdown(prevDayLow, c5, atr5) {
+  const r = c5.at(-2), k = c5.at(-1);
+  if (!r || !(r.l < prevDayLow && r.c > prevDayLow)) return 'WATCH';
+  return breakout(r.h, k, atr5);
+}
+// gates: {name: true|false}. A missing or undefined gate counts as failed.
+const GATES = ['fresh', 'marketOpen', 'regime', 'contract', 'liquidity', 'noEvent', 'dte', 'lots', 'riskCaps', 'notMissed', 'rewardRisk', 'timeWindow'];
+const CHECKS = ['volume', 'relStrength', 'sector', 'macd15', 'oi'];
+function verdict(state, gates, checks, lotCount) {
+  const failed = GATES.filter(g => gates[g] !== true);
+  if (failed.length) return { verdict: 'NO GO', failed, passed: 0 };
+  if (state !== 'TRIGGERED') return { verdict: state === 'ARMED' ? 'ARMED' : 'WAIT', failed: [], passed: 0 };
+  const passed = CHECKS.filter(c => checks[c] === true).length, miss = CHECKS.filter(c => checks[c] !== true);
+  if (passed === 5) return { verdict: 'EXECUTE NOW', failed: [], passed, lots: lotCount };
+  if (passed >= 3 && Math.floor(lotCount / 2) >= 1) return { verdict: 'EXECUTE SMALL', failed: miss, passed, lots: Math.floor(lotCount / 2) };
+  return { verdict: 'NO GO', failed: miss, passed };
+}
+// Buying order: verdict first, then confirmations, reward:risk, tighter spread.
+const ORDER = ['EXECUTE NOW', 'EXECUTE SMALL', 'ARMED', 'WAIT', 'NO GO'];
+const rank = list => [...list].sort((a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict)
+  || (b.llmConviction || 0) - (a.llmConviction || 0)
+  || b.passed - a.passed || (b.rr || 0) - (a.rr || 0) || (a.spreadPct ?? 99) - (b.spreadPct ?? 99));
+// Kite monthly option symbol, from an Angel expiry such as 29DEC2026. Not for weekly contracts.
+const kiteMonthly = (name, expiry, strike, type) => name + expiry.slice(7) + expiry.slice(2, 5) + strike + type;
+
+/* ============================================================================
+ * 3. MIRRORED SHORT SETUPS & TECHNICAL HELPERS
+ * ========================================================================== */
+function breakoutShort(level, k, atr5) {
+  if (k.c >= level) return k.c - level <= 0.5 * atr5 ? 'ARMED' : 'WATCH';
+  return level - k.c <= 0.25 * atr5 ? 'TRIGGERED' : 'MISSED';
+}
+function pullbackShort(trendDown, hist15, c5, vwap, atr5) {
+  if (!trendDown || hist15 >= 0 || c5.length < 22) return 'WATCH';
+  const e = ema(c5.map(k => k.c), 20), i = c5.length - 1, r = c5[i - 1], k = c5[i];
+  const touched = r.h >= Math.min(vwap, e[i - 1]) - 0.1 * atr5 && r.c < r.o;
+  return touched ? breakoutShort(r.l, k, atr5) : 'WATCH';
+}
+function failedBreakout(prevDayHigh, c5, atr5) {
+  const r = c5.at(-2), k = c5.at(-1);
+  if (!r || !(r.h > prevDayHigh && r.c < prevDayHigh)) return 'WATCH';
+  return breakoutShort(r.l, k, atr5);
+}
+function computeSessionVwap(candles, istDateStr) {
+  let pv = 0, vSum = 0;
+  for (const k of candles) {
+    if (toIstDate(k.t) !== istDateStr) continue;
+    const tp = (k.h + k.l + k.c) / 3;
+    const vol = Number(k.v) || 0;
+    pv += tp * vol;
+    vSum += vol;
+  }
+  return vSum > 0 ? pv / vSum : null;
+}
+
+/* ============================================================================
+ * 4. IST TIME, FRESHNESS & TRADING SESSIONS
+ * ========================================================================== */
+function nowIstParts(nowMs = Date.now()) {
+  const d = new Date(nowMs + 19800000);
+  return {
+    isoDate: d.toISOString().slice(0, 10),
+    hh: d.getUTCHours(),
+    mm: d.getUTCMinutes(),
+    ss: d.getUTCSeconds(),
+    dow: d.getUTCDay(), // 0 Sun .. 6 Sat
+    mins: d.getUTCHours() * 60 + d.getUTCMinutes()
+  };
+}
+function toIstDate(ms) {
+  return new Date(ms + 19800000).toISOString().slice(0, 10);
+}
+function isMarketOpen(nowMs = Date.now()) {
+  const p = nowIstParts(nowMs);
+  if (p.dow === 0 || p.dow === 6) return false;
+  if (NSE_HOLIDAYS.has(p.isoDate)) return false;
+  return p.mins >= (9 * 60 + 15) && p.mins <= (15 * 60 + 30);
+}
+function isFnoEntryWindow(nowMs = Date.now()) {
+  const p = nowIstParts(nowMs);
+  return isMarketOpen(nowMs) && p.mins >= (9 * 60 + 30) && p.mins <= (14 * 60 + 45);
+}
+function isBtstWindow(nowMs = Date.now()) {
+  const p = nowIstParts(nowMs);
+  return isMarketOpen(nowMs) && p.mins >= (15 * 60) && p.mins <= (15 * 60 + 20);
+}
+const MONTHS = { JAN:0, FEB:1, MAR:2, APR:3, MAY:4, JUN:5, JUL:6, AUG:7, SEP:8, OCT:9, NOV:10, DEC:11 };
+function parseAngelIstTime(str) {
+  if (!str) return null;
+  // Format 1: "22-Dec-2026 11:32:15"
+  const m = String(str).trim().match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/);
+  if (m) {
+    const mon = MONTHS[m[2].toUpperCase()];
+    if (mon === undefined) return null;
+    const utcMs = Date.UTC(+m[3], mon, +m[1], +m[4], +m[5], +m[6]) - 19800000;
+    return utcMs;
+  }
+  // Format 2: ISO with offset
+  const parsed = Date.parse(str);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function parseExpiryDate(expStr) {
+  // Angel format: "29DEC2026"
+  const m = String(expStr || '').toUpperCase().match(/^(\d{2})([A-Z]{3})(\d{4})$/);
+  if (!m) return null;
+  const mon = MONTHS[m[2]];
+  if (mon === undefined) return null;
+  return new Date(Date.UTC(+m[3], mon, +m[1]));
+}
+function tradingSessionsUntil(expStr, nowMs = Date.now()) {
+  const exp = parseExpiryDate(expStr);
+  if (!exp) return 0;
+  const today = new Date(nowIstParts(nowMs).isoDate + 'T00:00:00Z');
+  if (exp < today) return 0;
+  let count = 0;
+  const cur = new Date(today.getTime());
+  while (cur <= exp) {
+    const dow = cur.getUTCDay();
+    const iso = cur.toISOString().slice(0, 10);
+    if (dow !== 0 && dow !== 6 && !NSE_HOLIDAYS.has(iso)) count++;
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return count;
+}
+function quoteFreshness(q, isOption = false, nowMs = Date.now()) {
+  if (!q || typeof q.ltp !== 'number' || !Number.isFinite(q.ltp)) {
+    return { status: 'NO DATA', ageSec: Infinity, thin: false };
+  }
+  const feedMs = parseAngelIstTime(q.exchFeedTime);
+  if (!feedMs) return { status: 'STALE', ageSec: Infinity, thin: false };
+  const ageSec = Math.max(0, (nowMs - feedMs) / 1000);
+  let thin = false;
+  if (isOption && q.exchTradeTime) {
+    const tradeMs = parseAngelIstTime(q.exchTradeTime);
+    if (!tradeMs || (nowMs - tradeMs) / 1000 > CONFIG.optionThinMaxSec) thin = true;
+  }
+  if (ageSec <= CONFIG.quoteLiveMaxSec) return { status: thin ? 'THIN' : 'LIVE', ageSec, thin };
+  return { status: 'STALE', ageSec, thin };
+}
+
+/* ============================================================================
+ * 5. INDEXEDDB PERSISTENCE (Master, Journal, State)
+ * ========================================================================== */
+const DB_NAME = 'FortressV121DB';
+const DB_VER = 1;
+let dbPromise = null;
+
+function openDb() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB unavailable'));
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('master')) db.createObjectStore('master', { keyPath: 'key' });
+      if (!db.objectStoreNames.contains('state')) db.createObjectStore('state', { keyPath: 'key' });
+      if (!db.objectStoreNames.contains('journal')) db.createObjectStore('journal', { keyPath: 'id', autoIncrement: true });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+async function dbPut(store, obj) {
+  const db = await openDb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(obj);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function dbGet(store, key) {
+  const db = await openDb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const r = tx.objectStore(store).get(key);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function dbGetAll(store) {
+  const db = await openDb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const r = tx.objectStore(store).getAll();
+    r.onsuccess = () => res(r.result || []);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+/* ============================================================================
+ * 6. SINGLE SERIALIZED REQUEST QUEUE (Rate-Limit Safe)
+ * ========================================================================== */
+class SerialQueue {
+  constructor() {
+    this.q = [];
+    this.running = false;
+    this.lastRunAt = 0;
+  }
+  enqueue(fn, minSpacingMs = 350) {
+    return new Promise((resolve, reject) => {
+      this.q.push({ fn, minSpacingMs, resolve, reject });
+      if (!this.running) this._drain();
+    });
+  }
+  async _drain() {
+    this.running = true;
+    while (this.q.length) {
+      const item = this.q.shift();
+      const wait = Math.max(0, item.minSpacingMs - (Date.now() - this.lastRunAt));
+      if (wait > 0) await new Promise(r => setTimeout(r, wait));
+      this.lastRunAt = Date.now();
+      try {
+        item.resolve(await item.fn());
+      } catch (e) {
+        item.reject(e);
+      }
+    }
+    this.running = false;
+  }
+}
+const apiQueue = new SerialQueue();
+
+/* ============================================================================
+ * 7. RUNTIME STATE (Zero hardcoded prices; zero secrets)
+ * ========================================================================== */
+const APP = {
+  workerUrl: '',
+  appPass: '',
+  master: null,          // { date, eqBySym, nfoBySym, niftyFut, niftySpotToken, vixToken }
+  quotes: new Map(),     // token -> Angel FULL quote
+  candles5m: new Map(),  // sym -> closed 5m candles[]
+  candles15m: new Map(), // sym -> closed 15m candles[]
+  candlesDay: new Map(), // sym -> closed daily candles[]
+  frozen: {},            // { date, levels: { sym: { prevHigh, prevLow, orbHigh, orbLow, avgVol20, openOiCall, openOiPut, missed } } }
+  events: [],            // [{ id, sym, date, type, note }]
+  cues: null,            // { ts, gift, us, crude, usdinr, note }
+  journal: [],           // Journal rows from IndexedDB
+  positions: null,       // Live positions from /api/positions
+  holdings: null,        // Live holdings from /api/holdings
+  fnoResults: [],
+  btstResults: [],
+  llmWatchlist: null,
+  regime: { state: 'WAIT', niftySt: 0, futAboveVwap: false, niftyPct: null, vix: null, vixJumpPct: 0 },
+  wakeLock: null,
+  pollTimer: null,
+  lastBackgroundAt: null,
+  scanning: false
+};
+
+/* ============================================================================
+ * 8. WORKER BRIDGE API CLIENT
+ * ========================================================================== */
+async function workerFetch(path, options = {}, spacingMs = 350) {
+  if (!APP.workerUrl || !APP.appPass) throw new Error('Not connected to Worker');
+  return apiQueue.enqueue(async () => {
+    const res = await fetch(APP.workerUrl + path, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-App-Pass': APP.appPass,
+        ...(options.headers || {})
+      }
+    });
+    const j = await res.json().catch(() => ({ ok: false, error: 'Invalid JSON (' + res.status + ')' }));
+    if (!res.ok || j.ok === false) {
+      throw new Error(j.error || ('HTTP ' + res.status));
+    }
+    return j.data;
+  }, spacingMs);
+}
+
+async function fetchQuotesBatched(exchangeTokensMap) {
+  // Split into chunks of <= CONFIG.quoteBatchSize tokens total
+  const pairs = [];
+  for (const [exch, tokens] of Object.entries(exchangeTokensMap)) {
+    for (const tok of tokens) pairs.push([exch, String(tok)]);
+  }
+  for (let i = 0; i < pairs.length; i += CONFIG.quoteBatchSize) {
+    const chunk = pairs.slice(i, i + CONFIG.quoteBatchSize);
+    const body = {};
+    for (const [exch, tok] of chunk) {
+      if (!body[exch]) body[exch] = [];
+      body[exch].push(tok);
+    }
+    try {
+      const data = await workerFetch('/api/quote', {
+        method: 'POST',
+        body: JSON.stringify({ exchangeTokens: body })
+      }, CONFIG.quoteSpacingMs);
+      const fetched = data?.fetched || [];
+      for (const q of fetched) {
+        if (q.symbolToken) APP.quotes.set(String(q.symbolToken), q);
+      }
+    } catch (e) {
+      showBanner('Quote batch error: ' + e.message, 'danger');
+    }
+  }
+}
+
+async function fetchCandles(exchange, token, interval, days) {
+  const qs = new URLSearchParams({ exchange, token: String(token), interval, days: String(days) });
+  const raw = await workerFetch('/api/candles?' + qs.toString(), { method: 'GET' }, CONFIG.candleSpacingMs);
+  if (!Array.isArray(raw)) return [];
+  const mapped = raw.map(row => ({
+    t: Date.parse(row[0]),
+    o: Number(row[1]),
+    h: Number(row[2]),
+    l: Number(row[3]),
+    c: Number(row[4]),
+    v: Number(row[5]) || 0
+  })).filter(k => Number.isFinite(k.t) && Number.isFinite(k.c));
+  const mins = interval === 'FIVE_MINUTE' ? 5 : interval === 'FIFTEEN_MINUTE' ? 15 : 1440;
+  return closedOnly(mapped, mins, Date.now());
+}
+
+/* ============================================================================
+ * 9. DAILY SCRIP MASTER (IndexedDB, Exact Contract Matching Only)
+ * ========================================================================== */
+async function loadMaster(force = false) {
+  const today = nowIstParts().isoDate;
+  if (!force) {
+    try {
+      const cached = await dbGet('master', 'daily_master');
+      if (cached && cached.date === today && cached.eqBySym) {
+        APP.master = cached;
+        updateHeaderMetrics();
+        return cached;
+      }
+    } catch {}
+  }
+  showBanner('Downloading daily OpenAPIScripMaster.json (filtering to 50 F&O names + Nifty)...', 'info');
+  const res = await fetch(APP.workerUrl + '/api/master', {
+    headers: { 'X-App-Pass': APP.appPass }
+  });
+  if (!res.ok) throw new Error('Master download failed: HTTP ' + res.status);
+  const all = await res.json();
+  const uniSet = new Set(FNO_UNIVERSE.map(u => u.sym));
+  const eqBySym = {};
+  const nfoBySym = {};
+  let niftyFut = null;
+  let niftyFutExp = Infinity;
+
+  for (const row of all) {
+    const exch = row.exch_seg;
+    const name = String(row.name || '').toUpperCase();
+    const itype = String(row.instrumenttype || '').toUpperCase();
+    if (exch === 'NSE' && uniSet.has(name) && String(row.symbol || '').endsWith('-EQ')) {
+      eqBySym[name] = { token: String(row.token), symbol: row.symbol, name };
+    } else if (exch === 'NFO' && name === 'NIFTY' && itype === 'FUTIDX') {
+      const expDate = parseExpiryDate(row.expiry);
+      if (expDate && expDate.getTime() >= Date.now() - 86400000 && expDate.getTime() < niftyFutExp) {
+        niftyFutExp = expDate.getTime();
+        niftyFut = { token: String(row.token), symbol: row.symbol, expiry: row.expiry, lotsize: Number(row.lotsize) };
+      }
+    } else if (exch === 'NFO' && uniSet.has(name) && itype === 'OPTSTK') {
+      const sessions = tradingSessionsUntil(row.expiry);
+      if (sessions >= CONFIG.minDteSessions) {
+        if (!nfoBySym[name]) nfoBySym[name] = [];
+        nfoBySym[name].push({
+          token: String(row.token),
+          symbol: row.symbol,
+          name,
+          expiry: String(row.expiry).toUpperCase(),
+          strike: Number(row.strike) / 100, // Angel stores strike * 100
+          type: String(row.symbol).endsWith('CE') ? 'CE' : String(row.symbol).endsWith('PE') ? 'PE' : '',
+          lotsize: Number(row.lotsize) || 0,
+          sessions
+        });
+      }
+    }
+  }
+
+  // Pick nearest qualifying monthly expiry (>= 10 sessions DTE) per symbol
+  for (const sym of Object.keys(nfoBySym)) {
+    const list = nfoBySym[sym];
+    const minSess = Math.min(...list.map(x => x.sessions));
+    nfoBySym[sym] = list.filter(x => x.sessions === minSess).sort((a, b) => a.strike - b.strike);
+  }
+
+  const record = {
+    key: 'daily_master',
+    date: today,
+    eqBySym,
+    nfoBySym,
+    niftyFut,
+    niftySpotToken: '99926000',
+    vixToken: '99926017'
+  };
+  APP.master = record;
+  try { await dbPut('master', record); } catch {}
+  hideBanner();
+  updateHeaderMetrics();
+  return record;
+}
+
+/* ============================================================================
+ * 10. DEFINED-RISK DEBIT SPREAD SELECTOR (Exact Contract Match Only)
+ * ========================================================================== */
+function selectDebitSpread(sym, spot, direction) {
+  const contracts = APP.master?.nfoBySym?.[sym];
+  if (!contracts || !contracts.length || !Number.isFinite(spot)) return null;
+  const optType = direction === 'LONG' ? 'CE' : 'PE';
+  const typed = contracts.filter(c => c.type === optType).sort((a, b) => a.strike - b.strike);
+  if (typed.length < 3) return null;
+
+  // Find ATM strike closest to spot
+  let atmIdx = 0, minDiff = Infinity;
+  for (let i = 0; i < typed.length; i++) {
+    const d = Math.abs(typed[i].strike - spot);
+    if (d < minDiff) { minDiff = d; atmIdx = i; }
+  }
+  const buyLeg = typed[atmIdx];
+  const sellIdx = direction === 'LONG' ? Math.min(typed.length - 1, atmIdx + 2) : Math.max(0, atmIdx - 2);
+  const sellLeg = typed[sellIdx];
+  if (!buyLeg || !sellLeg || buyLeg.token === sellLeg.token) return null;
+
+  const qBuy = APP.quotes.get(buyLeg.token);
+  const qSell = APP.quotes.get(sellLeg.token);
+  const fBuy = quoteFreshness(qBuy, true);
+  const fSell = quoteFreshness(qSell, true);
+
+  // Strict: never invent or estimate option premiums
+  if (fBuy.status === 'NO DATA' || fSell.status === 'NO DATA') {
+    return { buyLeg, sellLeg, fresh: false, liquid: false, netDebit: null, spreadPct: null, fBuy, fSell };
+  }
+  const buyAsk = qBuy.depth?.sell?.[0]?.price || qBuy.ltp;
+  const buyBid = qBuy.depth?.buy?.[0]?.price || qBuy.ltp;
+  const sellBid = qSell.depth?.buy?.[0]?.price || qSell.ltp;
+  const sellAsk = qSell.depth?.sell?.[0]?.price || qSell.ltp;
+
+  const buySpreadPct = buyAsk > 0 ? ((buyAsk - buyBid) / ((buyAsk + buyBid) / 2)) * 100 : 99;
+  const sellSpreadPct = sellAsk > 0 ? ((sellAsk - sellBid) / ((sellAsk + sellBid) / 2)) * 100 : 99;
+  const worstSpreadPct = Math.max(buySpreadPct, sellSpreadPct);
+
+  const netDebit = Number((buyAsk - sellBid).toFixed(2));
+  const width = Math.abs(sellLeg.strike - buyLeg.strike);
+  const maxProfitPerUnit = Math.max(0, width - netDebit);
+  const fresh = fBuy.status === 'LIVE' && fSell.status === 'LIVE';
+  const liquid = fresh && !fBuy.thin && !fSell.thin && worstSpreadPct <= CONFIG.maxBidAskSpreadPct && netDebit > 0;
+
+  return {
+    buyLeg, sellLeg, qBuy, qSell, fBuy, fSell,
+    fresh, liquid, netDebit, width, maxProfitPerUnit,
+    spreadPct: Number(worstSpreadPct.toFixed(2)),
+    kiteBuy: kiteMonthly(buyLeg.name, buyLeg.expiry, buyLeg.strike, buyLeg.type),
+    kiteSell: kiteMonthly(sellLeg.name, sellLeg.expiry, sellLeg.strike, sellLeg.type),
+    lotSize: buyLeg.lotsize,
+    sessionsDte: buyLeg.sessions
+  };
+}
+
+/* ============================================================================
+ * 11. DAILY BREAKER & RISK CAPS (Strictly from IndexedDB Journal + Positions)
+ * ========================================================================== */
+function getDailyBreakerStats() {
+  const today = nowIstParts().isoDate;
+  const todayTrades = APP.journal.filter(j => j.date === today);
+  let losses = 0, realized = 0;
+  for (const t of todayTrades) {
+    realized += Number(t.netPnl) || 0;
+    if ((Number(t.netPnl) || 0) < 0) losses++;
+  }
+  const tripped = losses >= CONFIG.dailyMaxLosses || realized <= -CONFIG.dailyMaxLossRupees;
+  return { losses, realized, tripped };
+}
+function getOpenRiskCaps(sector) {
+  const breaker = getDailyBreakerStats();
+  if (breaker.tripped) return { ok: false, reason: 'Daily stop breaker tripped' };
+  const openFno = (APP.positions || []).filter(p => p.exchange === 'NFO' && Number(p.netqty) !== 0);
+  const uniqueUnderlyings = new Set(openFno.map(p => String(p.symbolname || p.tradingsymbol || '').replace(/\d.*/, '')));
+  if (uniqueUnderlyings.size >= CONFIG.maxStructures) return { ok: false, reason: 'Max 2 F&O structures open' };
+  const sectorMap = new Map(FNO_UNIVERSE.map(u => [u.sym, u.sector]));
+  for (const u of uniqueUnderlyings) {
+    if (sectorMap.get(u) === sector) return { ok: false, reason: 'Sector cap (1 per sector)' };
+  }
+  return { ok: true, reason: '' };
+}
+function checkEventStatus(sym) {
+  const today = nowIstParts().isoDate;
+  const horizonMs = Date.now() + 2 * 86400000;
+  let veto = false, catalyst = false;
+  for (const ev of APP.events) {
+    if (ev.sym !== 'ALL' && ev.sym !== sym) continue;
+    const evMs = Date.parse(ev.date + 'T00:00:00Z');
+    if (ev.type === 'VETO' && ev.date >= today && evMs <= horizonMs + 86400000) veto = true;
+    if (ev.type === 'CATALYST' && ev.date >= today) catalyst = true;
+  }
+  return { noEvent: !veto, catalyst };
+}
+
+/* ============================================================================
+ * 12. REGIME + 9-FACTOR F&O FINDER + 8-FACTOR BTST FINDER
+ * ========================================================================== */
+function evaluateRegime() {
+  const qNifty = APP.quotes.get(APP.master?.niftySpotToken || '99926000');
+  const qVix = APP.quotes.get(APP.master?.vixToken || '99926017');
+  const niftyFresh = quoteFreshness(qNifty, false);
+  const nifty15 = APP.candles15m.get('NIFTY_SPOT') || [];
+  const fut5 = APP.candles5m.get('NIFTY_FUT') || [];
+  const today = nowIstParts().isoDate;
+
+  let stDir = 0;
+  if (nifty15.length >= 15) {
+    stDir = supertrend(nifty15, 10, 3).at(-1) || 0;
+  }
+  const futVwap = computeSessionVwap(fut5, today);
+  const futLast = fut5.at(-1)?.c ?? APP.quotes.get(APP.master?.niftyFut?.token)?.ltp;
+  const futAboveVwap = (futVwap !== null && Number.isFinite(futLast)) ? futLast > futVwap : null;
+
+  let state = 'RANGE';
+  if (niftyFresh.status !== 'LIVE' || stDir === 0 || futAboveVwap === null) {
+    state = 'WAIT';
+  } else if (stDir === 1 && futAboveVwap === true) {
+    state = 'UP';
+  } else if (stDir === -1 && futAboveVwap === false) {
+    state = 'DOWN';
+  }
+
+  const niftyPct = (qNifty && qNifty.close > 0) ? ((qNifty.ltp - qNifty.close) / qNifty.close) * 100 : null;
+  const vix = qVix?.ltp ?? null;
+  const vixJumpPct = (qVix && qVix.close > 0) ? ((qVix.ltp - qVix.close) / qVix.close) * 100 : 0;
+
+  APP.regime = { state, niftySt: stDir, futAboveVwap, niftyPct, vix, vixJumpPct, niftyFresh };
+  return APP.regime;
+}
+
+function scoreFnoUniverse() {
+  const reg = evaluateRegime();
+  const today = nowIstParts().isoDate;
+  const marketOpen = isMarketOpen();
+  const timeWin = isFnoEntryWindow();
+  const riskBudget = reg.vixJumpPct > CONFIG.vixHalfRiskJumpPct ? CONFIG.riskPerStructure / 2 : CONFIG.riskPerStructure;
+
+  // Pass 1: compute raw symbol metrics so we can compute Sector Tailwind in Pass 2
+  const prelim = [];
+  for (const item of FNO_UNIVERSE) {
+    const eq = APP.master?.eqBySym?.[item.sym];
+    const q = eq ? APP.quotes.get(eq.token) : null;
+    const freshInfo = quoteFreshness(q, false);
+    const c5 = APP.candles5m.get(item.sym) || [];
+    const c15 = APP.candles15m.get(item.sym) || [];
+    const cDay = APP.candlesDay.get(item.sym) || [];
+    const frozen = APP.frozen.levels?.[item.sym] || {};
+
+    const stockPct = (q && q.close > 0) ? ((q.ltp - q.close) / q.close) * 100 : null;
+    const alpha = (stockPct !== null && reg.niftyPct !== null) ? stockPct - reg.niftyPct : 0;
+
+    // Determine direction from regime (Red/DOWN -> SHORT only; UP -> LONG only)
+    const dir = reg.state === 'DOWN' ? 'SHORT' : 'LONG';
+
+    // 15m Trend Structure
+    let st15 = 0, hist15 = 0, hist15Rising = false;
+    if (c15.length >= 28) {
+      st15 = supertrend(c15, 10, 3).at(-1);
+      const mh = macdHist(c15);
+      hist15 = mh.at(-1) || 0;
+      hist15Rising = hist15 > (mh.at(-2) || 0);
+    }
+    const trendAgree = dir === 'LONG' ? (st15 === 1 && hist15 > 0) : (st15 === -1 && hist15 < 0);
+    const f2_trend = dir === 'LONG'
+      ? (st15 === 1 && hist15Rising ? 1.0 : st15 === 1 ? 0.5 : 0)
+      : (st15 === -1 && !hist15Rising ? 1.0 : st15 === -1 ? 0.5 : 0);
+
+    // Frozen breakout / pullback / failed-breakdown state (closed 5m candles only)
+    const atr5Arr = c5.length >= 15 ? atr(c5, 14) : [];
+    const atr5 = atr5Arr.at(-1) || 0;
+    const last5 = c5.at(-1);
+    const vwap = computeSessionVwap(c5, today);
+
+    let setup = 'NONE', state = 'WATCH', frozenLevel = null, stopLevel = null, targetLevel = null;
+    if (last5 && atr5 > 0) {
+      if (dir === 'LONG') {
+        const lvl = frozen.orbHigh || frozen.prevHigh;
+        const stBrk = lvl ? breakout(lvl, last5, atr5) : 'WATCH';
+        const stPb = vwap ? pullback(st15 === 1, hist15, c5, vwap, atr5) : 'WATCH';
+        const stFb = frozen.prevLow ? failedBreakdown(frozen.prevLow, c5, atr5) : 'WATCH';
+        const pick = [
+          { setup: 'BREAKOUT', state: stBrk, level: lvl },
+          { setup: 'PULLBACK', state: stPb, level: c5.at(-2)?.h },
+          { setup: 'FAILED_BREAKDOWN', state: stFb, level: c5.at(-2)?.h }
+        ].find(x => x.state === 'TRIGGERED') || [
+          { setup: 'BREAKOUT', state: stBrk, level: lvl },
+          { setup: 'PULLBACK', state: stPb, level: c5.at(-2)?.h },
+          { setup: 'FAILED_BREAKDOWN', state: stFb, level: c5.at(-2)?.h }
+        ].find(x => x.state === 'ARMED') || { setup: 'BREAKOUT', state: stBrk, level: lvl };
+        setup = pick.setup; state = pick.state; frozenLevel = pick.level;
+        if (frozenLevel) {
+          stopLevel = Number(Math.max(last5.l, frozenLevel - 1.5 * atr5).toFixed(2));
+          targetLevel = Number((frozenLevel + 2.0 * (frozenLevel - stopLevel)).toFixed(2));
+        }
+      } else {
+        const lvl = frozen.orbLow || frozen.prevLow;
+        const stBrk = lvl ? breakoutShort(lvl, last5, atr5) : 'WATCH';
+        const stPb = vwap ? pullbackShort(st15 === -1, hist15, c5, vwap, atr5) : 'WATCH';
+        const stFb = frozen.prevHigh ? failedBreakout(frozen.prevHigh, c5, atr5) : 'WATCH';
+        const pick = [
+          { setup: 'SHORT_BREAKOUT', state: stBrk, level: lvl },
+          { setup: 'SHORT_PULLBACK', state: stPb, level: c5.at(-2)?.l },
+          { setup: 'FAILED_BREAKOUT', state: stFb, level: c5.at(-2)?.l }
+        ].find(x => x.state === 'TRIGGERED') || [
+          { setup: 'SHORT_BREAKOUT', state: stBrk, level: lvl },
+          { setup: 'SHORT_PULLBACK', state: stPb, level: c5.at(-2)?.l },
+          { setup: 'FAILED_BREAKOUT', state: stFb, level: c5.at(-2)?.l }
+        ].find(x => x.state === 'ARMED') || { setup: 'SHORT_BREAKOUT', state: stBrk, level: lvl };
+        setup = pick.setup; state = pick.state; frozenLevel = pick.level;
+        if (frozenLevel) {
+          stopLevel = Number(Math.min(last5.h, frozenLevel + 1.5 * atr5).toFixed(2));
+          targetLevel = Number((frozenLevel - 2.0 * (stopLevel - frozenLevel)).toFixed(2));
+        }
+      }
+    }
+
+    // Lock MISSED for the day
+    if (state === 'MISSED' && frozen) frozen.missed = true;
+    const isMissed = state === 'MISSED' || frozen.missed === true;
+
+    // Factor 1: Relative Strength Alpha (18%)
+    const signedAlpha = dir === 'LONG' ? alpha : -alpha;
+    const f1_alpha = Math.max(0, Math.min(1, (signedAlpha + 0.5) / 2.5));
+    // Factor 3: Breakout proximity (14%)
+    const f3_prox = isMissed ? 0 : state === 'TRIGGERED' ? 1.0 : state === 'ARMED' ? 0.8 : 0.4;
+    // Factor 4: Volume Surge vs 20d avg (12%)
+    const avgVol20 = frozen.avgVol20 || (cDay.length >= 5 ? cDay.slice(-20).reduce((s, k) => s + k.v, 0) / Math.min(20, cDay.length) : 0);
+    const volRatio = (avgVol20 > 0 && q?.tradeVolume) ? q.tradeVolume / avgVol20 : 0;
+    const f4_vol = volRatio >= 1.8 ? 1.0 : volRatio >= 1.2 ? 0.6 : 0.2;
+
+    // Spread selection (exact contract match)
+    const spread = q ? selectDebitSpread(item.sym, q.ltp, dir) : null;
+
+    // Factor 5: Option OI Buildup vs Open Snapshot (12%)
+    const curOi = spread?.qBuy?.opnInterest ?? null;
+    const oiDelta = (curOi !== null && frozen.openOiBuy != null) ? curOi - frozen.openOiBuy : null;
+    const f5_oi = oiDelta !== null ? (oiDelta > 0 ? 1.0 : oiDelta === 0 ? 0.5 : 0.1) : 0.0;
+
+    // Factor 6: IV Rank (8%) — from option quote if exposed
+    const iv = spread?.qBuy?.impliedVolatility ?? null;
+    const f6_iv = (iv !== null && iv > 0) ? (iv <= 35 ? 1.0 : iv <= 65 ? 0.7 : 0.3) : 0.5;
+
+    // Factor 8: Liquidity / spread (7%)
+    const depthQty = (q?.totBuyQuan || 0) + (q?.totSellQuan || 0);
+    const eqBid = q?.depth?.buy?.[0]?.price || q?.ltp || 0;
+    const eqAsk = q?.depth?.sell?.[0]?.price || q?.ltp || 0;
+    const eqSpreadPct = eqAsk > 0 ? ((eqAsk - eqBid) / eqAsk) * 100 : 99;
+    const f8_liq = (depthQty > 1000 && eqSpreadPct < 0.3) ? 1.0 : eqSpreadPct < 0.6 ? 0.6 : 0.2;
+
+    const rawPreSector = 0.18 * f1_alpha + 0.15 * f2_trend + 0.14 * f3_prox + 0.12 * f4_vol + 0.12 * f5_oi + 0.08 * f6_iv + 0.07 * f8_liq;
+    prelim.push({
+      ...item, eq, q, freshInfo, dir, setup, state, isMissed, frozenLevel, stopLevel, targetLevel,
+      alpha, volRatio, st15, hist15, trendAgree, spread, oiDelta, iv, eqSpreadPct,
+      f1_alpha, f2_trend, f3_prox, f4_vol, f5_oi, f6_iv, f8_liq, rawPreSector
+    });
+  }
+
+  // Pass 2: Sector Tailwind (Factor 7: 8%) & Gate Evaluation
+  const sectorMeans = {};
+  for (const p of prelim) {
+    if (!sectorMeans[p.sector]) sectorMeans[p.sector] = [];
+    sectorMeans[p.sector].push(p.rawPreSector / 0.86);
+  }
+  for (const s of Object.keys(sectorMeans)) {
+    const arr = sectorMeans[s];
+    sectorMeans[s] = arr.reduce((a, b) => a + b, 0) / arr.length;
+  }
+
+  const results = prelim.map(p => {
+    const secMean = sectorMeans[p.sector] || 0;
+    const f7_sector = secMean >= 0.6 ? 1.0 : secMean >= 0.4 ? 0.5 : 0;
+    const ev = checkEventStatus(p.sym);
+    const fnoScore = Math.round(100 * (p.rawPreSector + 0.08 * f7_sector) + (ev.catalyst ? 6 : 0));
+
+    // Spread sizing & R:R
+    const lotCount = p.spread && p.spread.netDebit > 0
+      ? lots(p.spread.netDebit, p.spread.lotSize, riskBudget, CONFIG.costPerLot)
+      : 0;
+    const maxLossRupees = p.spread && lotCount > 0
+      ? Math.round(lotCount * (p.spread.netDebit * p.spread.lotSize + CONFIG.costPerLot))
+      : 0;
+    const rr = (p.spread && p.spread.netDebit > 0)
+      ? Number((p.spread.maxProfitPerUnit / p.spread.netDebit).toFixed(2))
+      : (p.frozenLevel && p.stopLevel && p.targetLevel && Math.abs(p.frozenLevel - p.stopLevel) > 0
+        ? Number((Math.abs(p.targetLevel - p.frozenLevel) / Math.abs(p.frozenLevel - p.stopLevel)).toFixed(2))
+        : 0);
+
+    // 12 Hard Gates (v12 GATES) — any uncomputable gate stays false!
+    const riskCapCheck = getOpenRiskCaps(p.sector);
+    const regimeMatch = (p.dir === 'LONG' && reg.state === 'UP' && (reg.niftyPct ?? -1) >= 0.05)
+      || (p.dir === 'SHORT' && reg.state === 'DOWN' && (reg.niftyPct ?? 1) <= -0.05);
+
+    const gates = {
+      fresh: p.freshInfo.status === 'LIVE' && Boolean(p.spread?.fresh),
+      marketOpen: marketOpen,
+      regime: regimeMatch,
+      contract: Boolean(p.spread && p.spread.buyLeg && p.spread.sellLeg),
+      liquidity: Boolean(p.spread?.liquid),
+      noEvent: ev.noEvent,
+      dte: Boolean(p.spread && p.spread.sessionsDte >= CONFIG.minDteSessions),
+      lots: lotCount >= 1,
+      riskCaps: riskCapCheck.ok,
+      notMissed: !p.isMissed,
+      rewardRisk: rr >= CONFIG.minRewardRisk,
+      timeWindow: timeWin
+    };
+
+    // 5 Confirmations (v12 CHECKS)
+    const checks = {
+      volume: p.volRatio >= 1.5,
+      relStrength: (p.dir === 'LONG' ? p.alpha > 0.3 : p.alpha < -0.3),
+      sector: f7_sector >= 0.5,
+      macd15: p.trendAgree,
+      oi: p.f5_oi >= 0.6
+    };
+
+    const v = verdict(p.state, gates, checks, lotCount);
+    const llmHit = APP.llmWatchlist?.watchlist?.find(w => w.sym === p.sym);
+
+    return {
+      ...p, f7_sector, fnoScore, catalyst: ev.catalyst,
+      lotCount, maxLossRupees, rr, spreadPct: p.spread?.spreadPct ?? 99,
+      gates, checks,
+      verdict: v.verdict, failed: v.failed, passed: v.passed, execLots: v.lots || lotCount,
+      llmConviction: llmHit ? llmHit.conviction : 0
+    };
+  });
+
+  APP.fnoResults = rank(results);
+  return APP.fnoResults;
+}
+
+function scoreBtstUniverse() {
+  const reg = APP.regime;
+  const vixBlocked = reg.vix === null || reg.vix > CONFIG.vixBtstBlock;
+  const today = nowIstParts().isoDate;
+
+  const out = [];
+  for (const item of FNO_UNIVERSE) {
+    const eq = APP.master?.eqBySym?.[item.sym];
+    const q = eq ? APP.quotes.get(eq.token) : null;
+    const freshInfo = quoteFreshness(q, false);
+    const c5 = APP.candles5m.get(item.sym) || [];
+    const cDay = APP.candlesDay.get(item.sym) || [];
+    const ev = checkEventStatus(item.sym);
+
+    if (freshInfo.status !== 'LIVE' || cDay.length < 22) {
+      out.push({ sym: item.sym, sector: item.sector, freshInfo, btstScore: 0, blocked: true, reason: freshInfo.status !== 'LIVE' ? freshInfo.status : 'Need daily history' });
+      continue;
+    }
+
+    const closes = cDay.map(k => k.c);
+    const ema20 = ema(closes, 20).at(-1);
+    const ema50 = ema(closes, Math.min(50, closes.length)).at(-1);
+    const vwap = computeSessionVwap(c5, today) || q.averagePrice || q.ltp;
+    const prev = cDay.at(-1);
+
+    // Factor 1: Close vs VWAP & EMA20 & EMA50 (18%)
+    const f1 = (q.ltp >= vwap && q.ltp >= ema20 && q.ltp >= ema50) ? 1.0 : (q.ltp >= vwap ? 0.5 : 0);
+    // Factor 2: Bullish candle top 30% of range, HH+HL vs prior day (16%)
+    const dayRange = Math.max(0.01, (q.high || q.ltp) - (q.low || q.ltp));
+    const closePos = (q.ltp - (q.low || q.ltp)) / dayRange;
+    const hhhl = (q.high > prev.h) && (q.low > prev.l) && (q.ltp > q.open);
+    const f2 = (closePos >= 0.70 && hhhl) ? 1.0 : closePos >= 0.65 ? 0.5 : 0;
+    // Factor 3: Volume expansion >= 1.5x 20d avg on up day (14%)
+    const avgVol20 = cDay.slice(-20).reduce((s, k) => s + k.v, 0) / 20;
+    const volRatio = avgVol20 > 0 ? (q.tradeVolume || 0) / avgVol20 : 0;
+    const f3 = (volRatio >= 1.5 && q.ltp > q.close) ? 1.0 : volRatio >= 1.2 ? 0.5 : 0;
+    // Factor 4: Sector tailwind (14%)
+    const peers = APP.fnoResults.filter(x => x.sector === item.sector);
+    const f4 = peers.length ? (peers.reduce((s, x) => s + x.f7_sector, 0) / peers.length) : 0.5;
+    // Factor 5: Low/stable India VIX (12%)
+    const f5 = vixBlocked ? 0 : (reg.vix < CONFIG.vixBtstIdeal ? 1.0 : 0.6);
+    // Factor 6: No adverse event next 2 sessions (10%)
+    const f6 = ev.noEvent ? 1.0 : 0;
+    // Factor 7: Reward:Risk >= 1.5:1 (10%)
+    const stop = Number(((q.low || q.ltp * 0.99) * 0.997).toFixed(2));
+    const target = Number((q.ltp * 1.02).toFixed(2));
+    const riskPerShare = Math.max(0.05, q.ltp - stop);
+    const rr = Number(((target - q.ltp) / riskPerShare).toFixed(2));
+    const f7 = rr >= 1.5 ? 1.0 : 0.2;
+    // Factor 8: Liquidity (6%)
+    const turnoverCr = ((q.tradeVolume || 0) * q.ltp) / 1e7;
+    const f8 = turnoverCr >= 50 ? 1.0 : turnoverCr >= 15 ? 0.6 : 0.2;
+
+    const btstScore = Math.round(100 * (0.18*f1 + 0.16*f2 + 0.14*f3 + 0.14*f4 + 0.12*f5 + 0.10*f6 + 0.10*f7 + 0.06*f8));
+    const qty = Math.min(
+      Math.floor(CONFIG.riskPerStructure / riskPerShare),
+      Math.floor(CONFIG.cashMaxPositionValue / q.ltp)
+    );
+
+    out.push({
+      sym: item.sym, sector: item.sector, freshInfo, ltp: q.ltp, vwap,
+      stop, target, rr, qty, volRatio, btstScore,
+      blocked: vixBlocked || !ev.noEvent || rr < 1.5 || qty < 1,
+      reason: vixBlocked ? 'VIX > 18 or missing' : !ev.noEvent ? 'Event veto' : rr < 1.5 ? 'R:R < 1.5' : '',
+      gapNote: `Exit immediately if next session gaps below ₹${stop} (today low -0.3%). Review by 09:45–10:00 IST.`
+    });
+  }
+  APP.btstResults = out.sort((a, b) => (a.blocked - b.blocked) || (b.btstScore - a.btstScore));
+  return APP.btstResults;
+}
+
+/* ============================================================================
+ * 13. OPTIONAL LLM DAILY WATCHLIST (Strict No-Invention Validation)
+ * ========================================================================== */
+async function runLlmWatchlist() {
+  const statusEl = $('llmStatus');
+  const boxEl = $('llmWatchlistContainer');
+  const topCandidates = APP.fnoResults
+    .filter(c => c.fnoScore >= CONFIG.minFnoScore && c.freshInfo.status === 'LIVE' && c.frozenLevel)
+    .slice(0, 8);
+
+  if (!topCandidates.length) {
+    statusEl.textContent = 'No live candidates';
+    boxEl.innerHTML = '<div class="muted">No live candidates passing base freshness/score yet. Run a live scan during market hours first.</div>';
+    return;
+  }
+
+  statusEl.textContent = 'Fetching news & synthesizing...';
+  // Fetch 1-line news headlines via Worker /api/news (key-free Google News RSS)
+  const payloadCandidates = [];
+  for (const c of topCandidates) {
+    let headline = 'No recent headline';
+    try {
+      const items = await workerFetch('/api/news?q=' + encodeURIComponent(c.sym), { method: 'GET' }, 300);
+      if (Array.isArray(items) && items.length) headline = items.slice(0, 2).map(x => x.title).join(' | ');
+    } catch {}
+    payloadCandidates.push({
+      sym: c.sym,
+      setup: c.setup,
+      fnoScore: c.fnoScore,
+      btstScore: APP.btstResults.find(b => b.sym === c.sym)?.btstScore ?? null,
+      factors: {
+        alpha: Number(c.alpha.toFixed(2)),
+        trend: c.f2_trend,
+        proximity: c.state,
+        volSurge: Number(c.volRatio.toFixed(2)),
+        oiBuildup: c.f5_oi,
+        ivRank: c.iv ?? 'NA',
+        sector: Number(c.f7_sector.toFixed(2)),
+        liquidity: c.f8_liq,
+        catalyst: c.catalyst
+      },
+      frozenLevel: c.frozenLevel,
+      stop: c.stopLevel,
+      target: c.targetLevel,
+      rr: c.rr,
+      news: headline
+    });
+  }
+
+  const inputPayload = {
+    market: {
+      niftyPct: APP.regime.niftyPct !== null ? Number(APP.regime.niftyPct.toFixed(2)) : null,
+      vix: APP.regime.vix,
+      regime: APP.regime.state === 'UP' ? 'GREEN' : APP.regime.state === 'DOWN' ? 'RED' : APP.regime.state,
+      asOf: new Date().toISOString()
+    },
+    candidates: payloadCandidates
+  };
+
+  const messages = [
+    {
+      role: 'system',
+      content: 'You are the Fortress trading analyst for NSE/NFO (India). You receive a compact list of pre-scored stock candidates already filtered by hard risk gates. Your job is to (1) re-rank them by conviction 1-5, (2) write a one-line thesis each, (3) name the exact setup and the frozen entry level provided, (4) state the conditions that would INVALIDATE the trade. You must ONLY use numbers present in the input. Never invent prices, premiums, targets, or surety percentages. If data is insufficient, say so. Be blunt about red-flag regime days: if regime is RED, return conviction <=2 and recommend NO NEW LONGS. Output strict JSON only, no markdown.'
+    },
+    {
+      role: 'user',
+      content: JSON.stringify(inputPayload) + '\nReturn strict JSON: {"regimeNote":"...","watchlist":[{"sym":"...","conviction":1,"thesis":"...","setup":"BREAKOUT|PULLBACK|FAILED_BREAKDOWN|BTST","entry":0,"stop":0,"target":0,"invalidate":"...","confidenceBasis":"..."}],"avoid":["..."]}'
+    }
+  ];
+
+  try {
+    const rawText = await workerFetch('/api/llm', {
+      method: 'POST',
+      body: JSON.stringify({ messages })
+    }, 500);
+
+    // Strip any accidental markdown code fences before parsing
+    const cleaned = String(rawText || '').replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+    if (!parsed || !Array.isArray(parsed.watchlist)) throw new Error('Invalid watchlist schema');
+
+    // STRICT CONTAINMENT: reject unknown symbols and force scanner's exact frozen numbers
+    const bySym = new Map(payloadCandidates.map(c => [c.sym, c]));
+    const sanitized = parsed.watchlist
+      .filter(w => bySym.has(w.sym))
+      .map(w => {
+        const src = bySym.get(w.sym);
+        let conv = Math.max(1, Math.min(5, Math.round(Number(w.conviction) || 1)));
+        if (inputPayload.market.regime === 'RED' && conv > 2) conv = 2;
+        return {
+          sym: src.sym,
+          conviction: conv,
+          thesis: String(w.thesis || '').slice(0, 220),
+          setup: src.setup,
+          entry: src.frozenLevel, // Locked to scanner input — LLM cannot alter prices
+          stop: src.stop,
+          target: src.target,
+          invalidate: String(w.invalidate || '').slice(0, 200),
+          confidenceBasis: String(w.confidenceBasis || '').slice(0, 140)
+        };
+      })
+      .sort((a, b) => b.conviction - a.conviction);
+
+    APP.llmWatchlist = {
+      asOf: nowIstParts(),
+      regimeNote: String(parsed.regimeNote || ''),
+      watchlist: sanitized,
+      avoid: Array.isArray(parsed.avoid) ? parsed.avoid.filter(s => bySym.has(s)) : []
+    };
+    statusEl.textContent = 'Updated ' + nowIstParts().hh + ':' + String(nowIstParts().mm).padStart(2, '0') + ' IST';
+    scoreFnoUniverse();
+    renderAll();
+  } catch (e) {
+    statusEl.textContent = 'Fallback mode';
+    boxEl.innerHTML = `<div class="banner warn" style="margin:0;">LLM unavailable, using scanner rank only (${esc(e.message)}).</div>`;
+  }
+}
+
+/* ============================================================================
+ * 14. LIVE POLLING & CANDLE SYNC
+ * ========================================================================== */
+async function syncInitialData() {
+  if (!APP.master) await loadMaster(false);
+  if (APP.scanning) return;
+  APP.scanning = true;
+  try {
+    // 1. Fetch Nifty Spot, VIX, Nifty Fut + 50 Equities in batched quotes
+    const nseTokens = [APP.master.niftySpotToken, APP.master.vixToken];
+    for (const u of FNO_UNIVERSE) {
+      const eq = APP.master.eqBySym[u.sym];
+      if (eq) nseTokens.push(eq.token);
+    }
+    const nfoTokens = [];
+    if (APP.master.niftyFut) nfoTokens.push(APP.master.niftyFut.token);
+
+    await fetchQuotesBatched({ NSE: nseTokens, NFO: nfoTokens });
+
+    // 2. Now that we have spot prices, resolve exact ATM & OTM spread tokens for all 50 names
+    const optTokens = [];
+    for (const u of FNO_UNIVERSE) {
+      const eq = APP.master.eqBySym[u.sym];
+      const q = eq ? APP.quotes.get(eq.token) : null;
+      if (!q || !Number.isFinite(q.ltp)) continue;
+      const contracts = APP.master.nfoBySym[u.sym] || [];
+      for (const optType of ['CE', 'PE']) {
+        const typed = contracts.filter(c => c.type === optType);
+        if (typed.length < 3) continue;
+        let atmIdx = 0, minD = Infinity;
+        for (let i = 0; i < typed.length; i++) {
+          const d = Math.abs(typed[i].strike - q.ltp);
+          if (d < minD) { minD = d; atmIdx = i; }
+        }
+        const sellIdx = optType === 'CE' ? Math.min(typed.length - 1, atmIdx + 2) : Math.max(0, atmIdx - 2);
+        optTokens.push(typed[atmIdx].token, typed[sellIdx].token);
+      }
+    }
+    if (optTokens.length) {
+      await fetchQuotesBatched({ NFO: [...new Set(optTokens)] });
+    }
+
+    // 3. Fetch Nifty 15m + Nifty Fut 5m candles for Regime Gate
+    APP.candles15m.set('NIFTY_SPOT', await fetchCandles('NSE', APP.master.niftySpotToken, 'FIFTEEN_MINUTE', 5));
+    if (APP.master.niftyFut) {
+      APP.candles5m.set('NIFTY_FUT', await fetchCandles('NFO', APP.master.niftyFut.token, 'FIVE_MINUTE', 2));
+    }
+
+    // 4. Fetch 5m, 15m, and daily candles for top movers / active names (rate-limited queue)
+    const today = nowIstParts().isoDate;
+    if (APP.frozen.date !== today) {
+      APP.frozen = { key: 'frozen_levels', date: today, levels: {} };
+    }
+    const rankedByMove = [...FNO_UNIVERSE].sort((a, b) => {
+      const qa = APP.quotes.get(APP.master.eqBySym[a.sym]?.token);
+      const qb = APP.quotes.get(APP.master.eqBySym[b.sym]?.token);
+      const pa = qa?.close ? Math.abs((qa.ltp - qa.close) / qa.close) : 0;
+      const pb = qb?.close ? Math.abs((qb.ltp - qb.close) / qb.close) : 0;
+      return pb - pa;
+    }).slice(0, 15); // Prioritize top 15 active movers first for fast mobile responsiveness
+
+    for (const u of rankedByMove) {
+      const eq = APP.master.eqBySym[u.sym];
+      if (!eq) continue;
+      const [c5, c15, cDay] = await Promise.all([
+        fetchCandles('NSE', eq.token, 'FIVE_MINUTE', 2),
+        fetchCandles('NSE', eq.token, 'FIFTEEN_MINUTE', 5),
+        fetchCandles('NSE', eq.token, 'ONE_DAY', 30)
+      ]);
+      APP.candles5m.set(u.sym, c5);
+      APP.candles15m.set(u.sym, c15);
+      APP.candlesDay.set(u.sym, cDay);
+
+      // Freeze daily levels once per day (never recalculate into a moving target)
+      if (!APP.frozen.levels[u.sym]) {
+        const prev = cDay.at(-1);
+        const orbBars = c5.filter(k => toIstDate(k.t) === today && nowIstParts(k.t).mins >= 555 && nowIstParts(k.t).mins < 570);
+        const avgVol20 = cDay.length ? cDay.slice(-20).reduce((s, k) => s + k.v, 0) / Math.min(20, cDay.length) : 0;
+        const spread = selectDebitSpread(u.sym, APP.quotes.get(eq.token)?.ltp, 'LONG');
+        APP.frozen.levels[u.sym] = {
+          prevHigh: prev?.h ?? null,
+          prevLow: prev?.l ?? null,
+          orbHigh: orbBars.length >= 3 ? Math.max(...orbBars.map(k => k.h)) : null,
+          orbLow: orbBars.length >= 3 ? Math.min(...orbBars.map(k => k.l)) : null,
+          avgVol20,
+          openOiBuy: spread?.qBuy?.opnInterest ?? null,
+          missed: false
+        };
+      }
+    }
+    try { await dbPut('state', APP.frozen); } catch {}
+    scoreFnoUniverse();
+    scoreBtstUniverse();
+    renderAll();
+  } finally {
+    APP.scanning = false;
+  }
+}
+
+/* ============================================================================
+ * 15. RENDERING (Zero invented prices; explicit STALE / NO DATA badges)
+ * ========================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const fmtRs = n => (Number.isFinite(n) ? '₹' + Math.round(n).toLocaleString('en-IN') : 'NO DATA');
+
+function showBanner(msg, type = 'warn') {
+  const b = $('alertBanner');
+  b.className = 'banner ' + type;
+  b.textContent = msg;
+  b.style.display = 'flex';
+}
+function hideBanner() { $('alertBanner').style.display = 'none'; }
+
+function badgeHtml(status, ageSec) {
+  if (status === 'LIVE') return `<span class="badge b-live">LIVE ${ageSec.toFixed(0)}s</span>`;
+  if (status === 'THIN') return `<span class="badge b-thin">THIN ${ageSec.toFixed(0)}s</span>`;
+  if (status === 'STALE') return `<span class="badge b-stale">STALE ${Number.isFinite(ageSec) ? ageSec.toFixed(0) + 's' : ''}</span>`;
+  return `<span class="badge b-nodata">NO DATA</span>`;
+}
+function verdictBadge(v) {
+  if (v === 'EXECUTE NOW') return '<span class="badge b-exec">EXECUTE NOW</span>';
+  if (v === 'EXECUTE SMALL') return '<span class="badge b-small">EXECUTE SMALL</span>';
+  if (v === 'ARMED') return '<span class="badge b-armed">ARMED</span>';
+  if (v === 'WAIT') return '<span class="badge b-wait">WAIT</span>';
+  return '<span class="badge b-nogo">NO GO</span>';
+}
+
+function updateHeaderMetrics() {
+  const p = nowIstParts();
+  $('clockIst').textContent = `${String(p.hh).padStart(2,'0')}:${String(p.mm).padStart(2,'0')}:${String(p.ss).padStart(2,'0')} IST`;
+
+  const qNifty = APP.quotes.get(APP.master?.niftySpotToken || '99926000');
+  const nf = quoteFreshness(qNifty, false);
+  const gBadge = $('feedGlobalBadge');
+  gBadge.className = 'badge ' + (nf.status === 'LIVE' ? 'b-live' : nf.status === 'STALE' ? 'b-stale' : 'b-nodata');
+  gBadge.textContent = nf.status === 'LIVE' ? `LIVE (${nf.ageSec.toFixed(0)}s)` : nf.status;
+
+  $('mNifty').textContent = nf.status === 'NO DATA' ? 'NO DATA' : `${qNifty.ltp.toFixed(1)} (${APP.regime.niftyPct >= 0 ? '+' : ''}${(APP.regime.niftyPct || 0).toFixed(2)}%)`;
+  $('mRegime').textContent = APP.regime.state;
+  $('mRegime').style.color = APP.regime.state === 'UP' ? 'var(--green)' : APP.regime.state === 'DOWN' ? 'var(--red)' : 'var(--amber)';
+  $('mVix').textContent = APP.regime.vix !== null ? APP.regime.vix.toFixed(2) : 'NO DATA';
+
+  const brk = getDailyBreakerStats();
+  $('mBreaker').textContent = `${brk.losses}/${CONFIG.dailyMaxLosses} | ${fmtRs(brk.realized)}`;
+  $('mBreaker').style.color = brk.tripped ? 'var(--red)' : 'var(--text)';
+  $('mMaster').textContent = APP.master ? `${APP.master.date} (${Object.keys(APP.master.eqBySym).length})` : 'Not loaded';
+}
+
+function renderCandCard(c, buyOrderNum = null) {
+  const cls = c.verdict === 'EXECUTE NOW' ? 'exec' : c.verdict === 'EXECUTE SMALL' ? 'small' : '';
+  const orderTag = buyOrderNum ? `<span class="badge b-exec">#${buyOrderNum}</span>` : '';
+  const spreadHtml = c.spread && c.spread.netDebit !== null
+    ? `<div class="spread-box">
+        <b>Defined-Risk Spread (${esc(c.dir)}):</b> BUY ${esc(c.spread.kiteBuy)} @ ₹${c.spread.qBuy.ltp.toFixed(2)} / SELL ${esc(c.spread.kiteSell)} @ ₹${c.spread.qSell.ltp.toFixed(2)}<br>
+        Net Debit: ₹${c.spread.netDebit} | Lots: <b>${c.execLots}</b> (${c.spread.lotSize}/lot) | Max Loss: <b>${fmtRs(c.maxLossRupees)}</b> | Bid-Ask: ${c.spread.spreadPct}% | DTE: ${c.spread.sessionsDte}d
+      </div>`
+    : `<div class="muted" style="margin-top:6px;">Option spread: NO DATA (exact monthly contract quote required — never estimated).</div>`;
+
+  return `<div class="cand-card ${cls}">
+    <div class="cand-top">
+      <div class="cand-sym">${orderTag} ${esc(c.sym)} <span class="muted">${esc(c.sector)} · ${esc(c.setup)}</span></div>
+      <div style="display:flex;gap:5px;align-items:center;">
+        ${verdictBadge(c.verdict)}
+        ${badgeHtml(c.freshInfo.status, c.freshInfo.ageSec)}
+      </div>
+    </div>
+    <div class="cand-metrics">
+      <div class="cand-kv"><span>Spot LTP</span>${c.q ? '₹' + c.q.ltp.toFixed(2) : 'NO DATA'}</div>
+      <div class="cand-kv"><span>9-Factor</span>${c.fnoScore}/100</div>
+      <div class="cand-kv"><span>Frozen Trigger</span>${c.frozenLevel ? '₹' + c.frozenLevel.toFixed(2) : '—'}</div>
+      <div class="cand-kv"><span>Underlying SL</span>${c.stopLevel ? '₹' + c.stopLevel.toFixed(2) : '—'}</div>
+      <div class="cand-kv"><span>Target</span>${c.targetLevel ? '₹' + c.targetLevel.toFixed(2) : '—'}</div>
+      <div class="cand-kv"><span>R:R / Checks</span>${c.rr}:1 (${c.passed}/5)</div>
+    </div>
+    <div class="factors-bar">
+      <span class="f-chip ${c.f1_alpha>=0.7?'hi':''}">α ${c.alpha.toFixed(2)}%</span>
+      <span class="f-chip ${c.f2_trend>=0.8?'hi':c.f2_trend===0?'lo':''}">15mTrd ${c.f2_trend}</span>
+      <span class="f-chip ${c.f3_prox>=0.8?'hi':c.isMissed?'lo':''}">Prox ${c.state}</span>
+      <span class="f-chip ${c.volRatio>=1.5?'hi':''}">Vol ${c.volRatio.toFixed(1)}x</span>
+      <span class="f-chip ${c.f5_oi>=0.8?'hi':''}">OI ${c.oiDelta!==null?c.oiDelta:'NA'}</span>
+      <span class="f-chip">Sec ${(c.f7_sector*100).toFixed(0)}%</span>
+      ${c.catalyst ? '<span class="f-chip hi">+6% CATALYST</span>' : ''}
+    </div>
+    ${spreadHtml}
+    ${c.failed.length ? `<div class="gate-fail-list">Blocked by: ${esc(c.failed.join(', '))}</div>` : ''}
+  </div>`;
+}
+
+function renderAll() {
+  updateHeaderMetrics();
+
+  // Today's List (Top 5)
+  const actionable = APP.fnoResults.filter(c => c.verdict === 'EXECUTE NOW' || c.verdict === 'EXECUTE SMALL' || c.verdict === 'ARMED').slice(0, 5);
+  let execIdx = 0;
+  $('todaysListContainer').innerHTML = actionable.length
+    ? actionable.map(c => renderCandCard(c, (c.verdict === 'EXECUTE NOW' || c.verdict === 'EXECUTE SMALL') ? ++execIdx : null)).join('')
+    : `<div class="muted">No trade right now — Regime: <b>${esc(APP.regime.state)}</b>. An empty list is a valid result when gates do not pass.</div>`;
+
+  // Full F&O Universe
+  const flt = $('fnoFilter').value;
+  let list = APP.fnoResults;
+  if (flt === 'passing') list = list.filter(c => c.verdict === 'EXECUTE NOW' || c.verdict === 'EXECUTE SMALL');
+  else if (flt === 'armed') list = list.filter(c => c.state === 'ARMED' || c.state === 'TRIGGERED');
+  $('fnoListContainer').innerHTML = list.length
+    ? list.map(c => renderCandCard(c)).join('')
+    : '<div class="muted">No symbols match the selected filter.</div>';
+
+  // LLM Watchlist Card
+  if (APP.llmWatchlist) {
+    const w = APP.llmWatchlist;
+    $('llmWatchlistContainer').innerHTML = `
+      <div class="banner info" style="margin-bottom:8px;"><span><b>Regime Note:</b> ${esc(w.regimeNote)}</span></div>
+      ${w.watchlist.length ? w.watchlist.map(item => `
+        <div class="cand-card">
+          <div class="cand-top">
+            <div class="cand-sym">${esc(item.sym)} <span class="badge b-armed">Conviction ${item.conviction}/5</span></div>
+            <span class="muted mono">${esc(item.setup)}</span>
+          </div>
+          <div style="margin-top:6px;font-size:13px;">${esc(item.thesis)}</div>
+          <div class="mono muted" style="margin-top:5px;font-size:11px;">Frozen Entry: ₹${item.entry} | SL: ₹${item.stop} | Target: ₹${item.target}</div>
+          <div style="margin-top:4px;font-size:12px;color:#fca5a5;"><b>Invalidate:</b> ${esc(item.invalidate)}</div>
+        </div>
+      `).join('') : '<div class="muted">No high-conviction setups returned.</div>'}
+      ${w.avoid?.length ? `<div class="muted" style="margin-top:6px;"><b>Avoid:</b> ${esc(w.avoid.join(', '))}</div>` : ''}
+    `;
+  }
+
+  // BTST Tab
+  const vixBlocked = APP.regime.vix === null || APP.regime.vix > CONFIG.vixBtstBlock;
+  $('btstWindowBadge').textContent = isBtstWindow() ? 'BTST Window OPEN (15:00–15:20)' : 'Window: 15:00–15:20 IST';
+  $('btstGuardBox').innerHTML = vixBlocked
+    ? `<div class="banner danger">HOLD CASH OVERNIGHT — no BTST (India VIX is ${APP.regime.vix === null ? 'NO DATA' : APP.regime.vix.toFixed(2) + ' > 18'}).</div>`
+    : '';
+  const btstTop = APP.btstResults.filter(b => !b.blocked).slice(0, 10);
+  $('btstListContainer').innerHTML = btstTop.length
+    ? btstTop.map(b => `
+      <div class="cand-card">
+        <div class="cand-top">
+          <div class="cand-sym">${esc(b.sym)} <span class="muted">${esc(b.sector)}</span></div>
+          <span class="badge b-live">Score ${b.btstScore}/100</span>
+        </div>
+        <div class="cand-metrics">
+          <div class="cand-kv"><span>Cash LTP</span>₹${b.ltp.toFixed(2)}</div>
+          <div class="cand-kv"><span>CNC Qty</span>${b.qty}</div>
+          <div class="cand-kv"><span>Stop (-0.3% Low)</span>₹${b.stop}</div>
+          <div class="cand-kv"><span>Next-Day Target</span>₹${b.target}</div>
+          <div class="cand-kv"><span>R:R / Vol</span>${b.rr}:1 (${b.volRatio.toFixed(1)}x)</div>
+        </div>
+        <div class="muted" style="margin-top:6px;color:#fde68a;"><b>Gap Risk Plan:</b> ${esc(b.gapNote)}</div>
+      </div>`).join('')
+    : '<div class="muted">No qualifying BTST cash setups right now.</div>';
+
+  // Journal Tab
+  renderJournal();
+  renderEvents();
+  renderCuesBadge();
+}
+
+function renderJournal() {
+  const rows = APP.journal;
+  $('jTotal').textContent = String(rows.length);
+  const net = rows.reduce((s, r) => s + (Number(r.netPnl) || 0), 0);
+  const avgR = rows.length ? rows.reduce((s, r) => s + (Number(r.rMultiple) || 0), 0) / rows.length : 0;
+  $('jNetPnl').textContent = fmtRs(net);
+  $('jNetPnl').style.color = net >= 0 ? 'var(--green)' : 'var(--red)';
+  $('jAvgR').textContent = avgR.toFixed(2) + ' R';
+  $('journalTbody').innerHTML = [...rows].reverse().slice(0, 50).map(r => `
+    <tr>
+      <td class="mono">${esc(r.date)}</td>
+      <td><b>${esc(r.sym)}</b></td>
+      <td>${esc(r.setup)}</td>
+      <td class="mono">${r.lots}</td>
+      <td class="mono" style="color:${r.netPnl>=0?'var(--green)':'var(--red)'}">${fmtRs(r.netPnl)}</td>
+      <td class="mono">${Number(r.rMultiple).toFixed(2)}R</td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" class="muted">No trades logged yet.</td></tr>';
+  $('configSummary').textContent = JSON.stringify(CONFIG, null, 2);
+}
+
+function renderEvents() {
+  $('eventsList').innerHTML = APP.events.length
+    ? APP.events.map(ev => `
+      <div class="cand-card" style="display:flex;justify-content:space-between;align-items:center;">
+        <div><b>${esc(ev.sym)}</b> · <span class="badge ${ev.type==='VETO'?'b-stale':'b-live'}">${esc(ev.type)}</span> · <span class="mono">${esc(ev.date)}</span><div class="muted">${esc(ev.note)}</div></div>
+        <button class="btn-sm danger" onclick="deleteEvent('${ev.id}')">Del</button>
+      </div>`).join('')
+    : '<div class="muted">No custom events registered.</div>';
+}
+
+function renderCuesBadge() {
+  const b = $('cuesAgeBadge');
+  if (!APP.cues || !APP.cues.ts) { b.className = 'badge b-nodata'; b.textContent = 'Not set'; return; }
+  const ageMin = Math.round((Date.now() - APP.cues.ts) / 60000);
+  if (Date.now() - APP.cues.ts > CONFIG.cuesMaxAgeMs) {
+    b.className = 'badge b-stale'; b.textContent = `EXPIRED (${ageMin}m — Ignored)`;
+  } else {
+    b.className = 'badge b-live'; b.textContent = `ACTIVE (${ageMin}m ago)`;
+  }
+}
+
+async function refreshPositionsAndHoldings() {
+  try {
+    const [pos, hold] = await Promise.all([
+      workerFetch('/api/positions', { method: 'GET' }, 350),
+      workerFetch('/api/holdings', { method: 'GET' }, 350)
+    ]);
+    APP.positions = Array.isArray(pos) ? pos : [];
+    APP.holdings = Array.isArray(hold) ? hold : [];
+    const openFno = APP.positions.filter(p => p.exchange === 'NFO' && Number(p.netqty) !== 0);
+    const totalMtm = APP.positions.reduce((s, p) => s + (Number(p.pnl) || 0), 0);
+    $('pOpenCount').textContent = `${openFno.length} legs`;
+    $('pTotalMtm').textContent = fmtRs(totalMtm);
+    $('pTotalMtm').style.color = totalMtm >= 0 ? 'var(--green)' : 'var(--red)';
+    $('positionsContainer').innerHTML = APP.positions.length
+      ? `<div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>LTP</th><th>P&amp;L</th></tr></thead><tbody>`
+        + APP.positions.map(p => `<tr><td><b>${esc(p.tradingsymbol)}</b></td><td class="mono">${esc(p.netqty)}</td><td class="mono">${Number(p.avgnetprice||0).toFixed(2)}</td><td class="mono">${Number(p.ltp||0).toFixed(2)}</td><td class="mono" style="color:${Number(p.pnl)>=0?'var(--green)':'var(--red)'}">${fmtRs(Number(p.pnl))}</td></tr>`).join('')
+        + '</tbody></table></div>'
+      : '<div class="muted">No open positions reported by Angel One.</div>';
+    $('holdingsContainer').innerHTML = APP.holdings.length
+      ? `<div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>LTP</th><th>P&amp;L</th></tr></thead><tbody>`
+        + APP.holdings.map(h => `<tr><td><b>${esc(h.tradingsymbol)}</b></td><td class="mono">${esc(h.quantity)}</td><td class="mono">${Number(h.averageprice||0).toFixed(2)}</td><td class="mono">${Number(h.ltp||0).toFixed(2)}</td><td class="mono" style="color:${Number(h.profitandloss)>=0?'var(--green)':'var(--red)'}">${fmtRs(Number(h.profitandloss))}</td></tr>`).join('')
+        + '</tbody></table></div>'
+      : '<div class="muted">No CNC holdings reported by Angel One.</div>';
+  } catch (e) {
+    $('positionsContainer').innerHTML = `<div class="banner danger">Positions fetch failed: ${esc(e.message)}</div>`;
+  }
+}
+
+/* ============================================================================
+ * 16. WAKE LOCK, VISIBILITY STALENESS GUARD & EVENT WIRING
+ * ========================================================================== */
+async function toggleWakeLock() {
+  if (APP.wakeLock) {
+    await APP.wakeLock.release().catch(() => {});
+    APP.wakeLock = null;
+    $('btnWake').textContent = 'Wake: OFF';
+    return;
+  }
+  if ('wakeLock' in navigator) {
+    try {
+      APP.wakeLock = await navigator.wakeLock.request('screen');
+      $('btnWake').textContent = 'Wake: ON';
+      APP.wakeLock.addEventListener('release', () => { APP.wakeLock = null; $('btnWake').textContent = 'Wake: OFF'; });
+    } catch { $('btnWake').textContent = 'Wake: N/A'; }
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    APP.lastBackgroundAt = Date.now();
+  } else {
+    // On phone unlock/resume: immediately recompute freshness so stale quotes flip to STALE/NO GO
+    scoreFnoUniverse();
+    renderAll();
+    if (APP.lastBackgroundAt && Date.now() - APP.lastBackgroundAt > 15000) {
+      showBanner('Resumed from background — quotes marked STALE until refreshed.', 'warn');
+    }
+  }
+});
+
+// 1-second local clock & strict freshness watchdog (ensures Airplane mode -> STALE within 15s)
+setInterval(() => {
+  updateHeaderMetrics();
+  if (APP.fnoResults.length) {
+    scoreFnoUniverse();
+    renderAll();
+  }
+}, 1000);
+
+window.deleteEvent = async id => {
+  APP.events = APP.events.filter(e => e.id !== id);
+  try { await dbPut('state', { key: 'events', list: APP.events }); } catch {}
+  scoreFnoUniverse();
+  renderAll();
+};
+
+function bindUI() {
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      $(btn.dataset.tab).classList.add('active');
+    };
+  });
+
+  $('btnSettings').onclick = () => $('connectModal').classList.add('open');
+  $('btnCloseModal').onclick = () => $('connectModal').classList.remove('open');
+  $('btnWake').onclick = toggleWakeLock;
+  $('fnoFilter').onchange = () => renderAll();
+  $('btnRunLlm').onclick = runLlmWatchlist;
+  $('btnRefreshPort').onclick = refreshPositionsAndHoldings;
+  $('btnScanNow').onclick = () => syncInitialData().catch(e => showBanner(e.message, 'danger'));
+
+  $('btnSaveConnect').onclick = async () => {
+    APP.workerUrl = $('inWorkerUrl').value.trim().replace(/\/+$/, '');
+    APP.appPass = $('inAppPass').value;
+    try { localStorage.setItem('fortress_worker_url', APP.workerUrl); } catch {}
+    if ($('chkRememberPass').checked) {
+      try { sessionStorage.setItem('fortress_session_pass', APP.appPass); } catch {}
+    }
+    $('connectStatus').textContent = 'Testing connection & loading Scrip Master...';
+    try {
+      await loadMaster(false);
+      $('connectStatus').textContent = 'Connected! Running initial scan...';
+      $('connectModal').classList.remove('open');
+      await syncInitialData();
+    } catch (e) {
+      $('connectStatus').textContent = 'Failed: ' + e.message;
+    }
+  };
+
+  $('btnReloadMaster').onclick = async () => {
+    APP.workerUrl = $('inWorkerUrl').value.trim().replace(/\/+$/, '');
+    APP.appPass = $('inAppPass').value;
+    $('connectStatus').textContent = 'Force reloading OpenAPIScripMaster.json...';
+    try {
+      await loadMaster(true);
+      $('connectStatus').textContent = 'Master updated!';
+    } catch (e) { $('connectStatus').textContent = 'Failed: ' + e.message; }
+  };
+
+  $('btnSaveCues').onclick = async () => {
+    APP.cues = {
+      key: 'global_cues',
+      ts: Date.now(),
+      gift: $('cueGift').value,
+      us: $('cueUs').value,
+      crude: $('cueCrude').value,
+      usdinr: $('cueUsdinr').value,
+      note: $('cueNote').value.trim()
+    };
+    try { await dbPut('state', APP.cues); } catch {}
+    renderCuesBadge();
+    showBanner('Manual global cues saved (valid for 2 hours).', 'info');
+  };
+
+  $('btnAddEvent').onclick = async () => {
+    const sym = $('evSym').value.trim().toUpperCase();
+    const date = $('evDate').value;
+    if (!sym || !date) return;
+    APP.events.push({ id: String(Date.now()), sym, date, type: $('evType').value, note: $('evNote').value.trim() });
+    try { await dbPut('state', { key: 'events', list: APP.events }); } catch {}
+    $('evSym').value = ''; $('evNote').value = '';
+    scoreFnoUniverse();
+    renderAll();
+  };
+
+  $('btnLogTrade').onclick = async () => {
+    const sym = $('jSym').value.trim().toUpperCase();
+    const gross = Number($('jGross').value);
+    const risk = Math.max(1, Number($('jRisk').value) || CONFIG.riskPerStructure);
+    const lotsN = Math.max(1, Number($('jLots').value) || 1);
+    const sellTurn = Math.max(0, Number($('jSellTurn').value) || 0);
+    if (!sym || !Number.isFinite(gross)) return;
+    const costs = Math.round(lotsN * CONFIG.costPerLot + sellTurn * CONFIG.sttOptionSellPct);
+    const netPnl = Math.round(gross - costs);
+    const row = {
+      date: nowIstParts().isoDate,
+      ts: Date.now(),
+      sym,
+      setup: $('jSetup').value,
+      lots: lotsN,
+      risk,
+      gross,
+      costs,
+      netPnl,
+      rMultiple: Number((netPnl / risk).toFixed(2)),
+      notes: $('jNotes').value.trim()
+    };
+    try { await dbPut('journal', row); } catch {}
+    APP.journal.push(row);
+    $('jSym').value = ''; $('jGross').value = ''; $('jNotes').value = '';
+    scoreFnoUniverse();
+    renderAll();
+  };
+
+  $('btnExportCsv').onclick = () => {
+    const cols = ['date','sym','setup','lots','risk','gross','costs','netPnl','rMultiple','notes'];
+    const csv = [cols.join(',')].concat(APP.journal.map(r => cols.map(c => JSON.stringify(r[c] ?? '')).join(','))).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `fortress_v121_journal_${nowIstParts().isoDate}.csv`;
+    a.click();
+  };
+}
+
+async function boot() {
+  bindUI();
+  try {
+    APP.workerUrl = localStorage.getItem('fortress_worker_url') || '';
+    $('inWorkerUrl').value = APP.workerUrl;
+    const sp = sessionStorage.getItem('fortress_session_pass');
+    if (sp) { APP.appPass = sp; $('inAppPass').value = sp; $('chkRememberPass').checked = true; }
+  } catch {}
+
+  try {
+    APP.journal = await dbGetAll('journal');
+    const ev = await dbGet('state', 'events');
+    if (ev?.list) APP.events = ev.list;
+    const cu = await dbGet('state', 'global_cues');
+    if (cu) { APP.cues = cu; $('cueGift').value = cu.gift||''; $('cueUs').value = cu.us||''; $('cueCrude').value = cu.crude||''; $('cueUsdinr').value = cu.usdinr||''; $('cueNote').value = cu.note||''; }
+    const fr = await dbGet('state', 'frozen_levels');
+    if (fr && fr.date === nowIstParts().isoDate) APP.frozen = fr;
+    const cachedMaster = await dbGet('master', 'daily_master');
+    if (cachedMaster && cachedMaster.date === nowIstParts().isoDate) APP.master = cachedMaster;
+  } catch {}
+
+  renderAll();
+  if (!APP.workerUrl || !APP.appPass) {
+    $('connectModal').classList.add('open');
+  }
+}
+
+boot();
+</script>
+</body>
+</html>

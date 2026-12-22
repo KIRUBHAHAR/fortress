@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fortress v12.1 — Connection Test</title>
+  <style>
+    body { background:#070b14; color:#e2e8f0; font-family:system-ui,sans-serif; padding:18px; max-width:520px; margin:auto; }
+    input, button { width:100%; padding:12px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#fff; box-sizing:border-box; margin-bottom:10px; font-size:14px; }
+    button { background:#059669; border-color:#34d399; font-weight:700; cursor:pointer; }
+    pre { background:#0f172a; border:1px solid #334155; padding:12px; border-radius:10px; white-space:pre-wrap; font-size:12px; }
+  </style>
+</head>
+<body>
+  <h2>Fortress v12.1 Connection Test</h2>
+  <p style="font-size:13px;color:#94a3b8;">Run this first before opening the full dashboard. Verifies Cloudflare Worker, KV session, CORS, and Angel One live Nifty 50 quote.</p>
+  <input id="u" placeholder="https://fortress-bridge.yourname.workers.dev" />
+  <input id="p" type="password" placeholder="APP_PASS passphrase" />
+  <button id="b">Test Live Nifty 50 Quote</button>
+  <pre id="o">Waiting...</pre>
+  <script>
+    const $ = id => document.getElementById(id);
+    try { $('u').value = localStorage.getItem('fortress_worker_url') || ''; } catch {}
+    $('b').onclick = async () => {
+      const url = $('u').value.trim().replace(/\/+$/, '');
+      const pass = $('p').value;
+      try { localStorage.setItem('fortress_worker_url', url); } catch {}
+      $('o').textContent = 'Testing /api/quote...';
+      try {
+        const r = await fetch(url + '/api/quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-App-Pass': pass },
+          body: JSON.stringify({ exchangeTokens: { NSE: ['99926000'] } })
+        });
+        const j = await r.json();
+        const q = j.data?.fetched?.[0];
+        $('o').textContent = q
+          ? `OK — LIVE CONNECTED\nNifty 50 LTP: ₹${q.ltp}\nExchange Time: ${q.exchFeedTime}\nDevice Time: ${new Date().toLocaleString('en-IN')}`
+          : `Failed (HTTP ${r.status}): ${j.error || JSON.stringify(j.data)}`;
+      } catch (e) {
+        $('o').textContent = `No reply: ${e.message}\nCheck Worker URL and ALLOW_ORIGIN in Cloudflare.`;
+      }
+    };
+  </script>
+</body>
+</html>
