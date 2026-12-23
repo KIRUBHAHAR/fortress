@@ -3,49 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Fortress v12.2 — Classic Layout + Live Cloudflare Engine</title>
+<title>Fortress v12.3 — Full NSE F&amp;O Terminal (Live Cloudflare Engine)</title>
 <style>
   :root {
-    --bg: #070b14; --panel: #0f172a; --panel2: #162036; --border: #24324f;
+    --bg: #060a13; --panel: #0d1526; --panel2: #141f35; --panel3: #0a101e; --border: #22304d;
     --text: #f1f5f9; --muted: #94a3b8;
-    --green: #10b981; --green-bg: rgba(16,185,129,0.15);
-    --amber: #f59e0b; --amber-bg: rgba(245,158,11,0.15);
-    --red: #ef4444; --red-bg: rgba(239,68,68,0.15);
+    --green: #10b981; --green-bg: rgba(16,185,129,0.16);
+    --amber: #f59e0b; --amber-bg: rgba(245,158,11,0.16);
+    --red: #ef4444; --red-bg: rgba(239,68,68,0.16);
     --blue: #3b82f6; --blue-bg: rgba(59,130,246,0.16);
-    --purple: #8b5cf6; --purple-bg: rgba(139,92,246,0.16);
+    --purple: #8b5cf6; --purple-bg: rgba(139,92,246,0.18);
+    --cyan: #06b6d4; --cyan-bg: rgba(6,182,212,0.15);
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13.5px; line-height: 1.4; }
-  body { padding-bottom: 24px; }
-  button, input, select { font-family: inherit; font-size: 13px; color: var(--text); }
-  button { cursor: pointer; border: 1px solid var(--border); background: var(--panel2); border-radius: 8px; padding: 6px 10px; font-weight: 700; }
-  button:active { opacity: 0.8; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; line-height: 1.42; }
+  body { padding-bottom: 28px; }
+  button, input, select { font-family: inherit; font-size: 12.5px; color: var(--text); }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--panel2); border-radius: 8px; padding: 6px 10px; font-weight: 700; transition: opacity 0.12s; }
+  button:active { opacity: 0.78; }
   button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
   button.success { background: var(--green); border-color: var(--green); color: #052e16; }
   button.danger { background: var(--red-bg); border-color: var(--red); color: #fca5a5; }
   button.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
-  input, select { background: #090e1a; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; width: 100%; }
+  input, select { background: #080d18; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; width: 100%; }
 
-  /* Slim 1-Row Sticky Top Header */
-  header { position: sticky; top: 0; z-index: 50; background: rgba(7,11,20,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  /* Sticky Header */
+  header { position: sticky; top: 0; z-index: 50; background: rgba(6,10,19,0.96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .brand { font-weight: 900; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .brand small { font-size: 11px; color: var(--muted); font-family: var(--mono); font-weight: 600; }
   .h-actions { display: flex; gap: 5px; align-items: center; }
   .btn-xs { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
 
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 10px; }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 10px; }
 
-  /* Classic v11-Style KPI Strip */
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 10px; }
-  @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; }
-  .kpi .lbl { font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.4px; }
+  /* 5-Card KPI Strip */
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 10px; }
+  @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .kpi-grid .kpi:last-child { grid-column: span 2; } }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+  .kpi .lbl { font-size: 9.5px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.45px; display: flex; justify-content: space-between; align-items: center; }
   .kpi .val { font-family: var(--mono); font-weight: 800; font-size: 14px; margin-top: 2px; }
-  .kpi .sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  .kpi .sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
 
-  /* Classic v11-Style Top Tabs */
+  /* Tabs */
   .tabs { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 2px; }
   .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 800; white-space: nowrap; }
   .tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
@@ -57,57 +58,81 @@
   .b-live { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.45); }
   .b-eod { background: var(--blue-bg); color: #93c5fd; border: 1px solid rgba(59,130,246,0.45); }
   .b-stale { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); }
-  .b-nodata { background: rgba(100,116,139,0.2); color: #cbd5e1; }
+  .b-nodata { background: rgba(100,116,139,0.22); color: #cbd5e1; }
   .b-thin { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
   .b-exec { background: var(--green); color: #052e16; }
   .b-small { background: var(--amber); color: #451a03; }
-  .b-armed { background: var(--purple-bg); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.5); }
+  .b-armed { background: var(--purple-bg); color: #d8b4fe; border: 1px solid rgba(139,92,246,0.55); }
   .b-wait { background: rgba(100,116,139,0.22); color: #cbd5e1; }
-  .b-nogo { background: rgba(100,116,139,0.18); color: #94a3b8; border: 1px solid var(--border); }
+  .b-nogo { background: rgba(100,116,139,0.16); color: #94a3b8; border: 1px solid var(--border); }
+  .b-non50 { background: var(--cyan-bg); color: #67e8f9; border: 1px solid rgba(6,182,212,0.4); }
+  .b-long { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .b-short { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
 
-  /* Banners & Panels */
+  /* Cards & Banners */
   .banner { border-radius: 9px; padding: 8px 11px; margin-bottom: 10px; font-size: 12px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .banner.info { background: var(--blue-bg); border-color: rgba(59,130,246,0.45); color: #bfdbfe; }
   .banner.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.45); color: #fde68a; }
   .banner.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.5); color: #fecaca; }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 11px; margin-bottom: 10px; }
-  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 11px; margin-bottom: 10px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; flex-wrap: wrap; }
   .card-title { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; }
-  .muted { color: var(--muted); font-size: 11.5px; }
+  .muted { color: var(--muted); font-size: 11px; }
   .mono { font-family: var(--mono); }
-  .up { color: #34d399; } .dn { color: #f87171; }
+  .up { color: #34d399; } .dn { color: #f87171; } .warn-t { color: #fcd34d; }
 
-  /* Filter Pills */
-  .pill-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
-  .pill { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--panel2); border: 1px solid var(--border); color: var(--muted); }
+  /* Control Strips */
+  .ctrl-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 9px; background: var(--panel3); border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px; }
+  .pill-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .pill { padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--panel2); border: 1px solid var(--border); color: var(--muted); }
   .pill.active { background: var(--blue); border-color: var(--blue); color: #fff; }
-  .search-inp { flex: 1; min-width: 120px; padding: 5px 9px; font-size: 12px; }
+  .pill.active-green { background: var(--green); border-color: var(--green); color: #052e16; }
+  .pill.active-red { background: var(--red); border-color: var(--red); color: #fff; }
+  .search-inp { flex: 1; min-width: 140px; padding: 5px 9px; font-size: 12px; }
 
-  /* Classic v11-Style Horizontal Table + Mobile Card Hybrid */
+  /* Top 5 Action Cards */
+  .top5-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 9px; }
+  .pick-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 11px; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+  .pick-box.exec { border-color: var(--green); box-shadow: 0 0 0 1px rgba(16,185,129,0.35); }
+  .pick-box.small { border-color: var(--amber); }
+  .pick-box.armed { border-color: var(--purple); }
+  .cmd-strip { border-radius: 8px; padding: 6px 9px; font-family: var(--mono); font-weight: 800; font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cmd-exec { background: var(--green); color: #052e16; }
+  .cmd-small { background: var(--amber); color: #451a03; }
+  .cmd-armed { background: var(--purple-bg); color: #e9d5ff; border: 1px solid rgba(139,92,246,0.55); }
+  .cmd-wait { background: rgba(100,116,139,0.22); color: #e2e8f0; }
+  .cmd-nogo { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+
+  .kv-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; font-family: var(--mono); font-size: 11px; }
+  .kv-4 div { background: var(--panel3); border: 1px solid rgba(34,48,77,0.7); border-radius: 6px; padding: 5px 6px; }
+  .kv-4 span { display: block; font-size: 9px; color: var(--muted); font-family: var(--sans); text-transform: uppercase; letter-spacing: 0.3px; }
+  .opt-ticket { background: var(--panel3); border: 1px dashed var(--border); border-radius: 8px; padding: 7px 8px; font-size: 11px; }
+
+  /* Table */
   .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  thead th { background: #0b1222; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; padding: 8px 9px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  tbody tr { border-bottom: 1px solid rgba(36,50,79,0.65); }
+  thead th { background: #0a101e; color: var(--muted); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; padding: 8px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid rgba(34,48,77,0.65); }
   tbody tr:hover { background: rgba(59,130,246,0.06); }
-  tbody td { padding: 8px 9px; vertical-align: middle; white-space: nowrap; }
-  .copy-btn { padding: 3px 7px; font-size: 11px; font-family: var(--mono); background: #0b1222; border: 1px solid var(--border); border-radius: 6px; color: #93c5fd; }
+  tbody td { padding: 7px 8px; vertical-align: middle; white-space: nowrap; }
+  .copy-btn { padding: 3px 7px; font-size: 10.5px; font-family: var(--mono); background: #091020; border: 1px solid var(--border); border-radius: 6px; color: #93c5fd; }
   .copy-btn:active { background: var(--blue); color: #fff; }
-  .detail-row td { background: #0a101d; white-space: normal; padding: 8px 10px; }
+  .detail-row td { background: #080d19; white-space: normal; padding: 9px 11px; }
 
-  .top5-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
-  .pick-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; }
-  .pick-box.exec { border-color: var(--green); }
-  .pick-box.armed { border-color: var(--purple); }
-  .kv-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 6px; font-family: var(--mono); font-size: 11px; }
-  .kv-mini div { background: #0a101d; border-radius: 5px; padding: 4px 6px; }
-  .kv-mini span { display: block; font-size: 9px; color: var(--muted); font-family: var(--sans); text-transform: uppercase; }
+  .gate-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .g-chip { font-size: 10px; font-family: var(--mono); padding: 2px 6px; border-radius: 5px; font-weight: 700; }
+  .g-ok { background: var(--green-bg); color: #34d399; }
+  .g-fail { background: var(--red-bg); color: #fca5a5; }
+
+  .guide-box { background: var(--panel3); border: 1px solid var(--border); border-radius: 9px; padding: 10px; margin-bottom: 10px; font-size: 11.5px; display: none; }
+  .guide-box.open { display: block; }
 
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
   .form-row { margin-bottom: 8px; }
   .form-row label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
-  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 100; display: none; align-items: center; justify-content: center; padding: 14px; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 100; display: none; align-items: center; justify-content: center; padding: 14px; }
   .modal-backdrop.open { display: flex; }
-  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 420px; width: 100%; padding: 14px; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 430px; width: 100%; padding: 14px; }
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--green); color: #052e16; font-weight: 800; padding: 7px 14px; border-radius: 999px; font-size: 12px; display: none; z-index: 200; }
 </style>
 </head>
@@ -115,92 +140,143 @@
 
 <header>
   <div class="brand">
-    <span>FORTRESS v12.2</span>
+    <span>FORTRESS v12.3</span>
     <span id="feedGlobalBadge" class="badge b-nodata">NO DATA</span>
     <small id="clockIst">--:--</small>
   </div>
   <div class="h-actions">
+    <button id="btnGuide" class="btn-xs ghost">GO/NO-GO?</button>
     <button id="btnWake" class="btn-xs ghost">Wake:OFF</button>
-    <button id="btnScanNow" class="btn-xs primary">Refresh</button>
+    <button id="btnScanNow" class="btn-xs primary">Refresh All</button>
     <button id="btnSettings" class="btn-xs">Connect</button>
   </div>
 </header>
 
 <div class="wrap">
-  <!-- Classic 4-KPI Market Banner -->
+  <!-- 5-KPI Command Banner -->
   <div class="kpi-grid">
     <div class="kpi">
-      <div class="lbl">Nifty 50</div>
+      <div class="lbl">Nifty 50 <span id="mPollAge" class="mono">--</span></div>
       <div class="val" id="mNifty">NO DATA</div>
       <div class="sub" id="mPollStatus">Auto-poll: idle</div>
     </div>
     <div class="kpi">
-      <div class="lbl">Regime (15m)</div>
+      <div class="lbl">Nifty Regime (15m)</div>
       <div class="val" id="mRegime">WAIT</div>
-      <div class="sub" id="mRegimeSub">Supertrend + Fut VWAP</div>
+      <div class="sub" id="mRegimeSub">Auto-switch: CE / PE</div>
     </div>
     <div class="kpi">
-      <div class="lbl">India VIX</div>
+      <div class="lbl">India VIX &amp; Risk Cap</div>
       <div class="val" id="mVix">NO DATA</div>
-      <div class="sub" id="mVixSub">BTST Ideal &lt; 15</div>
+      <div class="sub" id="mRiskBudgetSub">Budget: ₹10,000 / trade</div>
+    </div>
+    <div class="kpi" style="cursor:pointer;" onclick="jumpToTab('tab-journal')">
+      <div class="lbl">Global Cues <span class="mono">Edit ✎</span></div>
+      <div class="val" id="mGlobalVal">NEUTRAL</div>
+      <div class="sub" id="mGlobalSub">Tap to set GIFT / US / Crude</div>
     </div>
     <div class="kpi">
-      <div class="lbl">Daily Guard &amp; Master</div>
+      <div class="lbl">Daily Guard &amp; Universe</div>
       <div class="val" id="mBreaker">0/2 · ₹0</div>
-      <div class="sub" id="mMasterSub">Master: not loaded</div>
+      <div class="sub" id="mMasterSub">Universe: not loaded</div>
+    </div>
+  </div>
+
+  <!-- Collapsible GO / NO-GO Judge Guide -->
+  <div id="guideBox" class="guide-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <b>How Fortress Judges GO / NO-GO &amp; Lot Size (Zero Guesswork)</b>
+      <button class="btn-xs ghost" onclick="$('guideBox').classList.remove('open')">Hide</button>
+    </div>
+    <div class="grid-2">
+      <div>
+        <b>1. Verdict &amp; Lot Action:</b><br>
+        • <span class="badge b-exec">EXECUTE NOW · X LOTS</span> — All 12 hard gates + 5/5 checks passed. Take full sized lots (capped at ₹10,000 max loss).<br>
+        • <span class="badge b-small">EXECUTE SMALL · X LOTS</span> — All 12 gates + 3–4/5 checks passed. Half-size lots.<br>
+        • <span class="badge b-armed">ARMED · STAGE X LOTS</span> — Price within 0.5×ATR of chart breakout. Stage order.<br>
+        • <span class="badge b-nogo">NO GO</span> — One or more hard gates failed (listed on card). Skip trade.
+      </div>
+      <div>
+        <b>2. Entry Bracket, Chart SL &amp; Targets:</b><br>
+        • <b>Premium Bracket:</b> Live Net Debit ± safe slippage cap (max 2% bid-ask spread). Never chase above bracket.<br>
+        • <b>Spot SL:</b> Derived from real 5m swing low/high + VWAP + 0.35×ATR (not fixed 10%). Exit spread immediately if Spot closes past SL.<br>
+        • <b>T1 / T2:</b> Chart structure + 1.5R / 2.5R projections tuned by VIX &amp; Global Cues (auto-tightened to 1.25R / 2.0R when VIX &gt; 17 or Global Cues oppose).
+      </div>
     </div>
   </div>
 
   <div id="alertBanner" class="banner info" style="display:none;"></div>
 
-  <!-- Classic v11-Style Top Tabs -->
+  <!-- Top Tabs -->
   <div class="tabs">
     <button class="tab active" data-tab="tab-fno">1. F&amp;O Scanner (<span id="tFnoCnt">0</span>)</button>
     <button class="tab" data-tab="tab-btst">2. BTST Cash</button>
     <button class="tab" data-tab="tab-portfolio">3. Positions &amp; Holdings</button>
-    <button class="tab" data-tab="tab-journal">4. Journal, Cues &amp; AI</button>
+    <button class="tab" data-tab="tab-journal">4. Global Cues, Journal &amp; AI</button>
   </div>
 
-  <!-- TAB 1: F&O SCANNER (DEFAULT — ALWAYS SHOWS TOP RANKED STOCKS) -->
+  <!-- TAB 1: FULL NSE F&O SCANNER -->
   <section id="tab-fno" class="pane active">
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title">Top 5 Ranked F&amp;O Setups (Live / EOD Leaders)</div>
-        <span class="muted mono" id="fnoMeta">Waiting for connection</span>
+    <!-- Nifty-Driven Direction & Universe Switcher -->
+    <div class="ctrl-bar">
+      <div class="pill-row">
+        <span class="muted" style="font-weight:700;">BIAS:</span>
+        <button class="pill active" data-dir="AUTO">Auto (Nifty)</button>
+        <button class="pill" data-dir="LONG">Long (CE)</button>
+        <button class="pill" data-dir="SHORT">Short (PE)</button>
       </div>
-      <div id="top5Container" class="top5-grid">
-        <div class="muted">Tap <b>Connect</b> (top right) to load live NSE F&amp;O quotes &amp; candles.</div>
+      <div class="pill-row">
+        <span class="muted" style="font-weight:700;">UNIVERSE:</span>
+        <button class="pill active" data-uni="ALL">All F&amp;O (<span id="uAllCnt">0</span>)</button>
+        <button class="pill" data-uni="NON50">Outside Nifty 50 (<span id="uNon50Cnt">0</span>)</button>
+        <button class="pill" data-uni="N50">Nifty 50 (<span id="uN50Cnt">0</span>)</button>
       </div>
     </div>
 
+    <!-- Top 5 Actionable Leaders -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title">Full 48-Stock F&amp;O Scanner Table (1-Tap Contract Copy)</div>
-        <span class="muted">Tap any row for 9-factor &amp; gate details</span>
+        <div class="card-title">Top 5 Actionable F&amp;O Setups <span id="activeBiasBadge" class="badge b-wait">AUTO</span></div>
+        <span class="muted mono" id="fnoMeta">Waiting for connection</span>
       </div>
-      <div class="pill-row">
+      <div id="top5Container" class="top5-grid">
+        <div class="muted">Tap <b>Connect</b> (top right) to auto-discover all ~218 NSE F&amp;O stocks &amp; stream live quotes.</div>
+      </div>
+    </div>
+
+    <!-- Full Live NSE F&O Table -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Full NSE F&amp;O Scanner (<span id="fullTableCnt">0</span> Stocks Live-Refreshed)</div>
+        <span class="muted">Tap any row for 12-Gate Verdict, News &amp; On-Demand Deep Chart/Option</span>
+      </div>
+      <div class="pill-row" style="margin-bottom:8px;">
         <button class="pill active" data-flt="ranked">Top Ranked</button>
+        <button class="pill" data-flt="go">GO / ARMED</button>
         <button class="pill" data-flt="gainers">Top Gainers</button>
         <button class="pill" data-flt="losers">Top Losers</button>
-        <button class="pill" data-flt="armed">ARMED / Exec</button>
-        <input id="fnoSearch" class="search-inp" placeholder="Search stock or sector...">
+        <button class="pill" data-flt="chart">Deep Chart Loaded</button>
+        <input id="fnoSearch" class="search-inp" placeholder="Search stock (e.g. DIXON, MCX, SBIN) or sector...">
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>1. Stock / Contract (Copy)</th>
-              <th>2. Spot LTP</th>
-              <th>3. Score &amp; Setup</th>
-              <th>4. Frozen Trigger / SL</th>
-              <th>5. Spread / Option</th>
-              <th>6. Verdict &amp; Feed</th>
+              <th>Stock / Contract</th>
+              <th>Spot LTP</th>
+              <th>Entry / SL / Targets (Chart)</th>
+              <th>Option Bracket &amp; Lots</th>
+              <th>Score &amp; Setup</th>
+              <th>GO / NO-GO Command</th>
             </tr>
           </thead>
           <tbody id="fnoTbody">
-            <tr><td colspan="6" class="muted">Connect your Cloudflare Worker to stream live prices.</td></tr>
+            <tr><td colspan="6" class="muted">Connect your Cloudflare Worker to stream all NSE F&amp;O stocks.</td></tr>
           </tbody>
         </table>
+      </div>
+      <div id="tableMoreRow" style="margin-top:8px;display:none;text-align:center;">
+        <button id="btnShowAllRows" class="btn-xs ghost">Show All Rows</button>
       </div>
     </div>
   </section>
@@ -209,7 +285,7 @@
   <section id="tab-btst" class="pane">
     <div class="card">
       <div class="card-head">
-        <div class="card-title">BTST Cash Finder (CNC · Zero Theta · 8-Factor Score)</div>
+        <div class="card-title">BTST Cash Finder (All NSE F&amp;O · CNC · Zero Theta)</div>
         <span class="badge b-eod" id="btstWindowBadge">Window: 15:00–15:20 IST</span>
       </div>
       <div id="btstGuardBox"></div>
@@ -221,12 +297,12 @@
               <th>Cash LTP</th>
               <th>BTST Score</th>
               <th>Range Pos</th>
-              <th>CNC Qty / SL / Target</th>
+              <th>CNC Qty / Chart SL / T1-T2</th>
               <th>Gap Risk Plan</th>
             </tr>
           </thead>
           <tbody id="btstTbody">
-            <tr><td colspan="6" class="muted">Connect Worker to score cash BTST leaders.</td></tr>
+            <tr><td colspan="6" class="muted">Connect Worker to score cash BTST leaders across all F&amp;O stocks.</td></tr>
           </tbody>
         </table>
       </div>
@@ -240,11 +316,11 @@
         <div class="card-title">Live Angel One Positions</div>
         <button id="btnRefreshPort" class="btn-xs primary">Refresh Live</button>
       </div>
-      <div class="kpi-grid" style="margin-bottom:8px;">
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:8px;">
         <div class="kpi"><div class="lbl">Open F&amp;O Legs</div><div class="val" id="pOpenCount">NO DATA</div></div>
         <div class="kpi"><div class="lbl">Live Total MTM</div><div class="val" id="pTotalMtm">NO DATA</div></div>
         <div class="kpi"><div class="lbl">Risk Cap</div><div class="val">Max 2 / ₹30k</div></div>
-        <div class="kpi"><div class="lbl">Per Trade Cap</div><div class="val">₹10,000 Max</div></div>
+        <div class="kpi"><div class="lbl">Per Trade Cap</div><div class="val" id="pRiskCap">₹10,000 Max</div></div>
       </div>
       <div id="positionsContainer" class="muted">Tap <b>Refresh Live</b> to fetch real Angel One positions.</div>
     </div>
@@ -254,26 +330,56 @@
     </div>
   </section>
 
-  <!-- TAB 4: JOURNAL, CUES, EVENTS & OPTIONAL AI -->
+  <!-- TAB 4: GLOBAL CUES, JOURNAL, EVENTS & AI -->
   <section id="tab-journal" class="pane">
     <div class="card">
       <div class="card-head">
-        <div class="card-title">Optional Free AI Watchlist (Hugging Face)</div>
-        <button id="btnRunLlm" class="btn-xs primary">Synthesize Top ≤8</button>
+        <div class="card-title">Global Cues Engine (Live Score, Sector Tailwind &amp; Target Modifier)</div>
+        <span class="badge b-nodata" id="cuesAgeBadge">Not set</span>
       </div>
-      <div id="llmStatus" class="muted">Pure-JS scanner runs live without AI. Tap once at pre-open or mid-morning if HF_TOKEN is set.</div>
-      <div id="llmWatchlistContainer" style="margin-top:8px;"></div>
+      <div class="grid-2">
+        <div class="form-row"><label>GIFT Nifty (% change)</label><input id="cueGift" type="number" step="0.05" placeholder="e.g. 0.45 or -0.60"></div>
+        <div class="form-row"><label>US Markets (S&amp;P / Nasdaq)</label>
+          <select id="cueUs"><option value="NEUTRAL">Neutral / Flat</option><option value="BULLISH">Bullish (+0.5%+)</option><option value="BEARISH">Bearish (-0.5%-)</option></select>
+        </div>
+        <div class="form-row"><label>Brent Crude ($ / bbl)</label><input id="cueCrude" type="number" step="0.5" placeholder="e.g. 74 or 92"></div>
+        <div class="form-row"><label>USD / INR</label><input id="cueInr" type="number" step="0.05" placeholder="e.g. 85.20"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button id="btnSaveCues" class="primary">Apply Global Cues (6h)</button>
+        <button id="btnClearCues" class="ghost">Reset Neutral</button>
+        <span id="cuesImpactSummary" class="muted"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Event Veto &amp; Catalyst Calendar</div>
+      </div>
+      <div class="grid-2">
+        <div class="form-row"><label>Event Symbol (or ALL)</label><input id="evSym" placeholder="DIXON or ALL"></div>
+        <div class="form-row"><label>Date</label><input id="evDate" type="date"></div>
+        <div class="form-row"><label>Type</label><select id="evType"><option value="VETO">VETO (Results / RBI / Fed)</option><option value="CATALYST">CATALYST (+6 pts)</option></select></div>
+        <div class="form-row"><label>Note</label><input id="evNote" placeholder="Q3 Results / RBI Policy"></div>
+      </div>
+      <button id="btnAddEvent" class="primary">Add Event</button>
+      <div id="eventsList" style="margin-top:8px;"></div>
     </div>
 
     <div class="card">
       <div class="card-head">
         <div class="card-title">Trade Journal (IndexedDB · Daily Stop Breaker)</div>
-        <button id="btnExportCsv" class="btn-xs primary">Export CSV</button>
+        <div style="display:flex;gap:5px;">
+          <button id="btnExportCsv" class="btn-xs primary">Export CSV</button>
+          <button id="btnExportJson" class="btn-xs ghost">Backup JSON</button>
+          <button id="btnImportJson" class="btn-xs ghost">Restore JSON</button>
+          <input id="inImportJson" type="file" accept=".json" style="display:none;">
+        </div>
       </div>
       <div class="grid-2">
-        <div class="form-row"><label>Symbol</label><input id="jSym" placeholder="DIVISLAB"></div>
+        <div class="form-row"><label>Symbol</label><input id="jSym" placeholder="DIXON"></div>
         <div class="form-row"><label>Setup</label>
-          <select id="jSetup"><option>BREAKOUT</option><option>PULLBACK</option><option>FAILED_BREAKDOWN</option><option>SHORT_BREAKOUT</option><option>BTST_CASH</option></select>
+          <select id="jSetup"><option>BREAKOUT</option><option>PULLBACK</option><option>FAILED_BREAKDOWN</option><option>SHORT_BRK</option><option>BTST_CASH</option></select>
         </div>
         <div class="form-row"><label>Planned Risk (₹)</label><input id="jRisk" type="number" value="10000"></div>
         <div class="form-row"><label>Gross P&amp;L (₹)</label><input id="jGross" type="number" placeholder="15000 or -8500"></div>
@@ -291,27 +397,16 @@
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">Event Veto &amp; Manual Global Cues</div>
-        <span class="badge b-nodata" id="cuesAgeBadge">Not set</span>
+        <div class="card-title">Optional Free AI Watchlist (Hugging Face)</div>
+        <button id="btnRunLlm" class="btn-xs primary">Synthesize Top ≤8</button>
       </div>
-      <div class="grid-2">
-        <div class="form-row"><label>GIFT Nifty (%)</label><input id="cueGift" type="number" step="0.05"></div>
-        <div class="form-row"><label>Crude ($) / USD-INR</label><input id="cueNote" placeholder="e.g. Crude $90, INR 92.4"></div>
-      </div>
-      <button id="btnSaveCues" class="primary">Save Global Cues (2h)</button>
-      <div class="grid-2" style="margin-top:10px;">
-        <div class="form-row"><label>Event Symbol (or ALL)</label><input id="evSym" placeholder="HCLTECH or ALL"></div>
-        <div class="form-row"><label>Date</label><input id="evDate" type="date"></div>
-        <div class="form-row"><label>Type</label><select id="evType"><option value="VETO">VETO (Results/RBI)</option><option value="CATALYST">CATALYST (+6%)</option></select></div>
-        <div class="form-row"><label>Note</label><input id="evNote" placeholder="Q3 Results"></div>
-      </div>
-      <button id="btnAddEvent" class="primary">Add Event</button>
-      <div id="eventsList" style="margin-top:8px;"></div>
+      <div id="llmStatus" class="muted">Pure-JS scanner runs live without AI. Tap if HF_TOKEN is configured in Cloudflare.</div>
+      <div id="llmWatchlistContainer" style="margin-top:8px;"></div>
     </div>
   </section>
 
   <div class="muted" style="margin-top:8px;font-size:11px;">
-    <b>Honest Limits (Not Financial Advice):</b> Defined-risk spreads capped at ₹10,000. Zero invented option premiums. During market hours (9:15–15:30 IST), quotes auto-refresh every 5s and turn STALE/NO GO if exchange feed lags &gt;10s. After 15:30 IST, closing prices display as EOD (CLOSED) with live orders locked.
+    <b>Strict Safety &amp; Honest Data:</b> 100% Freeware &amp; Read-Only (zero order routes). Zero invented option premiums — Net Debit, Entry Bracket, and Lot Size compute strictly from live Angel One NFO bid/ask quotes or show NO DATA. All ~218 NSE F&amp;O stocks auto-refresh every 7s during market hours (09:15–15:30 IST) and switch to blue EOD mode after close.
   </div>
 </div>
 
@@ -324,14 +419,14 @@
       <div class="card-title">Connect Private Cloudflare Worker</div>
       <button id="btnCloseModal" class="btn-xs ghost">Close</button>
     </div>
-    <div class="form-row"><label>Cloudflare Worker URL</label><input id="inWorkerUrl" placeholder="https://fortress-bridge.yourname.workers.dev"></div>
+    <div class="form-row"><label>Cloudflare Worker URL</label><input id="inWorkerUrl" placeholder="https://fortress-bridge.kirubhahar-k.workers.dev"></div>
     <div class="form-row"><label>App Passphrase (X-App-Pass)</label><input id="inAppPass" type="password" placeholder="Your APP_PASS"></div>
     <div class="form-row" style="display:flex;align-items:center;gap:8px;">
       <input id="chkRememberPass" type="checkbox" style="width:auto;" checked>
       <label for="chkRememberPass" style="margin:0;">Remember passphrase in this browser session</label>
     </div>
     <div style="display:flex;gap:8px;margin-top:10px;">
-      <button id="btnSaveConnect" class="primary" style="flex:1;">Connect &amp; Stream Live</button>
+      <button id="btnSaveConnect" class="primary" style="flex:1;">Connect &amp; Stream All F&amp;O</button>
       <button id="btnReloadMaster" class="ghost">Reload Master</button>
     </div>
     <div id="connectStatus" class="muted mono" style="margin-top:8px;"></div>
@@ -347,7 +442,9 @@ const CONFIG = Object.freeze({
   cashMaxPositionValue: 150000, minDteSessions: 10, maxBidAskSpreadPct: 2.0,
   quoteLiveMaxSec: 10, optionThinMaxSec: 60, minFnoScore: 55, minRewardRisk: 1.5,
   vixHalfRiskJumpPct: 8.0, vixBtstBlock: 18.0, vixBtstIdeal: 15.0,
-  quoteBatchSize: 35, quoteSpacingMs: 1250, candleSpacingMs: 400, livePollMs: 5000, cuesMaxAgeMs: 7200000
+  quoteBatchSize: 48, quoteSpacingMs: 360, candleSpacingMs: 380,
+  livePollMs: 7000, candleRefreshMs: 90000, cuesMaxAgeMs: 21600000,
+  topOptionLeaders: 15, topCandleLeaders: 12, initialTableRows: 60
 });
 
 const NSE_HOLIDAYS = new Set([
@@ -357,24 +454,65 @@ const NSE_HOLIDAYS = new Set([
   '2027-01-26','2027-03-22','2027-03-26','2027-04-14','2027-05-01','2027-08-15','2027-10-02','2027-12-25'
 ]);
 
-const FNO_UNIVERSE = [
-  { sym: 'RELIANCE', sector: 'ENERGY' }, { sym: 'ONGC', sector: 'ENERGY' }, { sym: 'NTPC', sector: 'ENERGY' }, { sym: 'POWERGRID', sector: 'ENERGY' },
-  { sym: 'HDFCBANK', sector: 'BANK' }, { sym: 'ICICIBANK', sector: 'BANK' }, { sym: 'SBIN', sector: 'BANK' }, { sym: 'KOTAKBANK', sector: 'BANK' },
-  { sym: 'AXISBANK', sector: 'BANK' }, { sym: 'INDUSINDBK', sector: 'BANK' }, { sym: 'BANKBARODA', sector: 'BANK' },
-  { sym: 'BAJFINANCE', sector: 'FIN' }, { sym: 'BAJAJFINSV', sector: 'FIN' }, { sym: 'SHRIRAMFIN', sector: 'FIN' }, { sym: 'CHOLAFIN', sector: 'FIN' },
-  { sym: 'INFY', sector: 'IT' }, { sym: 'TCS', sector: 'IT' }, { sym: 'HCLTECH', sector: 'IT' }, { sym: 'WIPRO', sector: 'IT' },
-  { sym: 'TECHM', sector: 'IT' }, { sym: 'LTIM', sector: 'IT' }, { sym: 'COFORGE', sector: 'IT' }, { sym: 'PERSISTENT', sector: 'IT' },
-  { sym: 'SUNPHARMA', sector: 'PHARMA' }, { sym: 'CIPLA', sector: 'PHARMA' }, { sym: 'DRREDDY', sector: 'PHARMA' }, { sym: 'DIVISLAB', sector: 'PHARMA' },
-  { sym: 'AUROPHARMA', sector: 'PHARMA' }, { sym: 'LUPIN', sector: 'PHARMA' }, { sym: 'APOLLOHOSP', sector: 'PHARMA' },
-  { sym: 'TATAMOTORS', sector: 'AUTO' }, { sym: 'M&M', sector: 'AUTO' }, { sym: 'MARUTI', sector: 'AUTO' }, { sym: 'BAJAJ-AUTO', sector: 'AUTO' },
-  { sym: 'EICHERMOT', sector: 'AUTO' }, { sym: 'BHARATFORG', sector: 'AUTO' },
-  { sym: 'TATASTEEL', sector: 'METAL' }, { sym: 'HINDALCO', sector: 'METAL' }, { sym: 'JSWSTEEL', sector: 'METAL' }, { sym: 'VEDL', sector: 'METAL' },
-  { sym: 'LT', sector: 'INFRA' }, { sym: 'HAL', sector: 'DEFENCE' }, { sym: 'BEL', sector: 'DEFENCE' }, { sym: 'SIEMENS', sector: 'INFRA' },
-  { sym: 'BHARTIARTL', sector: 'TELECOM' }, { sym: 'ITC', sector: 'FMCG' }, { sym: 'HINDUNILVR', sector: 'FMCG' },
-  { sym: 'TITAN', sector: 'CONSUMER' }, { sym: 'TRENT', sector: 'CONSUMER' }, { sym: 'ULTRACEMCO', sector: 'CEMENT' }
-];
+const NIFTY50_SET = new Set([
+  'ADANIENT','ADANIPORTS','APOLLOHOSP','ASIANPAINT','AXISBANK','BAJAJ-AUTO','BAJFINANCE','BAJAJFINSV',
+  'BEL','BHARTIARTL','CIPLA','COALINDIA','DRREDDY','EICHERMOT','ETERNAL','GRASIM','HCLTECH','HDFCBANK',
+  'HDFCLIFE','HEROMOTOCO','HINDALCO','HINDUNILVR','ICICIBANK','INDUSINDBK','INFY','ITC','JIOFIN',
+  'JSWSTEEL','KOTAKBANK','LT','M&M','MARUTI','NESTLEIND','NTPC','ONGC','POWERGRID','RELIANCE',
+  'SBILIFE','SBIN','SHRIRAMFIN','SUNPHARMA','TATACONSUM','TATAMOTORS','TATASTEEL','TCS','TECHM',
+  'TITAN','TRENT','ULTRACEMCO','WIPRO','ZOMATO'
+]);
 
-/* --- ENGINE.JS CORE (v12 Spec §8) --- */
+const SECTOR_MAP = Object.freeze({
+  RELIANCE:'ENERGY', ONGC:'ENERGY', IOC:'ENERGY', BPCL:'ENERGY', HINDPETRO:'ENERGY', GAIL:'ENERGY',
+  IGL:'ENERGY', MGL:'ENERGY', PETRONET:'ENERGY', OIL:'ENERGY', COALINDIA:'ENERGY',
+  NTPC:'POWER', POWERGRID:'POWER', TATAPOWER:'POWER', TORNTPOWER:'POWER', ADANIPOWER:'POWER',
+  ADANIGREEN:'POWER', ADANIENSOL:'POWER', NHPC:'POWER', SJVN:'POWER', CESC:'POWER', JSWENERGY:'POWER',
+  INOXWIND:'POWER', SUZLON:'POWER', IEX:'POWER',
+  HDFCBANK:'BANK', ICICIBANK:'BANK', SBIN:'BANK', KOTAKBANK:'BANK', AXISBANK:'BANK', INDUSINDBK:'BANK',
+  BANKBARODA:'BANK', PNB:'BANK', CANBK:'BANK', UNIONBANK:'BANK', INDIANB:'BANK', BANKINDIA:'BANK',
+  FEDERALBNK:'BANK', IDFCFIRSTB:'BANK', AUBANK:'BANK', RBLBANK:'BANK', BANDHANBNK:'BANK', YESBANK:'BANK',
+  BAJFINANCE:'FIN', BAJAJFINSV:'FIN', SHRIRAMFIN:'FIN', CHOLAFIN:'FIN', JIOFIN:'FIN', PFC:'FIN',
+  RECLTD:'FIN', IRFC:'FIN', HUDCO:'FIN', MUTHOOTFIN:'FIN', MANAPPURAM:'FIN', LTF:'FIN', LICHSGFIN:'FIN',
+  PNBHOUSING:'FIN', ABCAPITAL:'FIN', 'M&MFIN':'FIN', SBICARD:'FIN', MFSL:'FIN', POONAWALLA:'FIN',
+  IIFL:'FIN', SBILIFE:'FIN', HDFCLIFE:'FIN', ICICIPRULI:'FIN', ICICIGI:'FIN', LICI:'FIN',
+  BSE:'CAPMKT', CDSL:'CAPMKT', MCX:'CAPMKT', ANGELONE:'CAPMKT', '360ONE':'CAPMKT', CAMS:'CAPMKT',
+  KFINTECH:'CAPMKT',
+  INFY:'IT', TCS:'IT', HCLTECH:'IT', WIPRO:'IT', TECHM:'IT', LTIM:'IT', COFORGE:'IT', PERSISTENT:'IT',
+  MPHASIS:'IT', KPITTECH:'IT', OFSS:'IT', CYIENT:'IT', TATAELXSI:'IT', TATATECH:'IT', SONATSOFTW:'IT',
+  SUNPHARMA:'PHARMA', CIPLA:'PHARMA', DRREDDY:'PHARMA', DIVISLAB:'PHARMA', AUROPHARMA:'PHARMA',
+  LUPIN:'PHARMA', TORNTPHARM:'PHARMA', ALKEM:'PHARMA', BIOCON:'PHARMA', GLENMARK:'PHARMA',
+  SYNGENE:'PHARMA', GRANULES:'PHARMA', ZYDUSLIFE:'PHARMA', MANKIND:'PHARMA', LAURUSLABS:'PHARMA',
+  APOLLOHOSP:'HEALTH', MAXHEALTH:'HEALTH', FORTIS:'HEALTH', LALPATHLAB:'HEALTH',
+  TATAMOTORS:'AUTO', 'M&M':'AUTO', MARUTI:'AUTO', 'BAJAJ-AUTO':'AUTO', EICHERMOT:'AUTO', BHARATFORG:'AUTO',
+  TVSMOTOR:'AUTO', HEROMOTOCO:'AUTO', ASHOKLEY:'AUTO', EXIDEIND:'AUTO', BALKRISIND:'AUTO', MOTHERSON:'AUTO',
+  SONACOMS:'AUTO', TIINDIA:'AUTO', ESCORTS:'AUTO', BOSCHLTD:'AUTO', UNOMINDA:'AUTO',
+  TATASTEEL:'METAL', HINDALCO:'METAL', JSWSTEEL:'METAL', VEDL:'METAL', JINDALSTEL:'METAL', SAIL:'METAL',
+  NMDC:'METAL', NATIONALUM:'METAL', APLAPOLLO:'METAL', HINDZINC:'METAL',
+  LT:'INFRA', ADANIPORTS:'INFRA', ADANIENT:'INFRA', RVNL:'INFRA', NBCC:'INFRA', NCC:'INFRA',
+  CONCOR:'INFRA', GMRAIRPORT:'INFRA', IRB:'INFRA',
+  HAL:'DEFENCE', BEL:'DEFENCE', MAZDOCK:'DEFENCE', BDL:'DEFENCE', SOLARINDS:'DEFENCE',
+  SIEMENS:'CAPGOODS', ABB:'CAPGOODS', CGPOWER:'CAPGOODS', CUMMINSIND:'CAPGOODS', BHEL:'CAPGOODS',
+  POLYCAB:'CAPGOODS', KEI:'CAPGOODS', HAVELLS:'CAPGOODS', VOLTAS:'CAPGOODS', BLUESTARCO:'CAPGOODS',
+  DIXON:'EMS', AMBER:'EMS', KAYNES:'EMS', PGEL:'EMS', TITAGARH:'CAPGOODS', ASTRAL:'CAPGOODS',
+  SUPREMEIND:'CAPGOODS', CROMPTON:'CAPGOODS',
+  BHARTIARTL:'TELECOM', TATACOMM:'TELECOM', INDUSTOWER:'TELECOM', IDEA:'TELECOM', HFCL:'TELECOM',
+  ITC:'FMCG', HINDUNILVR:'FMCG', NESTLEIND:'FMCG', BRITANNIA:'FMCG', DABUR:'FMCG', MARICO:'FMCG',
+  GODREJCP:'FMCG', COLPAL:'FMCG', TATACONSUM:'FMCG', VBL:'FMCG', UNITDSPR:'FMCG', UBL:'FMCG',
+  PATANJALI:'FMCG',
+  TITAN:'CONSUMER', TRENT:'CONSUMER', DMART:'CONSUMER', JUBLFOOD:'CONSUMER', KALYANKJIL:'CONSUMER',
+  PAGEIND:'CONSUMER', ASIANPAINT:'CONSUMER', BERGEPAINT:'CONSUMER', PIDILITIND:'CONSUMER',
+  BATAINDIA:'CONSUMER', ABFRL:'CONSUMER', INDHOTEL:'TRAVEL', INDIGO:'TRAVEL', IRCTC:'TRAVEL',
+  ZOMATO:'TECH', ETERNAL:'TECH', PAYTM:'TECH', NAUKRI:'TECH', POLICYBZR:'TECH', NYKAA:'TECH', DELHIVERY:'TECH',
+  ULTRACEMCO:'CEMENT', GRASIM:'CEMENT', SHREECEM:'CEMENT', AMBUJACEM:'CEMENT', ACC:'CEMENT',
+  DALBHARAT:'CEMENT', JKCEMENT:'CEMENT', RAMCOCEM:'CEMENT',
+  DLF:'REALTY', GODREJPROP:'REALTY', OBEROIRLTY:'REALTY', LODHA:'REALTY', PRESTIGE:'REALTY',
+  PHOENIXLTD:'REALTY', BRIGADE:'REALTY',
+  PIIND:'CHEM', SRF:'CHEM', UPL:'CHEM', AARTIIND:'CHEM', DEEPAKNTR:'CHEM', TATACHEM:'CHEM',
+  CHAMBLFERT:'CHEM', COROMANDEL:'CHEM', NAVINFLUOR:'CHEM', ATUL:'CHEM'
+});
+
+/* --- CORE TECHNICAL ENGINE --- */
 const closedOnly = (c, mins, now) => c.filter(k => k.t + mins * 60000 <= now);
 const ema = (a, n) => a.reduce((out, x, i) => (out.push(i ? out[i - 1] + (x - out[i - 1]) * 2 / (n + 1) : x), out), []);
 const macdHist = c => { const x = c.map(k => k.c), f = ema(x, 12), s = ema(x, 26), m = f.map((v, i) => v - s[i]), sig = ema(m, 9); return m.map((v, i) => v - sig[i]); };
@@ -391,39 +529,47 @@ function supertrend(c, n = 10, m = 3) {
     return dir;
   });
 }
-function breakout(level, k, atr5) {
-  if (k.c <= level) return level - k.c <= 0.5 * atr5 ? 'ARMED' : 'WATCH';
-  return k.c - level <= 0.25 * atr5 ? 'TRIGGERED' : 'MISSED';
+function breakoutDir(level, k, atr5, dir) {
+  if (dir === 'LONG') {
+    if (k.c <= level) return level - k.c <= 0.5 * atr5 ? 'ARMED' : 'WATCH';
+    return k.c - level <= 0.25 * atr5 ? 'TRIGGERED' : 'MISSED';
+  } else {
+    if (k.c >= level) return k.c - level <= 0.5 * atr5 ? 'ARMED' : 'WATCH';
+    return level - k.c <= 0.25 * atr5 ? 'TRIGGERED' : 'MISSED';
+  }
 }
 function lots(maxLossPerUnit, lotSize, riskRupees = 10000, costPerLot = 150) {
-  return maxLossPerUnit > 0 ? Math.floor(riskRupees / (maxLossPerUnit * lotSize + costPerLot)) : 0;
+  return (maxLossPerUnit > 0 && lotSize > 0) ? Math.floor(riskRupees / (maxLossPerUnit * lotSize + costPerLot)) : 0;
 }
-function pullback(trendUp, hist15, c5, vwap, atr5) {
-  if (!trendUp || hist15 <= 0 || c5.length < 22) return 'WATCH';
+function pullbackLong(trendUp, hist15, c5, vwap, atr5) {
+  if (!trendUp || hist15 <= 0 || c5.length < 22) return null;
   const e = ema(c5.map(k => k.c), 20), i = c5.length - 1, r = c5[i - 1], k = c5[i];
-  return (r.l <= Math.max(vwap, e[i - 1]) + 0.1 * atr5 && r.c > r.o) ? breakout(r.h, k, atr5) : 'WATCH';
-}
-function failedBreakdown(prevDayLow, c5, atr5) {
-  const r = c5.at(-2), k = c5.at(-1);
-  return (r && r.l < prevDayLow && r.c > prevDayLow) ? breakout(r.h, k, atr5) : 'WATCH';
+  if (r.l <= Math.max(vwap || 0, e[i - 1]) + 0.15 * atr5 && r.c > r.o) {
+    return { state: breakoutDir(r.h, k, atr5, 'LONG'), level: r.h, swingStop: r.l };
+  }
+  return null;
 }
 const GATES = ['fresh', 'marketOpen', 'regime', 'contract', 'liquidity', 'noEvent', 'dte', 'lots', 'riskCaps', 'notMissed', 'rewardRisk', 'timeWindow'];
 const CHECKS = ['volume', 'relStrength', 'sector', 'macd15', 'oi'];
 function verdict(state, gates, checks, lotCount) {
   const failed = GATES.filter(g => gates[g] !== true);
-  if (failed.length) return { verdict: 'NO GO', failed, passed: 0 };
-  if (state !== 'TRIGGERED') return { verdict: state === 'ARMED' ? 'ARMED' : 'WAIT', failed: [], passed: 0 };
+  if (failed.length) return { verdict: 'NO GO', failed, passed: CHECKS.filter(c => checks[c] === true).length, lots: lotCount };
+  if (state !== 'TRIGGERED') return { verdict: state === 'ARMED' ? 'ARMED' : 'WAIT', failed: [], passed: CHECKS.filter(c => checks[c] === true).length, lots: lotCount };
   const passed = CHECKS.filter(c => checks[c] === true).length, miss = CHECKS.filter(c => checks[c] !== true);
   if (passed === 5) return { verdict: 'EXECUTE NOW', failed: [], passed, lots: lotCount };
   if (passed >= 3 && Math.floor(lotCount / 2) >= 1) return { verdict: 'EXECUTE SMALL', failed: miss, passed, lots: Math.floor(lotCount / 2) };
-  return { verdict: 'NO GO', failed: miss, passed };
+  return { verdict: 'NO GO', failed: miss, passed, lots: 0 };
 }
 const ORDER = ['EXECUTE NOW', 'EXECUTE SMALL', 'ARMED', 'WAIT', 'NO GO'];
-const rank = list => [...list].sort((a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict)
-  || (b.fnoScore || 0) - (a.fnoScore || 0) || b.passed - a.passed || (b.rr || 0) - (a.rr || 0));
+const rank = list => [...list].sort((a, b) =>
+  ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict)
+  || (b.fnoScore || 0) - (a.fnoScore || 0)
+  || b.passed - a.passed
+  || (b.rr || 0) - (a.rr || 0)
+);
 const kiteMonthly = (name, expiry, strike, type) => name + expiry.slice(7) + expiry.slice(2, 5) + strike + type;
 
-/* --- TIME & SMART FRESHNESS (Fixes after-hours false STALE!) --- */
+/* --- TIME & FRESHNESS --- */
 function nowIstParts(nowMs = Date.now()) {
   const d = new Date(nowMs + 19800000);
   return { isoDate: d.toISOString().slice(0, 10), hh: d.getUTCHours(), mm: d.getUTCMinutes(), ss: d.getUTCSeconds(), dow: d.getUTCDay(), mins: d.getUTCHours() * 60 + d.getUTCMinutes() };
@@ -466,10 +612,7 @@ function quoteFreshness(q, isOption = false, nowMs = Date.now()) {
   if (!q || typeof q.ltp !== 'number' || !Number.isFinite(q.ltp)) return { status: 'NO DATA', ageSec: Infinity, thin: false };
   const feedMs = parseAngelIstTime(q.exchFeedTime);
   if (!feedMs) return { status: 'STALE', ageSec: Infinity, thin: false };
-  // If NSE is closed right now (before 9:15 AM or after 3:30 PM or holiday), valid exchange closing quotes are EOD, not STALE!
-  if (!isMarketOpen(nowMs)) {
-    return { status: 'EOD', ageSec: Math.max(0, (nowMs - feedMs) / 1000), thin: false };
-  }
+  if (!isMarketOpen(nowMs)) return { status: 'EOD', ageSec: Math.max(0, (nowMs - feedMs) / 1000), thin: false };
   const ageSec = Math.max(0, (nowMs - feedMs) / 1000);
   let thin = false;
   if (isOption && q.exchTradeTime) {
@@ -490,6 +633,41 @@ function computeSessionVwap(candles, istDateStr) {
   let pv = 0, vSum = 0;
   for (const k of candles) { if (toIstDate(k.t) !== istDateStr) continue; pv += ((k.h + k.l + k.c) / 3) * (Number(k.v) || 0); vSum += (Number(k.v) || 0); }
   return vSum > 0 ? pv / vSum : null;
+}
+
+/* --- GLOBAL CUES ENGINE --- */
+function evaluateGlobalCues() {
+  const c = APP.cues;
+  if (!c || !c.ts || (Date.now() - c.ts) > CONFIG.cuesMaxAgeMs) {
+    return { active: false, score: 0, label: 'NEUTRAL', gift: null, us: 'NEUTRAL', crude: null, inr: null, summary: 'No active cues (neutral)' };
+  }
+  let score = 0;
+  const gift = Number.isFinite(+c.gift) && c.gift !== '' ? +c.gift : null;
+  const crude = Number.isFinite(+c.crude) && c.crude !== '' ? +c.crude : null;
+  const inr = Number.isFinite(+c.inr) && c.inr !== '' ? +c.inr : null;
+  const us = c.us || 'NEUTRAL';
+  if (gift !== null) { if (gift >= 0.4) score += 1; else if (gift <= -0.4) score -= 1; }
+  if (us === 'BULLISH') score += 1; else if (us === 'BEARISH') score -= 1;
+  if (crude !== null && crude >= 88) score -= 0.5;
+  const label = score >= 1 ? 'BULLISH' : score <= -1 ? 'BEARISH' : score !== 0 ? 'MIXED' : 'NEUTRAL';
+  const parts = [];
+  if (gift !== null) parts.push(`GIFT ${gift >= 0 ? '+' : ''}${gift}%`);
+  if (us !== 'NEUTRAL') parts.push(`US ${us}`);
+  if (crude !== null) parts.push(`Crude $${crude}`);
+  if (inr !== null) parts.push(`INR ${inr}`);
+  return { active: true, score, label, gift, us, crude, inr, summary: parts.join(' · ') || 'Neutral' };
+}
+function globalSectorTilt(sector, g) {
+  if (!g.active) return 0;
+  let tilt = 0;
+  if (g.crude !== null && g.crude >= 85) {
+    if (sector === 'ENERGY') tilt += 0.04;
+    if (sector === 'TRAVEL' || sector === 'CONSUMER' || sector === 'AUTO') tilt -= 0.04;
+  }
+  if (g.inr !== null && g.inr >= 86) {
+    if (sector === 'IT' || sector === 'PHARMA') tilt += 0.03;
+  }
+  return tilt;
 }
 
 /* --- INDEXEDDB & SERIAL QUEUE --- */
@@ -531,13 +709,15 @@ const apiQueue = new SerialQueue();
 
 /* --- STATE --- */
 const APP = {
-  workerUrl: '', appPass: '', master: null, quotes: new Map(),
-  candles5m: new Map(), candles15m: new Map(), candlesDay: new Map(),
-  frozen: {}, events: [], cues: null, journal: [], positions: null, holdings: null,
-  fnoResults: [], btstResults: [], llmWatchlist: null,
+  workerUrl: '', appPass: '', master: null, universe: [],
+  quotes: new Map(), candles5m: new Map(), candles15m: new Map(), candlesDay: new Map(),
+  newsCache: new Map(), frozen: {}, events: [], cues: null, journal: [],
+  positions: null, holdings: null, fnoResults: [], btstResults: [],
   regime: { state: 'WAIT', niftySt: 0, futAboveVwap: null, niftyPct: null, vix: null, vixJumpPct: 0 },
-  filter: 'ranked', search: '', expandedSyms: new Set(),
-  wakeLock: null, pollTimer: null, scanning: false, pollingQuotes: false, activeOptTokens: [], lastPollOk: null
+  dirMode: 'AUTO', uniFilter: 'ALL', filter: 'ranked', search: '',
+  expandedSyms: new Set(), showAllRows: false,
+  wakeLock: null, pollTimer: null, scanning: false, pollingQuotes: false,
+  activeOptTokens: [], lastPollOk: null, lastCandleSync: 0, lastRefreshedCount: 0
 };
 
 async function workerFetch(path, options = {}, spacingMs = 350) {
@@ -561,7 +741,7 @@ async function fetchQuotesForExchange(exchange, tokens) {
         for (const q of (data?.fetched || [])) if (q.symbolToken) { APP.quotes.set(String(q.symbolToken), q); okCount++; }
         APP.lastPollOk = Date.now();
         break;
-      } catch { if (a === 0) await new Promise(r => setTimeout(r, 1000)); }
+      } catch { if (a === 0) await new Promise(r => setTimeout(r, 800)); }
     }
   }
   return okCount;
@@ -576,38 +756,72 @@ async function fetchCandlesSafe(exchange, token, interval, days) {
   } catch { return []; }
 }
 
+/* --- AUTO-DISCOVER ALL ACTIVE NSE F&O STOCKS (~218) FROM SCRIP MASTER --- */
 async function loadMaster(force = false) {
   const today = nowIstParts().isoDate;
   if (!force) {
-    try { const c = await dbGet('master', 'daily_master'); if (c && c.date === today && c.eqBySym) { APP.master = c; updateHeaderMetrics(); return c; } } catch {}
+    try {
+      const c = await dbGet('master', 'daily_master_v123');
+      if (c && c.date === today && Array.isArray(c.universe) && c.universe.length > 50) {
+        APP.master = c; APP.universe = c.universe; updateHeaderMetrics(); return c;
+      }
+    } catch {}
   }
-  showBanner('Downloading daily OpenAPIScripMaster.json...', 'info');
+  showBanner('Downloading OpenAPIScripMaster.json & discovering ALL NSE F&O stocks...', 'info');
   const res = await fetch(APP.workerUrl + '/api/master', { headers: { 'X-App-Pass': APP.appPass } });
   if (!res.ok) throw new Error('Master HTTP ' + res.status);
   const all = await res.json();
-  const uniSet = new Set(FNO_UNIVERSE.map(u => u.sym)), eqBySym = {}, nfoBySym = {};
+
+  const eqAll = {}, optAll = {};
   let niftyFut = null, niftyFutExp = Infinity, vixToken = '99926017';
+
   for (const row of all) {
-    const exch = row.exch_seg, name = String(row.name || '').toUpperCase(), itype = String(row.instrumenttype || '').toUpperCase();
-    if (exch === 'NSE' && (name === 'INDIA VIX' || String(row.symbol || '').toUpperCase() === 'INDIA VIX')) vixToken = String(row.token);
-    if (exch === 'NSE' && uniSet.has(name) && String(row.symbol || '').endsWith('-EQ')) eqBySym[name] = { token: String(row.token), symbol: row.symbol, name };
-    else if (exch === 'NFO' && name === 'NIFTY' && itype === 'FUTIDX') {
+    const exch = row.exch_seg, name = String(row.name || '').toUpperCase().trim();
+    const symStr = String(row.symbol || '').toUpperCase().trim(), itype = String(row.instrumenttype || '').toUpperCase();
+    if (exch === 'NSE' && (name === 'INDIA VIX' || symStr === 'INDIA VIX')) vixToken = String(row.token);
+    if (exch === 'NSE' && symStr.endsWith('-EQ')) {
+      const base = symStr.slice(0, -3);
+      eqAll[base] = { token: String(row.token), symbol: row.symbol, name: base };
+    } else if (exch === 'NFO' && name === 'NIFTY' && itype === 'FUTIDX') {
       const ed = parseExpiryDate(row.expiry);
-      if (ed && ed.getTime() >= Date.now() - 86400000 && ed.getTime() < niftyFutExp) { niftyFutExp = ed.getTime(); niftyFut = { token: String(row.token), symbol: row.symbol, expiry: row.expiry, lotsize: +row.lotsize }; }
-    } else if (exch === 'NFO' && uniSet.has(name) && itype === 'OPTSTK') {
+      if (ed && ed.getTime() >= Date.now() - 86400000 && ed.getTime() < niftyFutExp) {
+        niftyFutExp = ed.getTime();
+        niftyFut = { token: String(row.token), symbol: row.symbol, expiry: row.expiry, lotsize: +row.lotsize };
+      }
+    } else if (exch === 'NFO' && itype === 'OPTSTK') {
       const sessions = tradingSessionsUntil(row.expiry);
-      if (sessions >= CONFIG.minDteSessions) {
-        (nfoBySym[name] = nfoBySym[name] || []).push({ token: String(row.token), symbol: row.symbol, name, expiry: String(row.expiry).toUpperCase(), strike: +row.strike / 100, type: String(row.symbol).endsWith('CE') ? 'CE' : 'PE', lotsize: +row.lotsize || 0, sessions });
+      if (sessions >= 1) {
+        (optAll[name] = optAll[name] || []).push({
+          token: String(row.token), symbol: row.symbol, name, expiry: String(row.expiry).toUpperCase(),
+          strike: +row.strike / 100, type: symStr.endsWith('CE') ? 'CE' : 'PE',
+          lotsize: +row.lotsize || 0, sessions
+        });
       }
     }
   }
-  for (const sym of Object.keys(nfoBySym)) { const m = Math.min(...nfoBySym[sym].map(x => x.sessions)); nfoBySym[sym] = nfoBySym[sym].filter(x => x.sessions === m).sort((a, b) => a.strike - b.strike); }
-  APP.master = { key: 'daily_master', date: today, eqBySym, nfoBySym, niftyFut, niftySpotToken: '99926000', vixToken };
+
+  const eqBySym = {}, nfoBySym = {}, universe = [];
+  for (const sym of Object.keys(optAll).sort()) {
+    if (!eqAll[sym]) continue;
+    const contracts = optAll[sym];
+    const eligible = contracts.filter(c => c.sessions >= CONFIG.minDteSessions);
+    const pool = eligible.length ? eligible : contracts;
+    const minSess = Math.min(...pool.map(x => x.sessions));
+    const chosen = pool.filter(x => x.sessions === minSess).sort((a, b) => a.strike - b.strike);
+    if (chosen.length < 4) continue;
+    eqBySym[sym] = eqAll[sym];
+    nfoBySym[sym] = chosen;
+    universe.push({ sym, sector: SECTOR_MAP[sym] || 'F&O', isNifty50: NIFTY50_SET.has(sym) });
+  }
+
+  APP.master = { key: 'daily_master_v123', date: today, eqBySym, nfoBySym, universe, niftyFut, niftySpotToken: '99926000', vixToken };
+  APP.universe = universe;
   try { await dbPut('master', APP.master); } catch {}
   hideBanner(); updateHeaderMetrics();
   return APP.master;
 }
 
+/* --- OPTION SPREAD + PREMIUM ENTRY BRACKET --- */
 function selectDebitSpread(sym, spot, direction) {
   const contracts = APP.master?.nfoBySym?.[sym];
   if (!contracts?.length || !Number.isFinite(spot)) return null;
@@ -621,16 +835,39 @@ function selectDebitSpread(sym, spot, direction) {
   const fBuy = quoteFreshness(qBuy, true), fSell = quoteFreshness(qSell, true);
   const kiteBuy = kiteMonthly(buyLeg.name, buyLeg.expiry, buyLeg.strike, buyLeg.type);
   const kiteSell = kiteMonthly(sellLeg.name, sellLeg.expiry, sellLeg.strike, sellLeg.type);
+  const width = Math.abs(sellLeg.strike - buyLeg.strike);
+
   if (fBuy.status === 'NO DATA' || fSell.status === 'NO DATA') {
-    return { buyLeg, sellLeg, kiteBuy, kiteSell, lotSize: buyLeg.lotsize, sessionsDte: buyLeg.sessions, fresh: false, liquid: false, netDebit: null, spreadPct: null };
+    return { buyLeg, sellLeg, kiteBuy, kiteSell, lotSize: buyLeg.lotsize, sessionsDte: buyLeg.sessions, width, fresh: false, liquid: false, netDebit: null, spreadPct: null };
   }
+
+  if (qBuy.opnInterest > 0) {
+    const today = nowIstParts().isoDate;
+    if (APP.frozen.date !== today) APP.frozen = { key: 'frozen_levels', date: today, levels: {} };
+    APP.frozen.levels[sym] = APP.frozen.levels[sym] || {};
+    if (APP.frozen.levels[sym].openOiBuy == null) APP.frozen.levels[sym].openOiBuy = qBuy.opnInterest;
+  }
+
   const buyAsk = qBuy.depth?.sell?.[0]?.price || qBuy.ltp, buyBid = qBuy.depth?.buy?.[0]?.price || qBuy.ltp;
   const sellBid = qSell.depth?.buy?.[0]?.price || qSell.ltp, sellAsk = qSell.depth?.sell?.[0]?.price || qSell.ltp;
-  const worstSpreadPct = Math.max(buyAsk > 0 ? ((buyAsk - buyBid) / ((buyAsk + buyBid) / 2)) * 100 : 99, sellAsk > 0 ? ((sellAsk - sellBid) / ((sellAsk + sellBid) / 2)) * 100 : 99);
-  const netDebit = Number((buyAsk - sellBid).toFixed(2)), width = Math.abs(sellLeg.strike - buyLeg.strike);
+  const worstSpreadPct = Math.max(
+    buyAsk > 0 ? ((buyAsk - buyBid) / ((buyAsk + buyBid) / 2)) * 100 : 99,
+    sellAsk > 0 ? ((sellAsk - sellBid) / ((sellAsk + sellBid) / 2)) * 100 : 99
+  );
+  const netDebit = Number((buyAsk - sellBid).toFixed(2));
+  const midDebit = Number((((buyBid + buyAsk) / 2) - ((sellBid + sellAsk) / 2)).toFixed(2));
+  const bracketLow = Math.max(0.05, Number((Math.min(midDebit, netDebit) * 0.98).toFixed(2)));
+  const bracketHigh = Number((netDebit + Math.max(0.25, netDebit * 0.02)).toFixed(2));
+  const maxProfitPerUnit = Math.max(0, Number((width - netDebit).toFixed(2)));
+  const spreadTarget = Number((netDebit + maxProfitPerUnit * 0.68).toFixed(2));
   const fresh = fBuy.status === 'LIVE' && fSell.status === 'LIVE';
   const liquid = (fresh || fBuy.status === 'EOD') && !fBuy.thin && !fSell.thin && worstSpreadPct <= CONFIG.maxBidAskSpreadPct && netDebit > 0;
-  return { buyLeg, sellLeg, qBuy, qSell, fBuy, fSell, fresh, liquid, netDebit, width, maxProfitPerUnit: Math.max(0, width - netDebit), spreadPct: Number(worstSpreadPct.toFixed(2)), kiteBuy, kiteSell, lotSize: buyLeg.lotsize, sessionsDte: buyLeg.sessions };
+  return {
+    buyLeg, sellLeg, qBuy, qSell, fBuy, fSell, fresh, liquid,
+    netDebit, bracketLow, bracketHigh, width, maxProfitPerUnit, spreadTarget,
+    spreadPct: Number(worstSpreadPct.toFixed(2)), kiteBuy, kiteSell,
+    lotSize: buyLeg.lotsize, sessionsDte: buyLeg.sessions
+  };
 }
 
 function getDailyBreakerStats() {
@@ -643,8 +880,7 @@ function getOpenRiskCaps(sector) {
   const openFno = (APP.positions || []).filter(p => p.exchange === 'NFO' && +p.netqty !== 0);
   const underlyings = new Set(openFno.map(p => String(p.symbolname || p.tradingsymbol || '').replace(/\d.*/, '')));
   if (underlyings.size >= CONFIG.maxStructures) return { ok: false };
-  const sMap = new Map(FNO_UNIVERSE.map(u => [u.sym, u.sector]));
-  for (const u of underlyings) if (sMap.get(u) === sector) return { ok: false };
+  for (const u of underlyings) if ((SECTOR_MAP[u] || 'F&O') === sector) return { ok: false };
   return { ok: true };
 }
 function checkEventStatus(sym) {
@@ -663,119 +899,351 @@ function evaluateRegime() {
   const niftyFresh = quoteFreshness(qNifty, false);
   const nifty15 = APP.candles15m.get('NIFTY_SPOT') || [], fut5 = APP.candles5m.get('NIFTY_FUT') || [];
   const stDir = nifty15.length >= 15 ? (supertrend(nifty15, 10, 3).at(-1) || 0) : 0;
-  const futVwap = computeSessionVwap(fut5, nowIstParts().isoDate);
+  const futVwap = computeSessionVwap(fut5, nowIstParts().isoDate) ?? APP.quotes.get(APP.master?.niftyFut?.token)?.avgPrice ?? null;
   const futLast = fut5.at(-1)?.c ?? APP.quotes.get(APP.master?.niftyFut?.token)?.ltp;
   const futAboveVwap = (futVwap !== null && Number.isFinite(futLast)) ? futLast > futVwap : null;
+  const niftyPct = calcPctChange(qNifty);
   let state = 'RANGE';
-  if ((niftyFresh.status !== 'LIVE' && niftyFresh.status !== 'EOD') || stDir === 0 || futAboveVwap === null) state = 'WAIT';
+  if ((niftyFresh.status !== 'LIVE' && niftyFresh.status !== 'EOD') || (stDir === 0 && niftyPct === null)) state = 'WAIT';
   else if (stDir === 1 && futAboveVwap === true) state = 'UP';
   else if (stDir === -1 && futAboveVwap === false) state = 'DOWN';
-  APP.regime = { state, niftySt: stDir, futAboveVwap, niftyPct: calcPctChange(qNifty), vix: qVix?.ltp ?? null, vixJumpPct: calcPctChange(qVix) || 0, niftyFresh };
+  else if (stDir === 0 && niftyPct !== null) state = niftyPct >= 0.35 ? 'UP' : niftyPct <= -0.35 ? 'DOWN' : 'RANGE';
+  APP.regime = { state, niftySt: stDir, futAboveVwap, niftyPct, vix: qVix?.ltp ?? null, vixJumpPct: calcPctChange(qVix) || 0, niftyFresh };
   return APP.regime;
 }
 
+/* --- CHART-DRIVEN ENTRY / SL / TARGETS + FULL UNIVERSE SCORING --- */
+function computeChartLevels(sym, q, dir, c5, c15, cDay, frozen, globalCues, vix) {
+  const today = nowIstParts().isoDate;
+  const cuesOppose = (dir === 'LONG' && globalCues.score <= -1) || (dir === 'SHORT' && globalCues.score >= 1);
+  const highVix = vix !== null && vix >= 17;
+  const t1Mult = (cuesOppose || highVix) ? 1.25 : 1.5;
+  const t2Mult = (cuesOppose || highVix) ? 2.0 : 2.5;
+
+  const atr5 = c5.length >= 15 ? (atr(c5, 14).at(-1) || 0) : 0;
+  const last5 = c5.at(-1);
+  const vwap = computeSessionVwap(c5, today) || (q?.avgPrice > 0 ? q.avgPrice : null);
+  const daySwingHigh = cDay.length >= 5 ? Math.max(...cDay.slice(-10).map(k => k.h)) : null;
+  const daySwingLow = cDay.length >= 5 ? Math.min(...cDay.slice(-10).map(k => k.l)) : null;
+
+  if (last5 && atr5 > 0) {
+    let setup = dir === 'LONG' ? 'BREAKOUT' : 'SHORT_BRK';
+    let state = 'WATCH';
+    let trigger = dir === 'LONG' ? (frozen.orbHigh || frozen.prevHigh || q.high) : (frozen.orbLow || frozen.prevLow || q.low);
+    let stopBasis = 'Swing/ATR';
+    let sl = null;
+
+    const recent5 = c5.slice(-6);
+    const swingLow5 = Math.min(...recent5.map(k => k.l));
+    const swingHigh5 = Math.max(...recent5.map(k => k.h));
+
+    if (dir === 'LONG') {
+      const st15 = c15.length >= 15 ? supertrend(c15, 10, 3).at(-1) : 0;
+      const mh15 = c15.length >= 28 ? (macdHist(c15).at(-1) || 0) : 0;
+      const pb = pullbackLong(st15 === 1, mh15, c5, vwap, atr5);
+      if (pb && (pb.state === 'TRIGGERED' || pb.state === 'ARMED')) {
+        setup = 'PULLBACK'; state = pb.state; trigger = pb.level;
+        sl = pb.swingStop - 0.3 * atr5; stopBasis = 'PB Swing/VWAP';
+      } else {
+        state = trigger ? breakoutDir(trigger, last5, atr5, 'LONG') : 'WATCH';
+        const structFloor = Math.max(swingLow5 - 0.35 * atr5, vwap ? Math.min(vwap - 0.3 * atr5, trigger - 0.8 * atr5) : 0);
+        sl = structFloor; stopBasis = vwap && Math.abs(sl - vwap) < atr5 ? 'VWAP/Swing' : '5m Swing/ATR';
+      }
+      const minSl = trigger - 1.8 * atr5, maxSl = trigger - 0.75 * atr5;
+      sl = Math.min(maxSl, Math.max(minSl, sl));
+      const risk = Math.max(0.1, trigger - sl);
+      let t1 = trigger + t1Mult * risk, t2 = trigger + t2Mult * risk;
+      let tgtBasis = `${t1Mult}R/${t2Mult}R ATR`;
+      if (daySwingHigh && daySwingHigh > trigger + 1.1 * risk && daySwingHigh < t2) {
+        t1 = Math.min(t1, daySwingHigh); tgtBasis = '10D Res/ATR';
+      }
+      return { mode: 'CHART', setup, state, trigger: +trigger.toFixed(2), sl: +sl.toFixed(2), t1: +t1.toFixed(2), t2: +t2.toFixed(2), stopBasis, tgtBasis, atr5 };
+    } else {
+      state = trigger ? breakoutDir(trigger, last5, atr5, 'SHORT') : 'WATCH';
+      const structCeil = Math.min(swingHigh5 + 0.35 * atr5, vwap ? Math.max(vwap + 0.3 * atr5, trigger + 0.8 * atr5) : Infinity);
+      sl = Number.isFinite(structCeil) ? structCeil : trigger + 1.3 * atr5;
+      stopBasis = vwap && Math.abs(sl - vwap) < atr5 ? 'VWAP/Swing' : '5m Swing/ATR';
+      const minSl = trigger + 0.75 * atr5, maxSl = trigger + 1.8 * atr5;
+      sl = Math.max(minSl, Math.min(maxSl, sl));
+      const risk = Math.max(0.1, sl - trigger);
+      let t1 = trigger - t1Mult * risk, t2 = trigger - t2Mult * risk;
+      let tgtBasis = `${t1Mult}R/${t2Mult}R ATR`;
+      if (daySwingLow && daySwingLow < trigger - 1.1 * risk && daySwingLow > t2) {
+        t1 = Math.max(t1, daySwingLow); tgtBasis = '10D Sup/ATR';
+      }
+      return { mode: 'CHART', setup, state, trigger: +trigger.toFixed(2), sl: +sl.toFixed(2), t1: +t1.toFixed(2), t2: +t2.toFixed(2), stopBasis, tgtBasis, atr5 };
+    }
+  }
+
+  if (!q || !Number.isFinite(q.ltp)) return { mode: 'NONE', setup: 'SCAN', state: 'WATCH', trigger: null, sl: null, t1: null, t2: null, stopBasis: '—', tgtBasis: '—', atr5: 0 };
+  const hi = q.high || q.ltp, lo = q.low || q.ltp, atp = q.avgPrice > 0 ? q.avgPrice : (hi + lo) / 2;
+  const rng = Math.max(hi - lo, q.ltp * 0.009);
+  if (dir === 'LONG') {
+    const trigger = +hi.toFixed(2);
+    const rawSl = Math.min(atp - 0.15 * rng, trigger - 0.45 * rng);
+    const sl = +Math.max(lo * 0.998, Math.min(trigger - 0.35 * rng, rawSl)).toFixed(2);
+    const risk = Math.max(0.1, trigger - sl);
+    const prox = (trigger - q.ltp) / rng;
+    const state = prox <= 0.12 ? 'ARMED' : 'WATCH';
+    return {
+      mode: 'SESSION', setup: 'DAY_HIGH', state, trigger, sl,
+      t1: +(trigger + t1Mult * risk).toFixed(2), t2: +(trigger + t2Mult * risk).toFixed(2),
+      stopBasis: 'ATP/DayLow', tgtBasis: `${t1Mult}R/${t2Mult}R Rng`, atr5: 0
+    };
+  } else {
+    const trigger = +lo.toFixed(2);
+    const rawSl = Math.max(atp + 0.15 * rng, trigger + 0.45 * rng);
+    const sl = +Math.min(hi * 1.002, Math.max(trigger + 0.35 * rng, rawSl)).toFixed(2);
+    const risk = Math.max(0.1, sl - trigger);
+    const prox = (q.ltp - trigger) / rng;
+    const state = prox <= 0.12 ? 'ARMED' : 'WATCH';
+    return {
+      mode: 'SESSION', setup: 'DAY_LOW', state, trigger, sl,
+      t1: +(trigger - t1Mult * risk).toFixed(2), t2: +(trigger - t2Mult * risk).toFixed(2),
+      stopBasis: 'ATP/DayHigh', tgtBasis: `${t1Mult}R/${t2Mult}R Rng`, atr5: 0
+    };
+  }
+}
+
+function getEffectiveDirection() {
+  if (APP.dirMode === 'LONG') return 'LONG';
+  if (APP.dirMode === 'SHORT') return 'SHORT';
+  return APP.regime.state === 'DOWN' ? 'SHORT' : 'LONG';
+}
+
+function getEffectiveRiskBudget(dir, reg, globalCues) {
+  let budget = CONFIG.riskPerStructure;
+  if (reg.vixJumpPct > CONFIG.vixHalfRiskJumpPct) budget *= 0.5;
+  if ((dir === 'LONG' && globalCues.score <= -1) || (dir === 'SHORT' && globalCues.score >= 1)) budget *= 0.5;
+  return Math.max(2500, Math.round(budget));
+}
+
 function scoreFnoUniverse() {
-  const reg = evaluateRegime(), today = nowIstParts().isoDate, marketOpen = isMarketOpen(), timeWin = isFnoEntryWindow();
-  const riskBudget = reg.vixJumpPct > CONFIG.vixHalfRiskJumpPct ? CONFIG.riskPerStructure / 2 : CONFIG.riskPerStructure;
+  const reg = evaluateRegime(), globalCues = evaluateGlobalCues();
+  const marketOpen = isMarketOpen(), timeWin = isFnoEntryWindow();
+  const dir = getEffectiveDirection();
+  const riskBudget = getEffectiveRiskBudget(dir, reg, globalCues);
+
   const prelim = [];
-  for (const item of FNO_UNIVERSE) {
+  for (const item of APP.universe) {
     const eq = APP.master?.eqBySym?.[item.sym], q = eq ? APP.quotes.get(eq.token) : null, freshInfo = quoteFreshness(q, false);
     const c5 = APP.candles5m.get(item.sym) || [], c15 = APP.candles15m.get(item.sym) || [], cDay = APP.candlesDay.get(item.sym) || [];
     const frozen = APP.frozen.levels?.[item.sym] || {};
     const stockPct = calcPctChange(q), alpha = (stockPct !== null && reg.niftyPct !== null) ? stockPct - reg.niftyPct : 0;
-    const dir = reg.state === 'DOWN' ? 'SHORT' : 'LONG';
 
     let st15 = 0, hist15 = 0, hist15Rising = false;
-    if (c15.length >= 28) { st15 = supertrend(c15, 10, 3).at(-1); const mh = macdHist(c15); hist15 = mh.at(-1) || 0; hist15Rising = hist15 > (mh.at(-2) || 0); }
-    const trendAgree = dir === 'LONG' ? (st15 === 1 && hist15 > 0) : (st15 === -1 && hist15 < 0);
-    const f2_trend = dir === 'LONG' ? (st15 === 1 && hist15Rising ? 1.0 : st15 === 1 ? 0.5 : 0) : (st15 === -1 && !hist15Rising ? 1.0 : st15 === -1 ? 0.5 : 0);
-
-    const atr5 = c5.length >= 15 ? (atr(c5, 14).at(-1) || 0) : 0, last5 = c5.at(-1), vwap = computeSessionVwap(c5, today);
-    let setup = 'RS_SCAN', state = 'WATCH', frozenLevel = q ? +(q.high || q.ltp).toFixed(2) : null, stopLevel = q ? +(q.low || q.ltp * 0.985).toFixed(2) : null, targetLevel = q ? +(q.ltp * 1.025).toFixed(2) : null;
-    if (last5 && atr5 > 0) {
-      const lvl = dir === 'LONG' ? (frozen.orbHigh || frozen.prevHigh) : (frozen.orbLow || frozen.prevLow);
-      const stBrk = lvl ? (dir === 'LONG' ? breakout(lvl, last5, atr5) : (last5.c >= lvl ? (last5.c - lvl <= 0.5 * atr5 ? 'ARMED' : 'WATCH') : (lvl - last5.c <= 0.25 * atr5 ? 'TRIGGERED' : 'MISSED'))) : 'WATCH';
-      setup = dir === 'LONG' ? 'BREAKOUT' : 'SHORT_BRK'; state = stBrk; frozenLevel = lvl || frozenLevel;
-      if (frozenLevel) {
-        stopLevel = dir === 'LONG' ? +Math.max(last5.l, frozenLevel - 1.5 * atr5).toFixed(2) : +Math.min(last5.h, frozenLevel + 1.5 * atr5).toFixed(2);
-        targetLevel = dir === 'LONG' ? +(frozenLevel + 2 * (frozenLevel - stopLevel)).toFixed(2) : +(frozenLevel - 2 * (stopLevel - frozenLevel)).toFixed(2);
-      }
+    if (c15.length >= 28) {
+      st15 = supertrend(c15, 10, 3).at(-1);
+      const mh = macdHist(c15); hist15 = mh.at(-1) || 0; hist15Rising = hist15 > (mh.at(-2) || 0);
     }
-    const isMissed = state === 'MISSED' || frozen.missed === true;
-    const f1_alpha = Math.max(0, Math.min(1, ((dir === 'LONG' ? alpha : -alpha) + 0.5) / 2.5));
-    const f3_prox = isMissed ? 0 : state === 'TRIGGERED' ? 1.0 : state === 'ARMED' ? 0.8 : 0.4;
+    const atpAligned = q?.avgPrice > 0 ? (dir === 'LONG' ? q.ltp >= q.avgPrice : q.ltp <= q.avgPrice) : false;
+    const trendAgree = c15.length >= 28 ? (dir === 'LONG' ? (st15 === 1 && hist15 > 0) : (st15 === -1 && hist15 < 0)) : atpAligned;
+    const f2_trend = c15.length >= 28
+      ? (dir === 'LONG' ? (st15 === 1 && hist15Rising ? 1.0 : st15 === 1 ? 0.55 : 0) : (st15 === -1 && !hist15Rising ? 1.0 : st15 === -1 ? 0.55 : 0))
+      : (atpAligned ? 0.6 : 0.15);
+
+    const lvl = computeChartLevels(item.sym, q, dir, c5, c15, cDay, frozen, globalCues, reg.vix);
+    const isMissed = lvl.state === 'MISSED' || frozen.missed === true;
+    const f1_alpha = Math.max(0, Math.min(1, ((dir === 'LONG' ? alpha : -alpha) + 0.5) / 2.8));
+    const f3_prox = isMissed ? 0 : lvl.state === 'TRIGGERED' ? 1.0 : lvl.state === 'ARMED' ? 0.8 : 0.35;
+
     const avgVol20 = frozen.avgVol20 || (cDay.length >= 5 ? cDay.slice(-20).reduce((s, k) => s + k.v, 0) / Math.min(20, cDay.length) : 0);
     const volRatio = (avgVol20 > 0 && q?.tradeVolume) ? q.tradeVolume / avgVol20 : 0;
-    const f4_vol = volRatio >= 1.8 ? 1.0 : volRatio >= 1.2 ? 0.6 : 0.2;
+    const f4_vol = volRatio >= 1.8 ? 1.0 : volRatio >= 1.2 ? 0.65 : (q?.tradeVolume > 1000000 ? 0.45 : 0.2);
+
     const spread = q ? selectDebitSpread(item.sym, q.ltp, dir) : null;
-    const f5_oi = (spread?.qBuy?.opnInterest && frozen.openOiBuy != null) ? (spread.qBuy.opnInterest > frozen.openOiBuy ? 1.0 : 0.2) : 0.0;
-    const f6_iv = 0.5;
+    const oiExpanded = Boolean(spread?.qBuy?.opnInterest && frozen.openOiBuy != null && spread.qBuy.opnInterest >= frozen.openOiBuy * 1.01);
+    const f5_oi = oiExpanded ? 1.0 : (spread?.qBuy?.opnInterest > 0 ? 0.45 : 0.0);
+
+    const f6_global = !globalCues.active ? 0.5 : (dir === 'LONG' ? (globalCues.score >= 1 ? 1.0 : globalCues.score <= -1 ? 0.15 : 0.55) : (globalCues.score <= -1 ? 1.0 : globalCues.score >= 1 ? 0.15 : 0.55));
     const eqBid = q?.depth?.buy?.[0]?.price || q?.ltp || 0, eqAsk = q?.depth?.sell?.[0]?.price || q?.ltp || 0;
     const eqSpreadPct = eqAsk > 0 ? ((eqAsk - eqBid) / eqAsk) * 100 : 99;
-    const f8_liq = (((q?.totBuyQuan || 0) + (q?.totSellQuan || 0)) > 1000 && eqSpreadPct < 0.3) ? 1.0 : 0.5;
-    const rawPreSector = 0.18 * f1_alpha + 0.15 * f2_trend + 0.14 * f3_prox + 0.12 * f4_vol + 0.12 * f5_oi + 0.08 * f6_iv + 0.07 * f8_liq;
-    prelim.push({ ...item, eq, q, freshInfo, stockPct, dir, setup, state, isMissed, frozenLevel, stopLevel, targetLevel, alpha, volRatio, trendAgree, spread, f1_alpha, f2_trend, f3_prox, f4_vol, f5_oi, f6_iv, f8_liq, rawPreSector });
+    const f8_liq = (((q?.totBuyQuan || 0) + (q?.totSellQuan || 0)) > 1000 && eqSpreadPct < 0.35) ? 1.0 : 0.5;
+    const rawPreSector = 0.20 * f1_alpha + 0.16 * f2_trend + 0.14 * f3_prox + 0.12 * f4_vol + 0.11 * f5_oi + 0.09 * f6_global + 0.08 * f8_liq + globalSectorTilt(item.sector, globalCues);
+
+    prelim.push({
+      ...item, eq, q, freshInfo, stockPct, dir,
+      hasCandles: c5.length >= 15 && c15.length >= 15,
+      setup: lvl.setup, state: lvl.state, levelMode: lvl.mode,
+      frozenLevel: lvl.trigger, stopLevel: lvl.sl, target1: lvl.t1, target2: lvl.t2,
+      stopBasis: lvl.stopBasis, tgtBasis: lvl.tgtBasis,
+      isMissed, alpha, volRatio, trendAgree, spread, oiExpanded,
+      f1_alpha, f2_trend, f3_prox, f4_vol, f5_oi, f6_global, f8_liq, rawPreSector
+    });
   }
+
   const secM = {};
-  for (const p of prelim) (secM[p.sector] = secM[p.sector] || []).push(p.rawPreSector / 0.86);
+  for (const p of prelim) (secM[p.sector] = secM[p.sector] || []).push(p.rawPreSector / 0.90);
   for (const s of Object.keys(secM)) secM[s] = secM[s].reduce((a, b) => a + b, 0) / secM[s].length;
 
   APP.fnoResults = rank(prelim.map(p => {
-    const f7_sector = (secM[p.sector] || 0) >= 0.6 ? 1.0 : (secM[p.sector] || 0) >= 0.4 ? 0.5 : 0;
+    const f7_sector = (secM[p.sector] || 0) >= 0.55 ? 1.0 : (secM[p.sector] || 0) >= 0.4 ? 0.55 : 0.1;
     const ev = checkEventStatus(p.sym);
-    const fnoScore = Math.round(100 * (p.rawPreSector + 0.08 * f7_sector) + (ev.catalyst ? 6 : 0));
+    const fnoScore = Math.max(0, Math.min(100, Math.round(100 * (p.rawPreSector + 0.10 * f7_sector) + (ev.catalyst ? 6 : 0))));
     const lotCount = p.spread?.netDebit > 0 ? lots(p.spread.netDebit, p.spread.lotSize, riskBudget, CONFIG.costPerLot) : 0;
     const maxLossRupees = p.spread && lotCount > 0 ? Math.round(lotCount * (p.spread.netDebit * p.spread.lotSize + CONFIG.costPerLot)) : 0;
-    const rr = p.spread?.netDebit > 0 ? Number((p.spread.maxProfitPerUnit / p.spread.netDebit).toFixed(2)) : 0;
-    const regimeMatch = (p.dir === 'LONG' && reg.state === 'UP' && (reg.niftyPct ?? -1) >= 0.05) || (p.dir === 'SHORT' && reg.state === 'DOWN' && (reg.niftyPct ?? 1) <= -0.05);
+    const maxProfitRupees = p.spread && lotCount > 0 ? Math.round(lotCount * (p.spread.maxProfitPerUnit * p.spread.lotSize - CONFIG.costPerLot)) : 0;
+    const rr = p.spread?.netDebit > 0 ? Number((p.spread.maxProfitPerUnit / p.spread.netDebit).toFixed(2)) : (p.frozenLevel && p.stopLevel && p.target1 ? Number((Math.abs(p.target1 - p.frozenLevel) / Math.max(0.1, Math.abs(p.frozenLevel - p.stopLevel))).toFixed(2)) : 0);
+
+    const regimeMatch = (p.dir === 'LONG' && reg.state === 'UP' && (reg.niftyPct ?? -1) >= 0.05)
+      || (p.dir === 'SHORT' && reg.state === 'DOWN' && (reg.niftyPct ?? 1) <= -0.05);
+
     const gates = {
       fresh: p.freshInfo.status === 'LIVE' && Boolean(p.spread?.fresh),
       marketOpen, regime: regimeMatch,
-      contract: Boolean(p.spread?.buyLeg && p.spread?.sellLeg),
+      contract: Boolean(p.spread?.buyLeg && p.spread?.sellLeg && p.spread.netDebit !== null),
       liquidity: Boolean(p.spread?.liquid), noEvent: ev.noEvent,
       dte: Boolean(p.spread && p.spread.sessionsDte >= CONFIG.minDteSessions),
       lots: lotCount >= 1, riskCaps: getOpenRiskCaps(p.sector).ok,
       notMissed: !p.isMissed, rewardRisk: rr >= CONFIG.minRewardRisk, timeWindow: timeWin
     };
-    const checks = { volume: p.volRatio >= 1.5, relStrength: p.dir === 'LONG' ? p.alpha > 0.3 : p.alpha < -0.3, sector: f7_sector >= 0.5, macd15: p.trendAgree, oi: p.f5_oi >= 0.6 };
+    const checks = {
+      volume: p.volRatio >= 1.5,
+      relStrength: p.dir === 'LONG' ? p.alpha > 0.3 : p.alpha < -0.3,
+      sector: f7_sector >= 0.55,
+      macd15: p.trendAgree,
+      oi: p.oiExpanded || p.f5_oi >= 0.6
+    };
     const v = verdict(p.state, gates, checks, lotCount);
-    return { ...p, f7_sector, fnoScore, catalyst: ev.catalyst, lotCount, maxLossRupees, rr, spreadPct: p.spread?.spreadPct ?? 99, gates, checks, verdict: v.verdict, failed: v.failed, passed: v.passed, execLots: v.lots || lotCount };
+    return {
+      ...p, f7_sector, fnoScore, catalyst: ev.catalyst,
+      lotCount, maxLossRupees, maxProfitRupees, rr, riskBudget,
+      spreadPct: p.spread?.spreadPct ?? 99,
+      gates, checks, verdict: v.verdict, failed: v.failed, passed: v.passed, execLots: v.lots || lotCount
+    };
   }));
   return APP.fnoResults;
 }
 
 function scoreBtstUniverse() {
-  const reg = APP.regime, vixBlocked = reg.vix !== null && reg.vix > CONFIG.vixBtstBlock;
+  const reg = APP.regime, globalCues = evaluateGlobalCues();
+  const vixBlocked = reg.vix !== null && reg.vix > CONFIG.vixBtstBlock;
   const out = [];
-  for (const item of FNO_UNIVERSE) {
-    const eq = APP.master?.eqBySym?.[item.sym], q = eq ? APP.quotes.get(eq.token) : null, freshInfo = quoteFreshness(q, false);
+  for (const item of APP.universe) {
+    const eq = APP.master?.eqBySym?.[item.sym], q = eq ? APP.quotes.get(eq.token) : null;
     if (!q || !Number.isFinite(q.ltp)) continue;
-    const dayRange = Math.max(0.01, (q.high || q.ltp) - (q.low || q.ltp));
-    const closePos = Math.round(((q.ltp - (q.low || q.ltp)) / dayRange) * 100);
+    const hi = q.high || q.ltp, lo = q.low || q.ltp, atp = q.avgPrice > 0 ? q.avgPrice : (hi + lo) / 2;
+    const dayRange = Math.max(0.01, hi - lo);
+    const closePos = Math.round(((q.ltp - lo) / dayRange) * 100);
     const pct = calcPctChange(q) || 0, ev = checkEventStatus(item.sym);
-    const f1 = pct > 0 ? 1 : 0.2, f2 = closePos >= 70 ? 1 : closePos >= 55 ? 0.5 : 0.1;
+    const aboveAtp = q.ltp >= atp;
+    const f1 = pct >= 1.0 ? 1 : pct > 0 ? 0.65 : 0.15;
+    const f2 = closePos >= 75 ? 1 : closePos >= 60 ? 0.6 : 0.15;
+    const f3 = aboveAtp ? 1 : 0.2;
     const f5 = vixBlocked ? 0 : (reg.vix !== null && reg.vix < CONFIG.vixBtstIdeal ? 1 : 0.6);
-    const btstScore = Math.round(100 * (0.35 * f1 + 0.35 * f2 + 0.15 * f5 + 0.15 * (ev.noEvent ? 1 : 0)));
-    const stop = Number(((q.low || q.ltp * 0.985) * 0.997).toFixed(2)), target = Number((q.ltp * 1.02).toFixed(2));
-    const qty = Math.min(Math.floor(CONFIG.riskPerStructure / Math.max(0.1, q.ltp - stop)), Math.floor(CONFIG.cashMaxPositionValue / q.ltp));
-    out.push({ sym: item.sym, sector: item.sector, ltp: q.ltp, pct, closePos, stop, target, qty, btstScore, blocked: vixBlocked || !ev.noEvent, gapNote: `Exit if opens < ₹${stop}. Review 09:45–10:00 AM.` });
+    const f6 = !globalCues.active ? 0.5 : (globalCues.score >= 1 ? 1 : globalCues.score <= -1 ? 0.2 : 0.55);
+    const btstScore = Math.round(100 * (0.28 * f1 + 0.28 * f2 + 0.14 * f3 + 0.12 * f5 + 0.08 * f6 + 0.10 * (ev.noEvent ? 1 : 0)));
+    const stop = Number(Math.max(lo * 0.997, atp - 0.4 * dayRange).toFixed(2));
+    const risk = Math.max(0.1, q.ltp - stop);
+    const t1 = Number((q.ltp + 1.5 * risk).toFixed(2)), t2 = Number((q.ltp + 2.5 * risk).toFixed(2));
+    const qty = Math.min(Math.floor(CONFIG.riskPerStructure / risk), Math.floor(CONFIG.cashMaxPositionValue / q.ltp));
+    out.push({ sym: item.sym, sector: item.sector, isNifty50: item.isNifty50, ltp: q.ltp, pct, closePos, stop, t1, t2, qty, btstScore, blocked: vixBlocked || !ev.noEvent, gapNote: `Exit if opens < ₹${stop}. Review 09:45–10:00.` });
   }
   APP.btstResults = out.sort((a, b) => (a.blocked - b.blocked) || (b.btstScore - a.btstScore) || (b.pct - a.pct));
   return APP.btstResults;
 }
 
-/* --- AUTO-POLLING ENGINE (Prevents 10s Stale During Market Hours!) --- */
+/* --- DYNAMIC OPTION LEADER SELECTION & CONTINUOUS FULL-UNIVERSE POLLING --- */
+function pickDynamicLeaderSymbols(count) {
+  const dir = getEffectiveDirection();
+  const scored = APP.universe.map(u => {
+    const q = APP.quotes.get(APP.master?.eqBySym?.[u.sym]?.token);
+    const pct = calcPctChange(q);
+    if (pct === null) return { sym: u.sym, metric: -999 };
+    const aligned = dir === 'LONG' ? pct : -pct;
+    const volBonus = (q?.tradeVolume || 0) > 2000000 ? 0.4 : 0;
+    return { sym: u.sym, metric: aligned + volBonus };
+  }).sort((a, b) => b.metric - a.metric);
+  const picked = new Set([...APP.expandedSyms]);
+  for (const s of scored) {
+    if (picked.size >= count) break;
+    if (s.metric > -900) picked.add(s.sym);
+  }
+  return [...picked];
+}
+
+function buildOptionTokensForSymbols(syms) {
+  const tokens = [];
+  for (const sym of syms) {
+    const q = APP.quotes.get(APP.master?.eqBySym?.[sym]?.token);
+    if (!q || !Number.isFinite(q.ltp)) continue;
+    for (const t of ['CE', 'PE']) {
+      const typed = (APP.master.nfoBySym[sym] || []).filter(c => c.type === t);
+      if (typed.length < 3) continue;
+      let atm = 0, md = Infinity;
+      for (let i = 0; i < typed.length; i++) { const d = Math.abs(typed[i].strike - q.ltp); if (d < md) { md = d; atm = i; } }
+      tokens.push(typed[atm].token, typed[t === 'CE' ? Math.min(typed.length - 1, atm + 2) : Math.max(0, atm - 2)].token);
+    }
+  }
+  return [...new Set(tokens)];
+}
+
+async function fetchDeepCandlesForSymbol(sym) {
+  const eq = APP.master?.eqBySym?.[sym]; if (!eq) return;
+  const today = nowIstParts().isoDate;
+  if (APP.frozen.date !== today) APP.frozen = { key: 'frozen_levels', date: today, levels: {} };
+  APP.candles5m.set(sym, await fetchCandlesSafe('NSE', eq.token, 'FIVE_MINUTE', 2));
+  APP.candles15m.set(sym, await fetchCandlesSafe('NSE', eq.token, 'FIFTEEN_MINUTE', 5));
+  APP.candlesDay.set(sym, await fetchCandlesSafe('NSE', eq.token, 'ONE_DAY', 30));
+  const c5 = APP.candles5m.get(sym) || [], cDay = APP.candlesDay.get(sym) || [], prev = cDay.at(-1);
+  const orb = c5.filter(k => toIstDate(k.t) === today && nowIstParts(k.t).mins >= 555 && nowIstParts(k.t).mins < 570);
+  const existing = APP.frozen.levels[sym] || {};
+  APP.frozen.levels[sym] = {
+    ...existing,
+    prevHigh: prev?.h ?? existing.prevHigh ?? null,
+    prevLow: prev?.l ?? existing.prevLow ?? null,
+    orbHigh: orb.length >= 3 ? Math.max(...orb.map(k => k.h)) : (existing.orbHigh ?? null),
+    orbLow: orb.length >= 3 ? Math.min(...orb.map(k => k.l)) : (existing.orbLow ?? null),
+    avgVol20: cDay.length ? cDay.slice(-20).reduce((s, k) => s + k.v, 0) / Math.min(20, cDay.length) : (existing.avgVol20 || 0),
+    missed: existing.missed || false
+  };
+}
+
+window.loadDeepForSym = async sym => {
+  if (!APP.master) return;
+  showToast('Loading 5m/15m/1D chart & live options for ' + sym + '...');
+  const optToks = buildOptionTokensForSymbols([sym]);
+  if (optToks.length) await fetchQuotesForExchange('NFO', optToks);
+  await fetchDeepCandlesForSymbol(sym);
+  try { await dbPut('state', APP.frozen); } catch {}
+  scoreFnoUniverse(); scoreBtstUniverse(); renderAll();
+  showToast(sym + ' deep chart & option loaded!');
+};
+
+window.fetchNewsForSym = async sym => {
+  const box = document.getElementById('news_' + sym);
+  if (box) box.textContent = 'Fetching NSE news...';
+  try {
+    const items = await workerFetch('/api/news?q=' + encodeURIComponent(sym), { method: 'GET' }, 300);
+    APP.newsCache.set(sym, Array.isArray(items) ? items : []);
+    renderFnoTable();
+  } catch (e) { if (box) box.textContent = 'News error: ' + e.message; }
+};
+
 async function pollLiveQuotesOnly() {
-  if (!APP.master || !APP.workerUrl || !APP.appPass || document.hidden || APP.pollingQuotes) return;
+  if (!APP.master || !APP.workerUrl || !APP.appPass || document.hidden || APP.pollingQuotes || APP.scanning) return;
   APP.pollingQuotes = true;
   try {
-    const nseTokens = [APP.master.niftySpotToken, APP.master.vixToken, ...FNO_UNIVERSE.map(u => APP.master.eqBySym[u.sym]?.token)];
-    await fetchQuotesForExchange('NSE', nseTokens);
+    const nseTokens = [APP.master.niftySpotToken, APP.master.vixToken, ...APP.universe.map(u => APP.master.eqBySym[u.sym]?.token)];
+    APP.lastRefreshedCount = await fetchQuotesForExchange('NSE', nseTokens);
+
+    const leaders = pickDynamicLeaderSymbols(CONFIG.topOptionLeaders);
+    APP.activeOptTokens = buildOptionTokensForSymbols(leaders);
     const nfoTokens = [APP.master.niftyFut?.token, ...APP.activeOptTokens];
     if (nfoTokens.filter(Boolean).length) await fetchQuotesForExchange('NFO', nfoTokens);
+
+    if (Date.now() - APP.lastCandleSync > CONFIG.candleRefreshMs) {
+      APP.lastCandleSync = Date.now();
+      APP.candles15m.set('NIFTY_SPOT', await fetchCandlesSafe('NSE', APP.master.niftySpotToken, 'FIFTEEN_MINUTE', 5));
+      if (APP.master.niftyFut) APP.candles5m.set('NIFTY_FUT', await fetchCandlesSafe('NFO', APP.master.niftyFut.token, 'FIVE_MINUTE', 2));
+      for (const sym of leaders.slice(0, 6)) await fetchDeepCandlesForSymbol(sym);
+      try { await dbPut('state', APP.frozen); } catch {}
+    }
+
     scoreFnoUniverse(); scoreBtstUniverse(); renderAll();
   } finally { APP.pollingQuotes = false; }
 }
+
 function startLivePolling() {
   if (APP.pollTimer) clearInterval(APP.pollTimer);
   APP.pollTimer = setInterval(() => {
@@ -788,50 +1256,33 @@ async function syncInitialData() {
   if (APP.scanning) return;
   APP.scanning = true;
   try {
-    showBanner('Fetching live quotes for 50 NSE F&O stocks...', 'info');
-    const nseTokens = [APP.master.niftySpotToken, APP.master.vixToken, ...FNO_UNIVERSE.map(u => APP.master.eqBySym[u.sym]?.token)];
-    await fetchQuotesForExchange('NSE', nseTokens);
-    scoreFnoUniverse(); scoreBtstUniverse(); renderAll(); // Render all stocks immediately (~2s)!
+    showBanner(`Streaming live quotes for ALL ${APP.universe.length} NSE F&O stocks...`, 'info');
+    const nseTokens = [APP.master.niftySpotToken, APP.master.vixToken, ...APP.universe.map(u => APP.master.eqBySym[u.sym]?.token)];
+    APP.lastRefreshedCount = await fetchQuotesForExchange('NSE', nseTokens);
+    scoreFnoUniverse(); scoreBtstUniverse(); renderAll();
 
-    const top12 = [...FNO_UNIVERSE].sort((a, b) => Math.abs(calcPctChange(APP.quotes.get(APP.master.eqBySym[b.sym]?.token)) || 0) - Math.abs(calcPctChange(APP.quotes.get(APP.master.eqBySym[a.sym]?.token)) || 0)).slice(0, 12);
-    const optTokens = [];
-    for (const u of top12) {
-      const q = APP.quotes.get(APP.master.eqBySym[u.sym]?.token); if (!q) continue;
-      for (const t of ['CE', 'PE']) {
-        const typed = (APP.master.nfoBySym[u.sym] || []).filter(c => c.type === t);
-        if (typed.length < 3) continue;
-        let atm = 0, md = Infinity;
-        for (let i = 0; i < typed.length; i++) { const d = Math.abs(typed[i].strike - q.ltp); if (d < md) { md = d; atm = i; } }
-        optTokens.push(typed[atm].token, typed[t === 'CE' ? Math.min(typed.length - 1, atm + 2) : Math.max(0, atm - 2)].token);
-      }
-    }
-    APP.activeOptTokens = [...new Set(optTokens)];
+    const leaders = pickDynamicLeaderSymbols(CONFIG.topOptionLeaders);
+    APP.activeOptTokens = buildOptionTokensForSymbols(leaders);
+    showBanner(`Fetching live NFO option spreads for top ${leaders.length} dynamic leaders...`, 'info');
     await fetchQuotesForExchange('NFO', [APP.master.niftyFut?.token, ...APP.activeOptTokens]);
     scoreFnoUniverse(); renderAll();
 
-    showBanner('Loading 15m Nifty regime & top-mover candles...', 'info');
+    showBanner('Loading 15m Nifty regime & multi-timeframe charts for top leaders...', 'info');
     APP.candles15m.set('NIFTY_SPOT', await fetchCandlesSafe('NSE', APP.master.niftySpotToken, 'FIFTEEN_MINUTE', 5));
     if (APP.master.niftyFut) APP.candles5m.set('NIFTY_FUT', await fetchCandlesSafe('NFO', APP.master.niftyFut.token, 'FIVE_MINUTE', 2));
     scoreFnoUniverse(); renderAll();
 
-    const today = nowIstParts().isoDate;
-    if (APP.frozen.date !== today) APP.frozen = { key: 'frozen_levels', date: today, levels: {} };
-    for (let i = 0; i < top12.length; i++) {
-      const u = top12[i], eq = APP.master.eqBySym[u.sym]; if (!eq) continue;
-      $('fnoMeta').textContent = `Candles ${i + 1}/${top12.length} (${u.sym})`;
-      APP.candles5m.set(u.sym, await fetchCandlesSafe('NSE', eq.token, 'FIVE_MINUTE', 2));
-      APP.candles15m.set(u.sym, await fetchCandlesSafe('NSE', eq.token, 'FIFTEEN_MINUTE', 5));
-      APP.candlesDay.set(u.sym, await fetchCandlesSafe('NSE', eq.token, 'ONE_DAY', 30));
-      if (!APP.frozen.levels[u.sym]) {
-        const c5 = APP.candles5m.get(u.sym) || [], cDay = APP.candlesDay.get(u.sym) || [], prev = cDay.at(-1);
-        const orb = c5.filter(k => toIstDate(k.t) === today && nowIstParts(k.t).mins >= 555 && nowIstParts(k.t).mins < 570);
-        APP.frozen.levels[u.sym] = { prevHigh: prev?.h ?? null, prevLow: prev?.l ?? null, orbHigh: orb.length >= 3 ? Math.max(...orb.map(k => k.h)) : null, orbLow: orb.length >= 3 ? Math.min(...orb.map(k => k.l)) : null, avgVol20: cDay.length ? cDay.slice(-20).reduce((s, k) => s + k.v, 0) / Math.min(20, cDay.length) : 0, missed: false };
-      }
-      if ((i + 1) % 3 === 0 || i === top12.length - 1) { scoreFnoUniverse(); scoreBtstUniverse(); renderAll(); }
+    const candleSyms = pickDynamicLeaderSymbols(CONFIG.topCandleLeaders);
+    for (let i = 0; i < candleSyms.length; i++) {
+      const sym = candleSyms[i];
+      $('fnoMeta').textContent = `Chart sync ${i + 1}/${candleSyms.length} (${sym})`;
+      await fetchDeepCandlesForSymbol(sym);
+      if ((i + 1) % 3 === 0 || i === candleSyms.length - 1) { scoreFnoUniverse(); scoreBtstUniverse(); renderAll(); }
     }
+    APP.lastCandleSync = Date.now();
     try { await dbPut('state', APP.frozen); } catch {}
     hideBanner();
-    $('fnoMeta').textContent = isMarketOpen() ? 'Live Auto-Refresh (5s)' : 'EOD Closing Snapshot';
+    $('fnoMeta').textContent = isMarketOpen() ? `Live Full-Refresh (${APP.universe.length} F&O · 7s)` : `EOD Snapshot (${APP.universe.length} F&O)`;
     startLivePolling();
   } finally { APP.scanning = false; }
 }
@@ -842,111 +1293,239 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 const fmtRs = n => (Number.isFinite(n) ? '₹' + Math.round(n).toLocaleString('en-IN') : 'NO DATA');
 function showBanner(m, t = 'info') { const b = $('alertBanner'); b.className = 'banner ' + t; b.textContent = m; b.style.display = 'flex'; }
 function hideBanner() { $('alertBanner').style.display = 'none'; }
-window.copyCode = txt => { navigator.clipboard?.writeText(txt).catch(() => {}); const t = $('toast'); t.textContent = 'Copied: ' + txt; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 1400); };
+function showToast(txt) { const t = $('toast'); t.textContent = txt; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 1600); }
+window.copyCode = txt => { navigator.clipboard?.writeText(txt).catch(() => {}); showToast('Copied: ' + txt); };
 window.toggleDetail = sym => { if (APP.expandedSyms.has(sym)) APP.expandedSyms.delete(sym); else APP.expandedSyms.add(sym); renderFnoTable(); };
+window.jumpToTab = id => { document.querySelector(`.tab[data-tab="${id}"]`)?.click(); };
 
 function feedBadge(status, ageSec) {
   if (status === 'LIVE') return `<span class="badge b-live">LIVE ${ageSec.toFixed(0)}s</span>`;
-  if (status === 'EOD') return `<span class="badge b-eod">EOD CLOSED</span>`;
+  if (status === 'EOD') return `<span class="badge b-eod">EOD</span>`;
   if (status === 'THIN') return `<span class="badge b-thin">THIN</span>`;
   if (status === 'STALE') return `<span class="badge b-stale">STALE</span>`;
   return `<span class="badge b-nodata">NO DATA</span>`;
 }
-function vBadge(v) {
-  if (v === 'EXECUTE NOW') return '<span class="badge b-exec">EXECUTE</span>';
-  if (v === 'EXECUTE SMALL') return '<span class="badge b-small">SMALL</span>';
-  if (v === 'ARMED') return '<span class="badge b-armed">ARMED</span>';
-  if (v === 'WAIT') return '<span class="badge b-wait">WAIT</span>';
-  return '<span class="badge b-nogo">NO GO</span>';
+
+function actionCommandMeta(c) {
+  const lotWord = c.execLots === 1 ? '1 LOT' : `${c.execLots} LOTS`;
+  if (c.verdict === 'EXECUTE NOW') return { cls: 'cmd-exec', text: `EXECUTE NOW · BUY ${lotWord}`, sub: `Max Risk ${fmtRs(c.maxLossRupees)}` };
+  if (c.verdict === 'EXECUTE SMALL') return { cls: 'cmd-small', text: `EXECUTE SMALL · BUY ${lotWord}`, sub: `Half Size · ${c.passed}/5 checks` };
+  if (c.verdict === 'ARMED') return { cls: 'cmd-armed', text: `ARMED · STAGE ${c.lotCount > 0 ? lotWord : 'SPREAD'}`, sub: `Watch Trigger ₹${c.frozenLevel}` };
+  if (c.verdict === 'WAIT') return { cls: 'cmd-wait', text: 'WAIT · FORMING', sub: `${c.passed}/5 checks` };
+  const topBlock = c.failed.slice(0, 2).join(', ');
+  return { cls: 'cmd-nogo', text: `NO GO${c.lotCount > 0 ? ' · (' + lotWord + ' if clear)' : ''}`, sub: topBlock ? `Blocked: ${topBlock}` : 'Skip' };
 }
 
 function updateHeaderMetrics() {
   const p = nowIstParts();
-  $('clockIst').textContent = `${String(p.hh).padStart(2,'0')}:${String(p.mm).padStart(2,'0')}`;
+  $('clockIst').textContent = `${String(p.hh).padStart(2,'0')}:${String(p.mm).padStart(2,'0')}:${String(p.ss).padStart(2,'0')}`;
   const qN = APP.quotes.get(APP.master?.niftySpotToken || '99926000'), nf = quoteFreshness(qN, false);
   const g = $('feedGlobalBadge');
   g.className = 'badge ' + (nf.status === 'LIVE' ? 'b-live' : nf.status === 'EOD' ? 'b-eod' : nf.status === 'STALE' ? 'b-stale' : 'b-nodata');
   g.textContent = nf.status === 'LIVE' ? `LIVE ${nf.ageSec.toFixed(0)}s` : nf.status === 'EOD' ? 'EOD CLOSED' : nf.status;
-  $('mPollStatus').textContent = isMarketOpen() ? (APP.pollTimer ? 'Auto-poll: 5s ON' : 'Auto-poll: ready') : 'Market closed (EOD mode)';
+
+  $('mPollAge').textContent = APP.lastPollOk ? Math.round((Date.now() - APP.lastPollOk) / 1000) + 's ago' : '--';
+  $('mPollStatus').textContent = isMarketOpen()
+    ? (APP.pollTimer ? `Full refresh: ${APP.lastRefreshedCount || APP.universe.length} stocks / 7s` : 'Auto-poll: ready')
+    : `Market closed · ${APP.universe.length} F&O EOD`;
 
   if (nf.status === 'NO DATA') $('mNifty').textContent = 'NO DATA';
   else { const pct = APP.regime.niftyPct || 0; $('mNifty').innerHTML = `${qN.ltp.toFixed(1)} <span class="${pct>=0?'up':'dn'}">(${pct>=0?'+':''}${pct.toFixed(2)}%)</span>`; }
-  $('mRegime').textContent = APP.regime.state;
+
+  const dir = getEffectiveDirection();
+  $('mRegime').textContent = `${APP.regime.state} → ${dir === 'LONG' ? 'CE' : 'PE'}`;
   $('mRegime').style.color = APP.regime.state === 'UP' ? '#34d399' : APP.regime.state === 'DOWN' ? '#f87171' : '#fcd34d';
+  $('mRegimeSub').textContent = APP.dirMode === 'AUTO' ? 'Auto-switched by Nifty 15m' : `Manual override: ${APP.dirMode}`;
+
+  const gc = evaluateGlobalCues();
+  const effBudget = getEffectiveRiskBudget(dir, APP.regime, gc);
   $('mVix').textContent = APP.regime.vix !== null ? APP.regime.vix.toFixed(2) : 'NO DATA';
+  $('mRiskBudgetSub').textContent = `Risk Budget: ${fmtRs(effBudget)} / trade`;
+  $('pRiskCap').textContent = fmtRs(effBudget) + ' Max';
+
+  $('mGlobalVal').textContent = gc.label;
+  $('mGlobalVal').style.color = gc.label === 'BULLISH' ? '#34d399' : gc.label === 'BEARISH' ? '#f87171' : '#93c5fd';
+  $('mGlobalSub').textContent = gc.summary;
+  $('cuesAgeBadge').textContent = gc.active ? gc.label : 'Neutral';
+  $('cuesImpactSummary').textContent = gc.active ? `Active: ${gc.summary}` : '';
+
   const brk = getDailyBreakerStats();
   $('mBreaker').textContent = `${brk.losses}/${CONFIG.dailyMaxLosses} · ${fmtRs(brk.realized)}`;
-  $('mMasterSub').textContent = APP.master ? `Master: ${APP.master.date} (${Object.keys(APP.master.eqBySym).length})` : 'Master: not loaded';
+  const non50 = APP.universe.filter(u => !u.isNifty50).length;
+  $('mMasterSub').textContent = APP.master ? `${APP.universe.length} F&O (${non50} Non-N50)` : 'Master: not loaded';
+  $('uAllCnt').textContent = String(APP.universe.length);
+  $('uNon50Cnt').textContent = String(non50);
+  $('uN50Cnt').textContent = String(APP.universe.length - non50);
+
+  const b = $('activeBiasBadge');
+  b.className = 'badge ' + (dir === 'LONG' ? 'b-long' : 'b-short');
+  b.textContent = `${APP.dirMode === 'AUTO' ? 'NIFTY AUTO' : 'MANUAL'}: ${dir} (${dir === 'LONG' ? 'CE' : 'PE'})`;
+}
+
+function getFilteredFnoList() {
+  let list = APP.fnoResults.filter(c => c.q);
+  if (APP.uniFilter === 'NON50') list = list.filter(c => !c.isNifty50);
+  else if (APP.uniFilter === 'N50') list = list.filter(c => c.isNifty50);
+  if (APP.search) list = list.filter(c => c.sym.includes(APP.search) || c.sector.includes(APP.search));
+  if (APP.filter === 'go') list = list.filter(c => c.verdict === 'EXECUTE NOW' || c.verdict === 'EXECUTE SMALL' || c.verdict === 'ARMED' || c.state === 'ARMED' || c.state === 'TRIGGERED');
+  else if (APP.filter === 'gainers') list = [...list].sort((a, b) => (b.stockPct || -99) - (a.stockPct || -99));
+  else if (APP.filter === 'losers') list = [...list].sort((a, b) => (a.stockPct || 99) - (b.stockPct || 99));
+  else if (APP.filter === 'chart') list = list.filter(c => c.hasCandles);
+  return list;
+}
+
+function renderTop5() {
+  let pool = APP.fnoResults.filter(c => c.q);
+  if (APP.uniFilter === 'NON50') pool = pool.filter(c => !c.isNifty50);
+  else if (APP.uniFilter === 'N50') pool = pool.filter(c => c.isNifty50);
+  const top5 = pool.slice(0, 5);
+
+  $('top5Container').innerHTML = top5.length ? top5.map((c, idx) => {
+    const pct = c.stockPct ?? 0, cmd = actionCommandMeta(c);
+    const boxCls = c.verdict === 'EXECUTE NOW' ? 'exec' : c.verdict === 'EXECUTE SMALL' ? 'small' : c.state === 'ARMED' ? 'armed' : '';
+    const sp = c.spread;
+    const optHtml = sp && sp.netDebit !== null
+      ? `<div class="opt-ticket">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;">
+            <button class="copy-btn" onclick="copyCode('${esc(sp.kiteBuy)}')">📋 BUY ${esc(sp.kiteBuy)} (₹${sp.qBuy.ltp.toFixed(1)})</button>
+            <button class="copy-btn" onclick="copyCode('${esc(sp.kiteSell)}')">📋 SELL ${esc(sp.kiteSell)} (₹${sp.qSell.ltp.toFixed(1)})</button>
+          </div>
+          <div class="mono" style="margin-top:5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">
+            <span><b>Debit:</b> ₹${sp.netDebit} <span class="muted">(Bracket ₹${sp.bracketLow}–₹${sp.bracketHigh})</span></span>
+            <span><b>Opt Tgt:</b> <span class="up">₹${sp.spreadTarget}</span> · <b>R:R</b> ${c.rr}:1</span>
+          </div>
+          <div class="muted mono" style="margin-top:2px;">
+            Lot ${sp.lotSize} · <b>${c.execLots} Lot(s)</b> · Risk ${fmtRs(c.maxLossRupees)} · Max Profit ${fmtRs(c.maxProfitRupees)} · Bid-Ask ${sp.spreadPct}% · ${sp.sessionsDte}d DTE
+          </div>
+        </div>`
+      : `<div class="opt-ticket" style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="muted">${sp?.kiteBuy ? `Option: ${esc(sp.kiteBuy)} (live quote not loaded)` : 'Option quotes pending'}</span>
+          <button class="btn-xs primary" onclick="loadDeepForSym('${esc(c.sym)}')">Load Live Option &amp; Chart</button>
+        </div>`;
+
+    return `<div class="pick-box ${boxCls}">
+      <div class="cmd-strip ${cmd.cls}">
+        <span>#${idx+1} ${esc(cmd.text)}</span>
+        <span style="font-weight:600;opacity:0.9;">${esc(cmd.sub)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div>
+          <b style="font-size:14px;">${esc(c.sym)}</b>
+          <span class="muted">${esc(c.sector)}</span>
+          ${!c.isNifty50 ? '<span class="badge b-non50">NON-N50</span>' : ''}
+          <span class="badge ${c.dir==='LONG'?'b-long':'b-short'}">${c.dir}</span>
+        </div>
+        <div class="mono" style="text-align:right;">
+          <b style="font-size:14px;">₹${c.q.ltp.toFixed(2)}</b>
+          <span class="${pct>=0?'up':'dn'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span>
+          ${feedBadge(c.freshInfo.status, c.freshInfo.ageSec)}
+        </div>
+      </div>
+      <div class="kv-4">
+        <div><span>Trigger (${c.levelMode})</span><b>${c.frozenLevel ? '₹'+c.frozenLevel : '—'}</b></div>
+        <div><span>Spot SL (${esc(c.stopBasis)})</span><b class="dn">${c.stopLevel ? '₹'+c.stopLevel : '—'}</b></div>
+        <div><span>Target 1</span><b class="up">${c.target1 ? '₹'+c.target1 : '—'}</b></div>
+        <div><span>Target 2</span><b class="up">${c.target2 ? '₹'+c.target2 : '—'}</b></div>
+      </div>
+      ${optHtml}
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+        <span class="mono">Score <b>${c.fnoScore}/100</b> · ${esc(c.setup)} (${c.state}) · Checks ${c.passed}/5</span>
+        <span class="muted">Alpha ${c.alpha>=0?'+':''}${c.alpha.toFixed(2)}%</span>
+      </div>
+    </div>`;
+  }).join('') : '<div class="muted">Connect Worker to rank top 5 live NSE F&amp;O setups across all ~218 stocks.</div>';
 }
 
 function renderFnoTable() {
-  let list = APP.fnoResults.filter(c => c.q && (!APP.search || c.sym.includes(APP.search) || c.sector.includes(APP.search)));
-  $('tFnoCnt').textContent = String(list.length);
-  if (APP.filter === 'gainers') list = [...list].sort((a, b) => (b.stockPct || -99) - (a.stockPct || -99));
-  else if (APP.filter === 'losers') list = [...list].sort((a, b) => (a.stockPct || 99) - (b.stockPct || 99));
-  else if (APP.filter === 'armed') list = list.filter(c => c.state === 'ARMED' || c.state === 'TRIGGERED' || c.verdict === 'EXECUTE NOW');
+  const full = getFilteredFnoList();
+  $('tFnoCnt').textContent = String(APP.fnoResults.filter(c => c.q).length);
+  $('fullTableCnt').textContent = String(full.length);
+  const shown = APP.showAllRows ? full : full.slice(0, CONFIG.initialTableRows);
 
-  $('fnoTbody').innerHTML = list.length ? list.map(c => {
+  $('fnoTbody').innerHTML = shown.length ? shown.map(c => {
     const pct = c.stockPct ?? 0, pctCls = pct >= 0 ? 'up' : 'dn';
-    const contract = c.spread?.kiteBuy || (c.sym + ' JAN ATM');
-    const optTxt = c.spread?.netDebit != null ? `Debit ₹${c.spread.netDebit} (${c.execLots}L)` : (c.spread?.kiteBuy ? 'Click Refresh' : 'Spot Only');
+    const cmd = actionCommandMeta(c), sp = c.spread;
+    const contract = sp?.kiteBuy || (c.sym + ' OPT');
     const open = APP.expandedSyms.has(c.sym);
+    const optCell = sp && sp.netDebit !== null
+      ? `<b>₹${sp.netDebit}</b> <span class="muted">(₹${sp.bracketLow}–${sp.bracketHigh})</span><br><span class="up">${c.execLots}L</span> · Risk ${fmtRs(c.maxLossRupees)} · R:R ${c.rr}`
+      : `<span class="muted">${sp?.sessionsDte ? sp.sessionsDte + 'd DTE' : 'On-demand'}</span><br><button class="btn-xs ghost" onclick="event.stopPropagation();loadDeepForSym('${esc(c.sym)}')">Load Opt/Chart</button>`;
+
+    let detailHtml = '';
+    if (open) {
+      const gateChips = GATES.map(g => `<span class="g-chip ${c.gates[g]?'g-ok':'g-fail'}">${c.gates[g]?'✓':'✗'} ${g}</span>`).join('');
+      const chkChips = CHECKS.map(k => `<span class="g-chip ${c.checks[k]?'g-ok':'g-fail'}">${c.checks[k]?'✓':'✗'} ${k}</span>`).join('');
+      const news = APP.newsCache.get(c.sym);
+      const newsHtml = news
+        ? (news.length ? news.map(n => `<div>• ${esc(n.title)} <span class="muted">(${esc(n.t.slice(0,16))})</span></div>`).join('') : '<span class="muted">No recent headlines.</span>')
+        : `<button class="btn-xs ghost" onclick="event.stopPropagation();fetchNewsForSym('${esc(c.sym)}')">Fetch Live News Catalysts</button>`;
+
+      detailHtml = `<tr class="detail-row"><td colspan="6">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+          <b>${esc(c.sym)} Deep Breakdown (${c.levelMode} Mode · ${c.dir})</b>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-xs primary" onclick="event.stopPropagation();loadDeepForSym('${esc(c.sym)}')">Refresh 5m/15m/1D Chart &amp; Option</button>
+            <button class="btn-xs ghost" onclick="event.stopPropagation();fetchNewsForSym('${esc(c.sym)}')">Check News</button>
+          </div>
+        </div>
+        <div class="mono" style="font-size:11px;margin-bottom:5px;">
+          <b>Chart Plan:</b> Trigger ₹${c.frozenLevel ?? '—'} · Spot SL ₹${c.stopLevel ?? '—'} (${esc(c.stopBasis)}) · T1 ₹${c.target1 ?? '—'} · T2 ₹${c.target2 ?? '—'} (${esc(c.tgtBasis)}) · Alpha ${c.alpha.toFixed(2)}% · Vol ${c.volRatio.toFixed(1)}x
+        </div>
+        ${sp && sp.netDebit !== null ? `<div class="mono" style="font-size:11px;margin-bottom:5px;">
+          <b>Defined-Risk Spread:</b> BUY ${esc(sp.kiteBuy)} (₹${sp.qBuy.ltp.toFixed(1)}) / SELL ${esc(sp.kiteSell)} (₹${sp.qSell.ltp.toFixed(1)}) · Net Debit ₹${sp.netDebit} · Safe Entry Bracket ₹${sp.bracketLow}–₹${sp.bracketHigh} · Opt Target ₹${sp.spreadTarget} · Max Loss ${fmtRs(c.maxLossRupees)} · Max Profit ${fmtRs(c.maxProfitRupees)} · Bid-Ask ${sp.spreadPct}%
+        </div>` : ''}
+        <div style="font-size:11px;"><b>12 Hard Gates:</b><div class="gate-grid">${gateChips}</div></div>
+        <div style="font-size:11px;margin-top:5px;"><b>5 Confirmation Checks (${c.passed}/5):</b><div class="gate-grid">${chkChips}</div></div>
+        <div id="news_${esc(c.sym)}" style="margin-top:6px;font-size:11px;">${newsHtml}</div>
+      </td></tr>`;
+    }
+
     return `<tr onclick="toggleDetail('${esc(c.sym)}')" style="cursor:pointer;">
-      <td><b>${esc(c.sym)}</b> <span class="muted">${esc(c.sector)}</span><br><button class="copy-btn" onclick="event.stopPropagation();copyCode('${esc(contract)}')">📋 ${esc(contract)}</button></td>
+      <td>
+        <b>${esc(c.sym)}</b> <span class="muted">${esc(c.sector)}</span> ${!c.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}<br>
+        <button class="copy-btn" onclick="event.stopPropagation();copyCode('${esc(contract)}')">📋 ${esc(contract)}</button>
+      </td>
       <td class="mono"><b>₹${c.q.ltp.toFixed(2)}</b><br><span class="${pctCls}">${pct>=0?'+':''}${pct.toFixed(2)}%</span></td>
-      <td class="mono"><b>${c.fnoScore}/100</b><br><span class="muted">${esc(c.setup)} (${c.state})</span></td>
-      <td class="mono">Trg: ${c.frozenLevel ? '₹' + c.frozenLevel : '—'}<br><span class="dn">SL: ${c.stopLevel ? '₹' + c.stopLevel : '—'}</span></td>
-      <td class="mono">${optTxt}<br><span class="muted">${c.spread?.sessionsDte ? c.spread.sessionsDte + 'd DTE' : ''}</span></td>
-      <td>${vBadge(c.verdict)}<br>${feedBadge(c.freshInfo.status, c.freshInfo.ageSec)}</td>
-    </tr>` + (open ? `<tr class="detail-row"><td colspan="6">
-      <b>9-Factor Breakdown:</b> Alpha ${c.alpha.toFixed(2)}% · 15m Trend ${c.f2_trend} · Vol ${c.volRatio.toFixed(1)}x · Sector ${(c.f7_sector*100).toFixed(0)}% · Checks ${c.passed}/5<br>
-      ${c.spread?.netDebit != null ? `<b>Defined-Risk Spread:</b> BUY ${esc(c.spread.kiteBuy)} (₹${c.spread.qBuy.ltp.toFixed(1)}) / SELL ${esc(c.spread.kiteSell)} (₹${c.spread.qSell.ltp.toFixed(1)}) · Max Loss ${fmtRs(c.maxLossRupees)} · R:R ${c.rr}:1<br>` : ''}
-      ${c.failed.length ? `<span class="dn"><b>Gates Blocking Live Execution:</b> ${esc(c.failed.join(', '))}</span>` : '<span class="up"><b>All 12 Hard Gates Passed!</b></span>'}
-    </td></tr>` : '');
-  }).join('') : '<tr><td colspan="6" class="muted">No stocks loaded yet — tap Connect or Refresh.</td></tr>';
+      <td class="mono">
+        Ent: <b>${c.frozenLevel ? '₹'+c.frozenLevel : '—'}</b> · <span class="dn">SL: ${c.stopLevel ? '₹'+c.stopLevel : '—'}</span><br>
+        <span class="up">T1: ${c.target1 ? '₹'+c.target1 : '—'} · T2: ${c.target2 ? '₹'+c.target2 : '—'}</span> <span class="muted">(${c.levelMode})</span>
+      </td>
+      <td class="mono">${optCell}</td>
+      <td class="mono"><b>${c.fnoScore}/100</b> ${c.hasCandles?'<span class="up">★</span>':''}<br><span class="muted">${esc(c.setup)} (${c.state})</span></td>
+      <td>
+        <span class="badge ${c.verdict==='EXECUTE NOW'?'b-exec':c.verdict==='EXECUTE SMALL'?'b-small':c.verdict==='ARMED'?'b-armed':c.verdict==='WAIT'?'b-wait':'b-nogo'}">${esc(cmd.text)}</span><br>
+        ${feedBadge(c.freshInfo.status, c.freshInfo.ageSec)} <span class="muted">${esc(cmd.sub)}</span>
+      </td>
+    </tr>` + detailHtml;
+  }).join('') : '<tr><td colspan="6" class="muted">No stocks matching filter — tap Connect or clear search.</td></tr>';
+
+  const moreRow = $('tableMoreRow');
+  if (full.length > CONFIG.initialTableRows && !APP.showAllRows) {
+    moreRow.style.display = 'block';
+    $('btnShowAllRows').textContent = `Show All ${full.length} F&O Stocks`;
+  } else {
+    moreRow.style.display = 'none';
+  }
 }
 
 function renderAll() {
   updateHeaderMetrics();
-  // Top 5 Ranked Leaders ALWAYS shown (with clear verdict & gate status so screen is never empty!)
-  const top5 = APP.fnoResults.filter(c => c.q).slice(0, 5);
-  $('top5Container').innerHTML = top5.length ? top5.map((c, idx) => {
-    const pct = c.stockPct ?? 0, contract = c.spread?.kiteBuy || (c.sym + ' JAN ATM');
-    return `<div class="pick-box ${c.verdict==='EXECUTE NOW'?'exec':c.state==='ARMED'?'armed':''}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-        <div><b>#${idx+1} ${esc(c.sym)}</b> <span class="muted">${esc(c.sector)}</span></div>
-        <div>${vBadge(c.verdict)} ${feedBadge(c.freshInfo.status, c.freshInfo.ageSec)}</div>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px;">
-        <button class="copy-btn" onclick="copyCode('${esc(contract)}')">📋 ${esc(contract)}</button>
-        <div class="mono"><b>₹${c.q.ltp.toFixed(2)}</b> <span class="${pct>=0?'up':'dn'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span></div>
-      </div>
-      <div class="kv-mini">
-        <div><span>Score</span>${c.fnoScore}/100</div>
-        <div><span>Trigger</span>${c.frozenLevel ? '₹'+c.frozenLevel : '—'}</div>
-        <div><span>Spot SL</span>${c.stopLevel ? '₹'+c.stopLevel : '—'}</div>
-      </div>
-      ${c.failed.length ? `<div class="muted" style="margin-top:5px;color:#fca5a5;">Blocked: ${esc(c.failed.slice(0,4).join(', '))}${c.failed.length>4?'…':''}</div>` : ''}
-    </div>`;
-  }).join('') : '<div class="muted">Connect Worker to rank top 5 live NSE F&amp;O stocks.</div>';
-
+  renderTop5();
   renderFnoTable();
 
-  // BTST Table
   const vixBlk = APP.regime.vix !== null && APP.regime.vix > CONFIG.vixBtstBlock;
   $('btstWindowBadge').textContent = isBtstWindow() ? 'BTST WINDOW OPEN' : '15:00–15:20 IST';
   $('btstGuardBox').innerHTML = vixBlk ? `<div class="banner danger">HOLD CASH OVERNIGHT — VIX ${APP.regime.vix.toFixed(2)} &gt; 18.</div>` : '';
-  $('btstTbody').innerHTML = APP.btstResults.slice(0, 15).map(b => `<tr>
-    <td><b>${esc(b.sym)}</b> <span class="muted">${esc(b.sector)}</span></td>
+  $('btstTbody').innerHTML = APP.btstResults.slice(0, 25).map(b => `<tr>
+    <td><b>${esc(b.sym)}</b> <span class="muted">${esc(b.sector)}</span> ${!b.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}</td>
     <td class="mono">₹${b.ltp.toFixed(2)} <span class="${b.pct>=0?'up':'dn'}">(${b.pct>=0?'+':''}${b.pct.toFixed(2)}%)</span></td>
     <td class="mono"><b>${b.btstScore}/100</b></td>
     <td class="mono">${b.closePos}%</td>
-    <td class="mono">${b.qty} qty · SL ₹${b.stop} · Tgt ₹${b.target}</td>
+    <td class="mono">${b.qty} qty · <span class="dn">SL ₹${b.stop}</span> · <span class="up">T1 ₹${b.t1} / T2 ₹${b.t2}</span></td>
     <td class="muted">${esc(b.gapNote)}</td>
   </tr>`).join('') || '<tr><td colspan="6" class="muted">Connect Worker to score BTST stocks.</td></tr>';
 
-  // Journal & Events
-  $('journalTbody').innerHTML = [...APP.journal].reverse().slice(0, 30).map(r => `<tr><td class="mono">${esc(r.date)}</td><td><b>${esc(r.sym)}</b></td><td>${esc(r.setup)}</td><td class="mono">${r.lots}</td><td class="mono" style="color:${r.netPnl>=0?'#34d399':'#f87171'}">${fmtRs(r.netPnl)}</td><td class="mono">${(+r.rMultiple).toFixed(2)}R</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No trades logged yet.</td></tr>';
+  $('journalTbody').innerHTML = [...APP.journal].reverse().slice(0, 40).map(r => `<tr><td class="mono">${esc(r.date)}</td><td><b>${esc(r.sym)}</b></td><td>${esc(r.setup)}</td><td class="mono">${r.lots}</td><td class="mono" style="color:${r.netPnl>=0?'#34d399':'#f87171'}">${fmtRs(r.netPnl)}</td><td class="mono">${(+r.rMultiple).toFixed(2)}R</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No trades logged yet.</td></tr>';
   $('eventsList').innerHTML = APP.events.map(ev => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);"><span><b>${esc(ev.sym)}</b> [${esc(ev.type)}] ${esc(ev.date)} — ${esc(ev.note)}</span><button class="btn-xs danger" onclick="deleteEvent('${ev.id}')">Del</button></div>`).join('') || '<div class="muted">No events.</div>';
 }
 
@@ -955,9 +1534,10 @@ async function runLlmWatchlist() {
   if (!top.length) { $('llmStatus').textContent = 'Load live quotes first.'; return; }
   $('llmStatus').textContent = 'Synthesizing top ≤8...';
   try {
+    const gc = evaluateGlobalCues();
     const raw = await workerFetch('/api/llm', { method: 'POST', body: JSON.stringify({ messages: [
       { role: 'system', content: 'Fortress NSE analyst. Re-rank provided candidates by conviction 1-5 with 1-line thesis & invalidation. ONLY use numbers in input. Strict JSON only.' },
-      { role: 'user', content: JSON.stringify({ regime: APP.regime.state, candidates: top.map(c => ({ sym: c.sym, score: c.fnoScore, ltp: c.q.ltp, trigger: c.frozenLevel, stop: c.stopLevel })) }) }
+      { role: 'user', content: JSON.stringify({ regime: APP.regime.state, globalCues: gc.summary, candidates: top.map(c => ({ sym: c.sym, dir: c.dir, score: c.fnoScore, ltp: c.q.ltp, trigger: c.frozenLevel, sl: c.stopLevel, t1: c.target1, t2: c.target2 })) }) }
     ] }) }, 500);
     $('llmStatus').textContent = 'AI updated.';
     $('llmWatchlistContainer').innerHTML = `<pre class="mono muted" style="white-space:pre-wrap;">${esc(raw)}</pre>`;
@@ -973,6 +1553,7 @@ async function refreshPositionsAndHoldings() {
     $('pTotalMtm').textContent = fmtRs(mtm);
     $('positionsContainer').innerHTML = APP.positions.length ? `<div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>LTP</th><th>P&amp;L</th></tr></thead><tbody>` + APP.positions.map(p => `<tr><td><b>${esc(p.tradingsymbol)}</b></td><td class="mono">${esc(p.netqty)}</td><td class="mono">${(+p.avgnetprice||0).toFixed(2)}</td><td class="mono">${(+p.ltp||0).toFixed(2)}</td><td class="mono">${fmtRs(+p.pnl)}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="muted">No open positions.</div>';
     $('holdingsContainer').innerHTML = APP.holdings.length ? `<div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>LTP</th><th>P&amp;L</th></tr></thead><tbody>` + APP.holdings.map(h => `<tr><td><b>${esc(h.tradingsymbol)}</b></td><td class="mono">${esc(h.quantity)}</td><td class="mono">${(+h.averageprice||0).toFixed(2)}</td><td class="mono">${(+h.ltp||0).toFixed(2)}</td><td class="mono">${fmtRs(+h.profitandloss)}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="muted">No CNC holdings.</div>';
+    scoreFnoUniverse(); renderAll();
   } catch (e) { $('positionsContainer').innerHTML = `<div class="banner danger">${esc(e.message)}</div>`; }
 }
 
@@ -981,10 +1562,10 @@ window.deleteEvent = async id => { APP.events = APP.events.filter(e => e.id !== 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && APP.master && APP.workerUrl && APP.appPass) {
     if (isMarketOpen()) pollLiveQuotesOnly();
-    else renderAll();
+    else updateHeaderMetrics();
   }
 });
-setInterval(() => { updateHeaderMetrics(); if (isMarketOpen() && APP.fnoResults.length) { scoreFnoUniverse(); renderAll(); } }, 2000);
+setInterval(() => { updateHeaderMetrics(); }, 1000);
 
 function bindUI() {
   document.querySelectorAll('.tab').forEach(btn => btn.onclick = () => {
@@ -992,11 +1573,23 @@ function bindUI() {
     document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
     btn.classList.add('active'); $(btn.dataset.tab).classList.add('active');
   });
+  document.querySelectorAll('.pill[data-dir]').forEach(p => p.onclick = () => {
+    document.querySelectorAll('.pill[data-dir]').forEach(x => x.classList.remove('active', 'active-green', 'active-red'));
+    APP.dirMode = p.dataset.dir;
+    p.classList.add(APP.dirMode === 'LONG' ? 'active-green' : APP.dirMode === 'SHORT' ? 'active-red' : 'active');
+    scoreFnoUniverse(); renderAll();
+  });
+  document.querySelectorAll('.pill[data-uni]').forEach(p => p.onclick = () => {
+    document.querySelectorAll('.pill[data-uni]').forEach(x => x.classList.remove('active'));
+    p.classList.add('active'); APP.uniFilter = p.dataset.uni; APP.showAllRows = false; renderAll();
+  });
   document.querySelectorAll('.pill[data-flt]').forEach(p => p.onclick = () => {
     document.querySelectorAll('.pill[data-flt]').forEach(x => x.classList.remove('active'));
-    p.classList.add('active'); APP.filter = p.dataset.flt; renderFnoTable();
+    p.classList.add('active'); APP.filter = p.dataset.flt; APP.showAllRows = false; renderFnoTable();
   });
-  $('fnoSearch').oninput = e => { APP.search = e.target.value.trim().toUpperCase(); renderFnoTable(); };
+  $('btnShowAllRows').onclick = () => { APP.showAllRows = true; renderFnoTable(); };
+  $('fnoSearch').oninput = e => { APP.search = e.target.value.trim().toUpperCase(); APP.showAllRows = Boolean(APP.search); renderFnoTable(); };
+  $('btnGuide').onclick = () => $('guideBox').classList.toggle('open');
   $('btnSettings').onclick = () => $('connectModal').classList.add('open');
   $('btnCloseModal').onclick = () => $('connectModal').classList.remove('open');
   $('btnWake').onclick = async () => {
@@ -1014,13 +1607,25 @@ function bindUI() {
   };
   $('btnReloadMaster').onclick = async () => {
     APP.workerUrl = $('inWorkerUrl').value.trim().replace(/\/+$/, ''); APP.appPass = $('inAppPass').value;
-    try { await loadMaster(true); $('connectStatus').textContent = 'Master reloaded!'; } catch (e) { $('connectStatus').textContent = 'Failed: ' + e.message; }
+    try { await loadMaster(true); $('connectStatus').textContent = `Master reloaded! (${APP.universe.length} F&O stocks)`; } catch (e) { $('connectStatus').textContent = 'Failed: ' + e.message; }
   };
-  $('btnSaveCues').onclick = async () => { APP.cues = { key: 'global_cues', ts: Date.now(), gift: $('cueGift').value, note: $('cueNote').value }; try { await dbPut('state', APP.cues); } catch {} $('cuesAgeBadge').textContent = 'ACTIVE'; };
+  $('btnSaveCues').onclick = async () => {
+    APP.cues = { key: 'global_cues', ts: Date.now(), gift: $('cueGift').value, us: $('cueUs').value, crude: $('cueCrude').value, inr: $('cueInr').value };
+    try { await dbPut('state', APP.cues); } catch {}
+    scoreFnoUniverse(); scoreBtstUniverse(); renderAll();
+    showToast('Global Cues applied to scoring & targets!');
+  };
+  $('btnClearCues').onclick = async () => {
+    APP.cues = { key: 'global_cues', ts: 0 };
+    $('cueGift').value = ''; $('cueUs').value = 'NEUTRAL'; $('cueCrude').value = ''; $('cueInr').value = '';
+    try { await dbPut('state', APP.cues); } catch {}
+    scoreFnoUniverse(); scoreBtstUniverse(); renderAll();
+    showToast('Global Cues reset to Neutral');
+  };
   $('btnAddEvent').onclick = async () => {
     const sym = $('evSym').value.trim().toUpperCase(), date = $('evDate').value; if (!sym || !date) return;
     APP.events.push({ id: String(Date.now()), sym, date, type: $('evType').value, note: $('evNote').value });
-    try { await dbPut('state', { key: 'events', list: APP.events }); } catch {} scoreFnoUniverse(); renderAll();
+    try { await dbPut('state', { key: 'events', list: APP.events }); } catch {} scoreFnoUniverse(); scoreBtstUniverse(); renderAll();
   };
   $('btnLogTrade').onclick = async () => {
     const sym = $('jSym').value.trim().toUpperCase(), gross = +$('jGross').value, risk = Math.max(1, +$('jRisk').value || 10000), lotsN = Math.max(1, +$('jLots').value || 1), sellT = Math.max(0, +$('jSellTurn').value || 0);
@@ -1034,6 +1639,19 @@ function bindUI() {
     const csv = [cols.join(',')].concat(APP.journal.map(r => cols.map(c => JSON.stringify(r[c] ?? '')).join(','))).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `fortress_journal_${nowIstParts().isoDate}.csv`; a.click();
   };
+  $('btnExportJson').onclick = () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(APP.journal, null, 2)], { type: 'application/json' })); a.download = `fortress_journal_${nowIstParts().isoDate}.json`; a.click();
+  };
+  $('btnImportJson').onclick = () => $('inImportJson').click();
+  $('inImportJson').onchange = async e => {
+    const file = e.target.files?.[0]; if (!file) return;
+    try {
+      const arr = JSON.parse(await file.text());
+      if (!Array.isArray(arr)) throw new Error('Invalid JSON');
+      for (const r of arr) { if (r.sym && Number.isFinite(+r.netPnl)) { const clean = { date: r.date || nowIstParts().isoDate, sym: String(r.sym).toUpperCase(), setup: r.setup || 'BREAKOUT', lots: +r.lots || 1, netPnl: +r.netPnl, rMultiple: +r.rMultiple || 0 }; await dbPut('journal', clean); APP.journal.push(clean); } }
+      renderAll(); showToast(`Imported ${arr.length} trades!`);
+    } catch (err) { showBanner('JSON Import failed: ' + err.message, 'danger'); }
+  };
 }
 
 async function boot() {
@@ -1045,8 +1663,15 @@ async function boot() {
   try {
     APP.journal = await dbGetAll('journal');
     const ev = await dbGet('state', 'events'); if (ev?.list) APP.events = ev.list;
+    const gc = await dbGet('state', 'global_cues');
+    if (gc) {
+      APP.cues = gc;
+      $('cueGift').value = gc.gift ?? ''; $('cueUs').value = gc.us || 'NEUTRAL';
+      $('cueCrude').value = gc.crude ?? ''; $('cueInr').value = gc.inr ?? '';
+    }
     const fr = await dbGet('state', 'frozen_levels'); if (fr && fr.date === nowIstParts().isoDate) APP.frozen = fr;
-    const cm = await dbGet('master', 'daily_master'); if (cm && cm.date === nowIstParts().isoDate) APP.master = cm;
+    const cm = await dbGet('master', 'daily_master_v123');
+    if (cm && cm.date === nowIstParts().isoDate && Array.isArray(cm.universe)) { APP.master = cm; APP.universe = cm.universe; }
   } catch {}
   renderAll();
   if (!APP.workerUrl || !APP.appPass) $('connectModal').classList.add('open');
