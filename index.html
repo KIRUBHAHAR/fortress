@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Fortress v12.5 — Naked F&amp;O, Hedged Spreads, BTST &amp; Cash Terminal</title>
+<title>Fortress v12.7 — Classic Layout + Live F&amp;O, BTST &amp; Portfolio GTT Terminal</title>
 <style>
   :root {
-    --bg: #060a13; --panel: #0d1526; --panel2: #131e34; --panel3: #090f1d; --border: #22304d;
+    --bg: #050a14; --panel: #0c1424; --panel2: #121d33; --panel3: #080e1c; --border: #1e2d4a;
     --text: #f1f5f9; --muted: #94a3b8;
-    --green: #10b981; --green-bg: rgba(16,185,129,0.16);
-    --orange: #f97316; --orange-bg: rgba(249,115,22,0.17);
+    --green: #10b981; --green-bright: #22c55e; --green-bg: rgba(16,185,129,0.16);
+    --orange: #f97316; --orange-bg: rgba(249,115,22,0.18);
     --red: #ef4444; --red-bg: rgba(239,68,68,0.16);
     --blue: #3b82f6; --blue-bg: rgba(59,130,246,0.16);
     --cyan: #06b6d4; --cyan-bg: rgba(6,182,212,0.15);
@@ -18,7 +18,7 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; line-height: 1.42; }
-  body { padding-bottom: 30px; }
+  body { padding-bottom: 32px; }
   button, input, select { font-family: inherit; font-size: 12.5px; color: var(--text); }
   button { cursor: pointer; border: 1px solid var(--border); background: var(--panel2); border-radius: 8px; padding: 6px 10px; font-weight: 700; transition: opacity 0.12s; }
   button:active { opacity: 0.78; }
@@ -27,18 +27,18 @@
   button.warn-btn { background: var(--orange); border-color: var(--orange); color: #431407; }
   button.danger { background: var(--red-bg); border-color: var(--red); color: #fca5a5; }
   button.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
-  input, select { background: #080d18; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; width: 100%; }
+  input, select { background: #070c17; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; width: 100%; }
 
-  /* Sticky Header */
-  header { position: sticky; top: 0; z-index: 50; background: rgba(6,10,19,0.96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  /* Sticky Top Header */
+  header { position: sticky; top: 0; z-index: 50; background: rgba(5,10,20,0.96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .brand { font-weight: 900; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .brand small { font-size: 11px; color: var(--muted); font-family: var(--mono); font-weight: 600; }
-  .h-actions { display: flex; gap: 5px; align-items: center; }
+  .h-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
   .btn-xs { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
 
-  .wrap { max-width: 1260px; margin: 0 auto; padding: 10px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 10px; }
 
-  /* 5-Card KPI Strip */
+  /* 5-KPI Strip */
   .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 9px; }
   @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .kpi-grid .kpi:last-child { grid-column: span 2; } }
   .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
@@ -46,51 +46,21 @@
   .kpi .val { font-family: var(--mono); font-weight: 800; font-size: 14px; margin-top: 2px; }
   .kpi .sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
 
-  /* Dynamic Mode Recommender Banner */
-  .rec-bar { border-radius: 11px; padding: 9px 12px; margin-bottom: 10px; border: 1.5px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  /* Situation Recommender */
+  .rec-bar { border-radius: 11px; padding: 9px 12px; margin-bottom: 9px; border: 1.5px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
   .rec-naked { background: rgba(16,185,129,0.13); border-color: rgba(16,185,129,0.55); }
   .rec-hedge { background: rgba(249,115,22,0.14); border-color: rgba(249,115,22,0.55); }
   .rec-cash { background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.55); }
   .rec-btst { background: rgba(6,182,212,0.14); border-color: rgba(6,182,212,0.55); }
 
   /* Tabs */
-  .tabs { display: flex; gap: 5px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 3px; }
+  .tabs { display: flex; gap: 5px; margin-bottom: 9px; overflow-x: auto; padding-bottom: 3px; }
   .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 7px 11px; border-radius: 9px; font-size: 11.8px; font-weight: 800; white-space: nowrap; }
   .tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
   .pane { display: none; }
   .pane.active { display: block; }
 
-  /* Traffic-Light Badges */
-  .badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; font-family: var(--mono); white-space: nowrap; }
-  .b-live { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.45); }
-  .b-eod { background: var(--blue-bg); color: #93c5fd; border: 1px solid rgba(59,130,246,0.45); }
-  .b-stale { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); }
-  .b-nodata { background: rgba(100,116,139,0.22); color: #cbd5e1; }
-  .b-thin { background: var(--orange-bg); color: #fdba74; border: 1px solid rgba(249,115,22,0.45); }
-
-  .b-exec { background: var(--green); color: #052e16; }
-  .b-exec-sm { background: #34d399; color: #052e16; }
-  .b-hold { background: var(--orange); color: #431407; }
-  .b-wait { background: var(--orange-bg); color: #fdba74; border: 1px solid rgba(249,115,22,0.55); }
-  .b-avoid { background: var(--red); color: #fff; }
-
-  .b-non50 { background: var(--cyan-bg); color: #67e8f9; border: 1px solid rgba(6,182,212,0.4); }
-  .b-long { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
-  .b-short { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
-
-  /* Cards & Banners */
-  .banner { border-radius: 9px; padding: 8px 11px; margin-bottom: 10px; font-size: 12px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .banner.info { background: var(--blue-bg); border-color: rgba(59,130,246,0.45); color: #bfdbfe; }
-  .banner.warn { background: var(--orange-bg); border-color: rgba(249,115,22,0.45); color: #fed7aa; }
-  .banner.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.5); color: #fecaca; }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 11px; margin-bottom: 10px; }
-  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; flex-wrap: wrap; }
-  .card-title { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .muted { color: var(--muted); font-size: 11px; }
-  .mono { font-family: var(--mono); }
-  .up { color: #34d399; } .dn { color: #f87171; } .org { color: #fb923c; }
-
-  /* Shared Control Bar */
+  /* Shared Controls */
   .ctrl-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 9px; background: var(--panel3); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
   .pill-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
   .pill { padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--panel2); border: 1px solid var(--border); color: var(--muted); }
@@ -98,77 +68,112 @@
   .pill.active-green { background: var(--green); border-color: var(--green); color: #052e16; }
   .pill.active-orange { background: var(--orange); border-color: var(--orange); color: #431407; }
   .pill.active-red { background: var(--red); border-color: var(--red); color: #fff; }
-  .search-inp { flex: 1; min-width: 140px; padding: 5px 9px; font-size: 12px; }
-  .cap-inp { width: 82px; padding: 4px 7px; font-size: 11.5px; font-family: var(--mono); font-weight: 800; }
+  .search-inp { flex: 1; min-width: 145px; padding: 5px 9px; font-size: 12px; }
+  .cap-inp { width: 76px; padding: 4px 7px; font-size: 11.5px; font-family: var(--mono); font-weight: 800; }
 
-  /* Top 5 Cards */
-  .top5-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(335px, 1fr)); gap: 10px; }
-  .pick-box { background: var(--panel2); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
-  .pick-box.st-exec { border-color: var(--green); box-shadow: 0 0 0 1px rgba(16,185,129,0.4); }
-  .pick-box.st-hold { border-color: var(--orange); box-shadow: 0 0 0 1px rgba(249,115,22,0.3); }
-  .pick-box.st-avoid { border-color: rgba(239,68,68,0.52); }
+  /* Badges */
+  .badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; font-family: var(--mono); white-space: nowrap; }
+  .b-live { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.5); }
+  .b-eod { background: var(--blue-bg); color: #93c5fd; border: 1px solid rgba(59,130,246,0.5); }
+  .b-stale { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.55); }
+  .b-nodata { background: rgba(100,116,139,0.22); color: #cbd5e1; }
+  .b-thin { background: var(--orange-bg); color: #fdba74; border: 1px solid rgba(249,115,22,0.5); }
 
-  .cmd-strip { border-radius: 8px; padding: 7px 9px; font-family: var(--mono); font-weight: 900; font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .cmd-exec { background: var(--green); color: #052e16; }
-  .cmd-exec-sm { background: #34d399; color: #052e16; }
-  .cmd-hold { background: var(--orange); color: #431407; }
-  .cmd-wait { background: var(--orange-bg); color: #fdba74; border: 1px solid rgba(249,115,22,0.55); }
-  .cmd-avoid { background: var(--red-bg); color: #fecaca; border: 1px solid rgba(239,68,68,0.65); }
+  .b-exec { background: var(--green); color: #052e16; }
+  .b-exec-sm { background: #34d399; color: #052e16; }
+  .b-hold { background: var(--orange); color: #431407; }
+  .b-wait { background: var(--orange-bg); color: #fdba74; border: 1px solid rgba(249,115,22,0.55); }
+  .b-avoid { background: var(--red); color: #fff; }
+  .b-non50 { background: var(--cyan-bg); color: #67e8f9; border: 1px solid rgba(6,182,212,0.4); }
+  .b-ce { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.5); border-radius: 6px; padding: 2px 7px; font-family: var(--mono); font-weight: 900; font-size: 11px; }
+  .b-pe { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); border-radius: 6px; padding: 2px 7px; font-family: var(--mono); font-weight: 900; font-size: 11px; }
 
-  .kv-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; font-family: var(--mono); font-size: 11px; }
-  .kv-4 div { background: var(--panel3); border: 1px solid rgba(34,48,77,0.75); border-radius: 6px; padding: 5px 6px; }
-  .kv-4 span { display: block; font-size: 8.8px; color: var(--muted); font-family: var(--sans); text-transform: uppercase; letter-spacing: 0.3px; }
+  /* Classic Image-3 Inspired Gradient Status Pills & Surety Bar */
+  .prime-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 8px; font-family: var(--mono); font-weight: 900; font-size: 11px; letter-spacing: 0.2px; }
+  .p-prime { background: linear-gradient(90deg, #f59e0b, #ef4444, #ec4899); color: #fff; }
+  .p-mom { background: linear-gradient(90deg, #10b981, #06b6d4); color: #052e16; }
+  .p-watch { background: linear-gradient(90deg, #f97316, #eab308); color: #431407; }
+  .p-avoid { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
 
-  .gtt-ticket { background: #070c18; border: 1px solid rgba(59,130,246,0.38); border-radius: 9px; padding: 8px; font-size: 11px; }
-  .gtt-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; }
-  .gtt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; font-family: var(--mono); font-size: 11px; margin-top: 5px; }
-  .gtt-box { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px 6px; }
-  .gtt-box span { display: block; font-size: 8.8px; color: var(--muted); font-family: var(--sans); text-transform: uppercase; }
-  .gtt-box.g-sl { border-color: rgba(239,68,68,0.45); }
-  .gtt-box.g-tgt { border-color: rgba(16,185,129,0.45); }
-  .gtt-box.g-ent { border-color: rgba(59,130,246,0.45); }
-  .cost-line { margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; font-family: var(--mono); font-size: 10.5px; color: #cbd5e1; }
-  .basket-note { margin-top: 5px; background: rgba(249,115,22,0.1); border: 1px solid rgba(249,115,22,0.35); border-radius: 6px; padding: 4px 7px; font-size: 10.5px; color: #fed7aa; }
+  .surety-val { font-family: var(--mono); font-weight: 900; font-size: 16px; margin-bottom: 5px; }
+  .surety-track { width: 82px; height: 7px; background: #1a263f; border-radius: 999px; overflow: hidden; }
+  .surety-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
+  .sf-green { background: linear-gradient(90deg, #10b981, #34d399); }
+  .sf-orange { background: linear-gradient(90deg, #f97316, #fbbf24); }
+  .sf-red { background: #ef4444; }
 
-  /* Tables */
-  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  thead th { background: #0a101e; color: var(--muted); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; padding: 8px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  tbody tr { border-bottom: 1px solid rgba(34,48,77,0.65); }
-  tbody tr:hover { background: rgba(59,130,246,0.06); }
-  tbody td { padding: 7px 8px; vertical-align: middle; white-space: nowrap; }
-  .copy-btn { padding: 3px 7px; font-size: 10.5px; font-family: var(--mono); background: #091020; border: 1px solid var(--border); border-radius: 6px; color: #93c5fd; }
-  .copy-btn:active { background: var(--blue); color: #fff; }
-  .detail-row td { background: #080d19; white-space: normal; padding: 10px 11px; }
+  .exec-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 8px; font-family: var(--mono); font-weight: 900; font-size: 11.5px; }
+  .ep-exec { background: rgba(16,185,129,0.22); color: #34d399; border: 1.5px solid #10b981; }
+  .ep-small { background: rgba(52,211,153,0.18); color: #6ee7b7; border: 1.5px solid #34d399; }
+  .ep-hold { background: rgba(249,115,22,0.2); color: #fdba74; border: 1.5px solid #f97316; }
+  .ep-avoid { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1.5px solid rgba(239,68,68,0.6); }
+
+  .copy-green { background: #16a34a; border: 1px solid #22c55e; color: #fff; padding: 5px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+  .copy-green:active { background: #15803d; }
+  .track-btn { background: #1e293b; border: 1px solid #3b82f6; color: #93c5fd; padding: 5px 8px; border-radius: 7px; font-size: 11px; font-weight: 800; }
+
+  /* Classic 6-Column Terminal Table (Image 3 Aesthetic!) */
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 11px; margin-bottom: 10px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; flex-wrap: wrap; }
+  .card-title { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .muted { color: var(--muted); font-size: 11px; }
+  .mono { font-family: var(--mono); }
+  .up { color: #34d399; } .dn { color: #f87171; } .org { color: #fb923c; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: #070d19; }
+  table.classic-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.classic-tbl thead th { background: #091121; color: #7dd3fc; font-size: 11px; font-weight: 800; padding: 10px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.classic-tbl tbody tr { border-bottom: 1px solid rgba(30,45,74,0.8); }
+  table.classic-tbl tbody tr.row-exec { background: rgba(16,185,129,0.06); }
+  table.classic-tbl tbody tr.row-hold { background: rgba(249,115,22,0.035); }
+  table.classic-tbl tbody tr:hover { background: rgba(59,130,246,0.08); }
+  table.classic-tbl tbody td { padding: 11px 10px; vertical-align: top; }
+  .col-code { min-width: 195px; }
+  .col-ltp { min-width: 115px; }
+  .col-surety { min-width: 98px; }
+  .col-exec { min-width: 185px; }
+  .col-tgt { min-width: 165px; }
+  .col-spot { min-width: 230px; max-width: 280px; white-space: normal; }
+  .detail-row td { background: #060b15; white-space: normal; padding: 10px 12px; }
+
+  .opt-big { font-family: var(--mono); font-weight: 900; font-size: 16px; color: #f8fafc; margin-bottom: 5px; }
+  .contract-name { font-family: var(--mono); font-weight: 800; font-size: 13px; color: #e2e8f0; margin: 5px 0; }
+  .ref-box { border: 1px solid rgba(245,158,11,0.5); background: rgba(245,158,11,0.1); color: #fde68a; border-radius: 6px; padding: 3px 7px; font-size: 10px; font-weight: 800; display: inline-block; font-family: var(--mono); }
+
+  /* Banners & Portfolio */
+  .banner { border-radius: 9px; padding: 8px 11px; margin-bottom: 10px; font-size: 12px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .banner.info { background: var(--blue-bg); border-color: rgba(59,130,246,0.45); color: #bfdbfe; }
+  .banner.warn { background: var(--orange-bg); border-color: rgba(249,115,22,0.45); color: #fed7aa; }
+  .banner.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.5); color: #fecaca; }
 
   .gate-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
   .g-chip { font-size: 10px; font-family: var(--mono); padding: 2px 6px; border-radius: 5px; font-weight: 700; }
   .g-ok { background: var(--green-bg); color: #34d399; }
   .g-fail { background: var(--red-bg); color: #fca5a5; }
 
-  .guide-box { background: var(--panel3); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 11.5px; display: none; }
-  .guide-box.open { display: block; }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 7px; }
   .form-row { margin-bottom: 8px; }
   .form-row label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 100; display: none; align-items: center; justify-content: center; padding: 14px; }
   .modal-backdrop.open { display: flex; }
   .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 440px; width: 100%; padding: 14px; }
-  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--green); color: #052e16; font-weight: 800; padding: 7px 14px; border-radius: 999px; font-size: 12px; display: none; z-index: 200; }
+  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--green); color: #052e16; font-weight: 900; padding: 8px 16px; border-radius: 999px; font-size: 12px; display: none; z-index: 200; }
 </style>
 </head>
 <body>
 
 <header>
   <div class="brand">
-    <span>FORTRESS v12.5</span>
+    <span>FORTRESS v12.7</span>
     <span id="feedGlobalBadge" class="badge b-nodata">NO DATA</span>
     <small id="clockIst">--:--</small>
   </div>
   <div class="h-actions">
-    <button id="btnGuide" class="btn-xs ghost">Naked vs Hedge?</button>
+    <button id="btnLockOrder" class="btn-xs success">🔒 Stable: ON</button>
+    <button id="btnResortNow" class="btn-xs ghost">↻ Re-Sort</button>
     <button id="btnWake" class="btn-xs ghost">Wake:OFF</button>
-    <button id="btnScanNow" class="btn-xs primary">Refresh All</button>
+    <button id="btnScanNow" class="btn-xs primary">Refresh</button>
     <button id="btnSettings" class="btn-xs">Connect</button>
   </div>
 </header>
@@ -187,7 +192,7 @@
       <div class="sub" id="mRegimeSub">Auto-switch: CE / PE</div>
     </div>
     <div class="kpi">
-      <div class="lbl">Options Capital &amp; Risk</div>
+      <div class="lbl">Capital &amp; Trade Risk</div>
       <div class="val" id="mCapDisplay">₹10.0L · 1%</div>
       <div class="sub" id="mRiskBudgetSub">Budget: ₹10,000 / trade</div>
     </div>
@@ -196,90 +201,73 @@
       <div class="val" id="mGlobalVal">NEUTRAL</div>
       <div class="sub" id="mGlobalSub">VIX: NO DATA</div>
     </div>
-    <div class="kpi">
-      <div class="lbl">Daily Guard &amp; Universe</div>
-      <div class="val" id="mBreaker">0/2 · ₹0</div>
+    <div class="kpi" style="cursor:pointer;" onclick="jumpToTab('tab-myport')">
+      <div class="lbl">My Active F&amp;O P&amp;L <span class="mono">Open →</span></div>
+      <div class="val" id="mMyPnl">--</div>
       <div class="sub" id="mMasterSub">Universe: not loaded</div>
     </div>
   </div>
 
-  <!-- LIVE SITUATION RECOMMENDER (Naked vs Hedged vs BTST vs Cash) -->
+  <!-- LIVE SITUATION RECOMMENDER -->
   <div id="situationBar" class="rec-bar rec-cash">
     <div>
-      <div style="font-weight:900;font-size:13px;" id="recHeadline">SITUATION ENGINE: Connect to evaluate Naked vs Hedged vs Cash</div>
-      <div class="muted" id="recReason" style="color:#cbd5e1;margin-top:2px;">Checks Nifty 15m trend, India VIX, Global Cues &amp; IST market window automatically.</div>
+      <div style="font-weight:900;font-size:13px;" id="recHeadline">SITUATION ENGINE: Connect to stream live strikes, GTTs &amp; Portfolio P&amp;L</div>
+      <div class="muted" id="recReason" style="color:#cbd5e1;margin-top:2px;">Stable order lock keeps Execute picks pinned at top without jumping every 2 seconds.</div>
     </div>
     <button id="recActionBtn" class="btn-xs primary" onclick="jumpToTab('tab-naked')">Open Tab 1</button>
   </div>
 
-  <!-- Collapsible Naked vs Hedging & Zerodha Kite Playbook -->
-  <div id="guideBox" class="guide-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <b>Naked Buying vs Hedged Spreads in Zerodha Kite (Quick Playbook)</b>
-      <button class="btn-xs ghost" onclick="$('guideBox').classList.remove('open')">Hide</button>
-    </div>
-    <div class="grid-2">
-      <div>
-        <b>🟢 Tab 1: Naked Option Buying (Simplest &amp; Fastest):</b><br>
-        • <b>What it is:</b> Buy 1 single ATM CE (uptrend) or ATM PE (downtrend). Uncapped profit, only 2 orders (₹40 brokerage).<br>
-        • <b>How to set SL &amp; Target in Kite:</b> After buying (NRML), tap position → <b>Create GTT → OCO</b> → paste the exact <b>GTT SL Trigger/Limit</b> &amp; <b>GTT Target</b> from the card. Done!<br>
-        • <b>Best when:</b> Nifty is strongly trending (`UP`/`DOWN`) and India VIX &lt; 16.
-      </div>
-      <div>
-        <b>🟠 Tab 2: Hedged Debit Spread (Lower Cost &amp; Lower Theta):</b><br>
-        • <b>What it is:</b> BUY ATM option + SELL 2-strikes OTM option (same type: both CE or both PE). Reduces cost &amp; time decay, caps profit &amp; risk.<br>
-        • <b>How to enter in Kite:</b> Use <b>Orders → Baskets</b>. Put <b>BUY leg on Row 1</b> and <b>SELL leg on Row 2</b> so Kite gives instant hedge margin.<br>
-        • <b>How to exit in Kite:</b> Always <b>BUY BACK the SELL leg first</b>, then sell the BUY leg (or exit via Basket/ATO). Never exit BUY first!<br>
-        • <b>Best when:</b> VIX ≥ 16, Global Cues oppose, or holding overnight (BTST F&amp;O).
-      </div>
-    </div>
-  </div>
-
   <div id="alertBanner" class="banner info" style="display:none;"></div>
 
-  <!-- SHARED CAPITAL / BIAS / UNIVERSE CONTROLS -->
+  <!-- SHARED CONTROL BAR -->
   <div class="ctrl-bar">
     <div class="pill-row">
-      <span class="muted" style="font-weight:800;">CAPITAL (₹L):</span>
+      <span class="muted" style="font-weight:800;">CAP (₹L):</span>
       <input id="inCapLakhs" class="cap-inp" type="number" step="1" min="1" max="500" value="10">
       <span class="muted" style="font-weight:800;">RISK:</span>
-      <button class="pill active-green" data-risk="1.0">1% (₹10k)</button>
+      <button class="pill active-green" data-risk="1.0">1%</button>
       <button class="pill" data-risk="1.5">1.5%</button>
       <button class="pill" data-risk="2.0">2%</button>
     </div>
     <div class="pill-row">
+      <span class="muted" style="font-weight:800;">SIGNALS:</span>
+      <button class="pill active-green" data-smode="BALANCED">Balanced</button>
+      <button class="pill" data-smode="AGGRESSIVE">Aggressive</button>
+      <button class="pill" data-smode="STRICT">Strict</button>
+    </div>
+    <div class="pill-row">
       <span class="muted" style="font-weight:800;">BIAS:</span>
-      <button class="pill active" data-dir="AUTO">Auto (Nifty)</button>
-      <button class="pill" data-dir="LONG">Long (CE/Buy)</button>
-      <button class="pill" data-dir="SHORT">Short (PE/Sell)</button>
+      <button class="pill active" data-dir="AUTO">Auto</button>
+      <button class="pill" data-dir="LONG">CE / Buy</button>
+      <button class="pill" data-dir="SHORT">PE / Sell</button>
     </div>
     <div class="pill-row">
       <span class="muted" style="font-weight:800;">UNIVERSE:</span>
-      <button class="pill active" data-uni="ALL">All F&amp;O (<span id="uAllCnt">0</span>)</button>
+      <button class="pill active" data-uni="ALL">All (<span id="uAllCnt">0</span>)</button>
       <button class="pill" data-uni="NON50">Non-N50 (<span id="uNon50Cnt">0</span>)</button>
-      <button class="pill" data-uni="N50">Nifty 50 (<span id="uN50Cnt">0</span>)</button>
+      <button class="pill" data-uni="N50">N50 (<span id="uN50Cnt">0</span>)</button>
     </div>
   </div>
 
-  <!-- 7 DEDICATED STRATEGY & WORKSPACE TABS -->
+  <!-- 7 DEDICATED TABS -->
   <div class="tabs">
-    <button class="tab active" data-tab="tab-naked">1. F&amp;O Naked Buying (<span id="tNakedCnt">0</span>)</button>
-    <button class="tab" data-tab="tab-hedge">2. F&amp;O Hedged Spreads</button>
-    <button class="tab" data-tab="tab-btst-fno">3. BTST F&amp;O</button>
-    <button class="tab" data-tab="tab-cash-intra">4. Cash Intraday</button>
-    <button class="tab" data-tab="tab-btst-cash">5. BTST Cash</button>
-    <button class="tab" data-tab="tab-portfolio">6. Positions &amp; Holdings</button>
+    <button class="tab active" data-tab="tab-naked">1. F&amp;O Naked (<span id="tNakedCnt">0</span>)</button>
+    <button class="tab" data-tab="tab-hedge">2. F&amp;O Hedged</button>
+    <button class="tab" data-tab="tab-btst-fno">3. BTST F&amp;O (<span id="tBtstFnoCnt">0</span>)</button>
+    <button class="tab" data-tab="tab-myport">4. My Active F&amp;O &amp; GTTs (<span id="tMyPortCnt">4</span>)</button>
+    <button class="tab" data-tab="tab-cash-intra">5. Cash Intraday</button>
+    <button class="tab" data-tab="tab-btst-cash">6. BTST Cash</button>
     <button class="tab" data-tab="tab-journal">7. Cues, Cost Calc &amp; Journal</button>
   </div>
 
   <!-- ========================================================= -->
-  <!-- TAB 1: F&O NAKED OPTION BUYING (1-LEG ATM CE/PE + GTT OCO) -->
+  <!-- TAB 1: F&O NAKED BUYING (CLASSIC IMAGE-3 6-COL LAYOUT!)   -->
   <!-- ========================================================= -->
   <section id="tab-naked" class="pane active">
     <div class="card">
       <div class="card-head">
         <div class="card-title">
-          Top 5 Naked Option Buying Setups (1-Leg ATM · Kite GTT OCO)
+          F&amp;O Naked Option Buying (Execute Pinned First · 1-Leg ATM + Kite GTT OCO)
           <span id="nakedBiasBadge" class="badge b-wait">AUTO</span>
           <span class="badge b-exec" id="cntNakedExec">0 EXECUTE</span>
           <span class="badge b-hold" id="cntNakedHold">0 WAIT/HOLD</span>
@@ -287,39 +275,29 @@
         </div>
         <span class="muted mono" id="fnoMeta">Waiting for connection</span>
       </div>
-      <div id="top5NakedContainer" class="top5-grid">
-        <div class="muted">Tap <b>Connect</b> (top right) to stream all ~218 NSE F&amp;O stocks &amp; live ATM option quotes.</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title">Full NSE F&amp;O Naked Buying Table (<span id="nakedTableCnt">0</span> Stocks)</div>
-        <span class="muted">1-Leg ATM Option · Tap row for 12 Gates, 2026 Charges &amp; Live News</span>
-      </div>
       <div class="pill-row" style="margin-bottom:8px;">
         <button class="pill active" data-flt="ranked">All Ranked</button>
-        <button class="pill" data-flt="exec">🟢 Execute</button>
+        <button class="pill" data-flt="exec">🟢 Execute Only</button>
         <button class="pill" data-flt="hold">🟠 Wait / Hold</button>
         <button class="pill" data-flt="avoid">🔴 Avoid</button>
         <button class="pill" data-flt="gainers">Top Gainers</button>
         <button class="pill" data-flt="losers">Top Losers</button>
-        <input id="fnoSearch" class="search-inp" placeholder="Search stock (DIXON, MCX, SBIN) or sector...">
+        <input id="fnoSearch" class="search-inp" placeholder="Search stock (CIPLA, TITAN, DIVISLAB, DIXON)...">
       </div>
       <div class="table-wrap">
-        <table>
+        <table class="classic-tbl">
           <thead>
             <tr>
-              <th>Stock / 1-Leg ATM Option</th>
-              <th>Spot LTP</th>
-              <th>Spot Entry / SL / T1-T2</th>
-              <th>Kite GTT OCO (SL / Tgt) &amp; Lots</th>
-              <th>Premium &amp; 2026 Cost</th>
-              <th>Traffic-Light Action</th>
+              <th class="col-code">1. F&amp;O Code (1-Tap Copy)</th>
+              <th class="col-ltp">Live Option LTP &amp; Feed</th>
+              <th class="col-surety">2. Surety</th>
+              <th class="col-exec">3. Execute Now / Hold</th>
+              <th class="col-tgt">4. Target &amp; Stop Loss</th>
+              <th class="col-spot">5. Live Spot &amp; Catalyst</th>
             </tr>
           </thead>
           <tbody id="nakedTbody">
-            <tr><td colspan="6" class="muted">Connect Worker to stream live naked F&amp;O setups.</td></tr>
+            <tr><td colspan="6" class="muted">Tap <b>Connect</b> (top right) to stream all ~218 NSE F&amp;O stocks &amp; live ATM strikes.</td></tr>
           </tbody>
         </table>
       </div>
@@ -330,42 +308,31 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- TAB 2: F&O HEDGED SPREADS (2-LEG DEBIT SPREAD + BASKET)   -->
+  <!-- TAB 2: F&O HEDGED SPREADS (CLASSIC 6-COL LAYOUT!)         -->
   <!-- ========================================================= -->
   <section id="tab-hedge" class="pane">
-    <div class="banner warn" style="display:flex;">
-      <span><b>Kite Basket Sequence Rule:</b> On Entry → <b>Row 1: BUY ATM leg first</b>, <b>Row 2: SELL OTM leg second</b> (gets hedge margin). On Exit → <b>Close SELL leg first</b>, then close BUY leg.</span>
+    <div class="banner warn">
+      <span><b>Kite Basket Sequence:</b> Entry → <b>Row 1: BUY ATM</b>, <b>Row 2: SELL OTM</b>. Exit → <b>Close SELL leg FIRST</b>, then BUY leg.</span>
+      <span class="pill-row">
+        <span class="badge b-exec" id="cntHedgeExec">0 EXECUTE</span>
+        <span class="badge b-hold" id="cntHedgeHold">0 WAIT/HOLD</span>
+      </span>
     </div>
     <div class="card">
       <div class="card-head">
-        <div class="card-title">
-          Top 5 Hedged Debit Spreads (2-Leg Defined Risk · Kite Basket)
-          <span class="badge b-exec" id="cntHedgeExec">0 EXECUTE</span>
-          <span class="badge b-hold" id="cntHedgeHold">0 WAIT/HOLD</span>
-          <span class="badge b-avoid" id="cntHedgeAvoid">0 AVOID</span>
-        </div>
-        <span class="muted mono">BUY ATM + SELL 2-Strikes OTM</span>
-      </div>
-      <div id="top5HedgeContainer" class="top5-grid">
-        <div class="muted">Connect Worker to rank top 5 hedged spreads.</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title">Full NSE F&amp;O Hedged Spread Table (<span id="hedgeTableCnt">0</span> Stocks)</div>
-        <span class="muted">Tap any row for full Basket legs, 4-Order 2026 Costs &amp; 12 Gates</span>
+        <div class="card-title">F&amp;O Hedged Debit Spreads (2-Leg Defined Risk · Execute First)</div>
+        <span class="muted mono">BUY ATM + SELL 2-Strikes OTM · 4-Order 2026 Costs Included</span>
       </div>
       <div class="table-wrap">
-        <table>
+        <table class="classic-tbl">
           <thead>
             <tr>
-              <th>Stock / Spread Legs</th>
-              <th>Spot LTP</th>
-              <th>Spot Entry / SL / T1-T2</th>
-              <th>Net Debit / SL / Target &amp; Lots</th>
-              <th>Capital &amp; 4-Order Cost</th>
-              <th>Traffic-Light Action</th>
+              <th class="col-code">1. Spread Code (Copy Basket)</th>
+              <th class="col-ltp">Net Debit &amp; Feed</th>
+              <th class="col-surety">2. Surety</th>
+              <th class="col-exec">3. Execute Now / Hold</th>
+              <th class="col-tgt">4. Spread Target &amp; SL</th>
+              <th class="col-spot">5. Live Spot &amp; Catalyst</th>
             </tr>
           </thead>
           <tbody id="hedgeTbody">
@@ -377,29 +344,34 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- TAB 3: BTST F&O (OVERNIGHT OPTIONS SWING · 15:00–15:20)   -->
+  <!-- TAB 3: BTST F&O (CLASSIC 6-COL LAYOUT WITH EXACT STRIKE!) -->
   <!-- ========================================================= -->
   <section id="tab-btst-fno" class="pane">
     <div class="card">
       <div class="card-head">
-        <div class="card-title">BTST F&amp;O Finder (Overnight Options · Auto-Selects Hedged vs Naked by VIX)</div>
-        <span class="badge b-eod" id="btstFnoWinBadge">Window: 15:00–15:20 IST</span>
+        <div class="card-title">
+          BTST F&amp;O Scanner (Exact Jan Strike + 1-Tap Copy + Sync to My Active F&amp;O)
+          <span class="badge b-eod" id="btstFnoWinBadge">Window: 14:45–15:29 IST</span>
+          <span class="badge b-exec" id="cntBtstFnoExec">0 EXECUTE</span>
+          <span class="badge b-hold" id="cntBtstFnoHold">0 WAIT/HOLD</span>
+        </div>
+        <button id="btnLoadBtstOpts" class="btn-xs primary">Sync Top 15 BTST Option LTPs</button>
       </div>
       <div id="btstFnoGuardBox"></div>
       <div class="table-wrap">
-        <table>
+        <table class="classic-tbl">
           <thead>
             <tr>
-              <th>Stock &amp; Recommended Mode</th>
-              <th>Spot LTP &amp; Range Pos</th>
-              <th>BTST Score</th>
-              <th>Option Contract(s) &amp; Lots</th>
-              <th>Overnight SL &amp; Next-Day T1/T2</th>
-              <th>Action &amp; Morning Exit Rule</th>
+              <th class="col-code">1. BTST Strike (1-Tap Copy)</th>
+              <th class="col-ltp">Live Option LTP &amp; Feed</th>
+              <th class="col-surety">2. Surety</th>
+              <th class="col-exec">3. Execute BTST / Hold</th>
+              <th class="col-tgt">4. Morning Target &amp; SL</th>
+              <th class="col-spot">5. Live Spot &amp; BTST Thesis</th>
             </tr>
           </thead>
           <tbody id="btstFnoTbody">
-            <tr><td colspan="6" class="muted">Connect Worker to score overnight BTST F&amp;O setups.</td></tr>
+            <tr><td colspan="6" class="muted">Connect Worker to stream BTST F&amp;O strikes.</td></tr>
           </tbody>
         </table>
       </div>
@@ -407,7 +379,66 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- TAB 4: CASH INTRADAY (MIS/CNC EQUITY · ZERO THETA)        -->
+  <!-- TAB 4: MY ACTIVE F&O, KITE PORTFOLIO & PASTE-TO-TRACK!    -->
+  <!-- ========================================================= -->
+  <section id="tab-myport" class="pane">
+    <!-- Paste Contract Code Sync Box -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Paste Any Copied Contract Code → Live LTP, P&amp;L &amp; GTT Tracker</div>
+        <button id="btnSyncMyPort" class="btn-xs primary">Sync Live Quotes Now</button>
+      </div>
+      <div class="grid-4">
+        <div class="form-row"><label>Paste Kite Code (e.g. CIPLA27JAN1560CE)</label><input id="mpCode" placeholder="CIPLA27JAN1560CE"></div>
+        <div class="form-row"><label>Total Qty (e.g. 850)</label><input id="mpQty" type="number" placeholder="Auto lot if blank"></div>
+        <div class="form-row"><label>Avg Buy Price (₹)</label><input id="mpAvg" type="number" step="0.05" placeholder="Live LTP if blank"></div>
+        <div class="form-row"><label>Current Kite GTT SL / Target (Optional)</label>
+          <div style="display:flex;gap:4px;"><input id="mpCurSl" type="number" step="0.5" placeholder="SL ₹"><input id="mpCurTgt" type="number" step="0.5" placeholder="Tgt ₹"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button id="btnAddTracked" class="success">+ Add / Update Contract (Live Sync)</button>
+        <button id="btnResetKiteSeed" class="ghost">Reload My 4 Dec-24 Kite Positions</button>
+        <span class="muted">Or click <b>+ Track</b> on any stock in Tab 1, 2, or 3 — it automatically appears here with live Option LTP!</span>
+      </div>
+    </div>
+
+    <!-- Tracked Active F&O Positions Table (Classic 6-Col Style!) -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">My Active F&amp;O &amp; BTST Holdings (Live Option LTP + Reliable Dip-Safe GTT Plan)</div>
+        <span class="mono" id="myPortSummary" style="font-weight:800;">--</span>
+      </div>
+      <div id="myPortAlertBox"></div>
+      <div class="table-wrap">
+        <table class="classic-tbl">
+          <thead>
+            <tr>
+              <th class="col-code">1. Contract &amp; Qty / Avg</th>
+              <th class="col-ltp">Live Option LTP &amp; P&amp;L</th>
+              <th class="col-exec">2. Current Kite GTT Status</th>
+              <th class="col-tgt">3. Recommended GTT OCO (+30–40%)</th>
+              <th class="col-spot">4. Live Spot &amp; Risk Action</th>
+            </tr>
+          </thead>
+          <tbody id="myPortTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Live Broker Angel One Positions & Holdings -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Live Angel One Broker Positions &amp; CNC Holdings</div>
+        <button id="btnRefreshPort" class="btn-xs primary">Fetch Angel One API</button>
+      </div>
+      <div id="positionsContainer" class="muted">Tap <b>Fetch Angel One API</b> if you also hold positions in Angel One.</div>
+      <div id="holdingsContainer" class="muted" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- TAB 5: CASH INTRADAY                                      -->
   <!-- ========================================================= -->
   <section id="tab-cash-intra" class="pane">
     <div class="card">
@@ -417,22 +448,22 @@
           <span class="badge b-exec" id="cntCashExec">0 EXECUTE</span>
           <span class="badge b-hold" id="cntCashHold">0 WAIT/HOLD</span>
         </div>
-        <span class="muted mono">Auto-sized to your Risk Budget · Max ₹2.5L / stock</span>
+        <span class="muted mono">Sized to your Risk Budget · Max ₹2.5L / stock</span>
       </div>
       <div class="table-wrap">
-        <table>
+        <table class="classic-tbl">
           <thead>
             <tr>
               <th>Stock (NSE Cash)</th>
               <th>Cash LTP</th>
-              <th>Chart Entry / SL / T1-T2</th>
-              <th>Exact Share Qty &amp; Value</th>
-              <th>Score &amp; Setup</th>
-              <th>Traffic-Light Action</th>
+              <th>Surety</th>
+              <th>Action</th>
+              <th>Entry / SL / T1-T2</th>
+              <th>Exact Qty &amp; Value</th>
             </tr>
           </thead>
           <tbody id="cashIntraTbody">
-            <tr><td colspan="6" class="muted">Connect Worker to scan Cash Intraday setups.</td></tr>
+            <tr><td colspan="6" class="muted">Connect Worker to scan Cash Intraday.</td></tr>
           </tbody>
         </table>
       </div>
@@ -440,29 +471,29 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- TAB 5: BTST CASH (OVERNIGHT CNC EQUITY · ZERO THETA)      -->
+  <!-- TAB 6: BTST CASH                                          -->
   <!-- ========================================================= -->
   <section id="tab-btst-cash" class="pane">
     <div class="card">
       <div class="card-head">
         <div class="card-title">BTST Cash Finder (Overnight CNC · Zero Theta · All ~218 Stocks)</div>
-        <span class="badge b-eod" id="btstWindowBadge">Window: 15:00–15:20 IST</span>
+        <span class="badge b-eod" id="btstWindowBadge">Window: 14:45–15:29 IST</span>
       </div>
       <div id="btstGuardBox"></div>
       <div class="table-wrap">
-        <table>
+        <table class="classic-tbl">
           <thead>
             <tr>
               <th>Stock</th>
               <th>Cash LTP</th>
-              <th>BTST Score</th>
-              <th>Range Pos</th>
+              <th>Surety</th>
+              <th>Action</th>
               <th>CNC Qty / GTT SL / T1-T2</th>
-              <th>Action &amp; Gap Risk Plan</th>
+              <th>Gap Risk Plan</th>
             </tr>
           </thead>
           <tbody id="btstTbody">
-            <tr><td colspan="6" class="muted">Connect Worker to score cash BTST leaders.</td></tr>
+            <tr><td colspan="6" class="muted">Connect Worker to score BTST Cash.</td></tr>
           </tbody>
         </table>
       </div>
@@ -470,30 +501,7 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- TAB 6: LIVE POSITIONS & HOLDINGS                          -->
-  <!-- ========================================================= -->
-  <section id="tab-portfolio" class="pane">
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title">Live Angel One Positions (Hold / Exit Guard)</div>
-        <button id="btnRefreshPort" class="btn-xs primary">Refresh Live</button>
-      </div>
-      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:8px;">
-        <div class="kpi"><div class="lbl">Open F&amp;O Legs</div><div class="val" id="pOpenCount">NO DATA</div></div>
-        <div class="kpi"><div class="lbl">Live Total MTM</div><div class="val" id="pTotalMtm">NO DATA</div></div>
-        <div class="kpi"><div class="lbl">Max Structures / Open Risk</div><div class="val" id="pMaxCap">Max 2 / ₹30k</div></div>
-        <div class="kpi"><div class="lbl">Per Trade Risk Cap</div><div class="val" id="pRiskCap">₹10,000 Max</div></div>
-      </div>
-      <div id="positionsContainer" class="muted">Tap <b>Refresh Live</b> to fetch real Angel One positions.</div>
-    </div>
-    <div class="card">
-      <div class="card-head"><div class="card-title">Live CNC Holdings</div></div>
-      <div id="holdingsContainer" class="muted">No holdings fetched yet.</div>
-    </div>
-  </section>
-
-  <!-- ========================================================= -->
-  <!-- TAB 7: GLOBAL CUES, 2026 COST CALCULATOR, JOURNAL & AI    -->
+  <!-- TAB 7: CUES, COST CALC & JOURNAL                          -->
   <!-- ========================================================= -->
   <section id="tab-journal" class="pane">
     <div class="card">
@@ -505,29 +513,29 @@
         <div class="form-row"><label>Strategy Mode</label>
           <select id="ccMode"><option value="1">1-Leg Naked Option Buy (2 Orders · ₹40 Brok)</option><option value="2">2-Leg Hedged Spread (4 Orders · ₹80 Brok)</option></select>
         </div>
-        <div class="form-row"><label>Total Quantity (Lots × Lot Size)</label><input id="ccQty" type="number" value="500"></div>
+        <div class="form-row"><label>Total Quantity (Lots × Lot Size)</label><input id="ccQty" type="number" value="850"></div>
         <div class="form-row"><label>Buy Leg Entry / Exit Premium (₹)</label>
-          <div style="display:flex;gap:5px;"><input id="ccBuyIn" type="number" step="0.5" value="80"><input id="ccBuyOut" type="number" step="0.5" value="105"></div>
+          <div style="display:flex;gap:5px;"><input id="ccBuyIn" type="number" step="0.5" value="47.5"><input id="ccBuyOut" type="number" step="0.5" value="66.5"></div>
         </div>
         <div class="form-row"><label>Sell Leg Entry / Exit Premium (₹, if Hedged)</label>
-          <div style="display:flex;gap:5px;"><input id="ccSellIn" type="number" step="0.5" value="40"><input id="ccSellOut" type="number" step="0.5" value="50"></div>
+          <div style="display:flex;gap:5px;"><input id="ccSellIn" type="number" step="0.5" value="22"><input id="ccSellOut" type="number" step="0.5" value="30"></div>
         </div>
       </div>
-      <div id="ccResultBox" class="gtt-ticket mono"></div>
+      <div id="ccResultBox" class="mono" style="background:#070c18;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:11px;"></div>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">Global Cues Engine (Live Score, Sector Tailwind &amp; Target Modifier)</div>
+        <div class="card-title">Global Cues Engine (Score &amp; Target Modifier)</div>
         <span class="badge b-nodata" id="cuesAgeBadge">Neutral</span>
       </div>
       <div class="grid-2">
-        <div class="form-row"><label>GIFT Nifty (% change)</label><input id="cueGift" type="number" step="0.05" placeholder="e.g. 0.45 or -0.60"></div>
+        <div class="form-row"><label>GIFT Nifty (% change)</label><input id="cueGift" type="number" step="0.05" placeholder="e.g. -0.15"></div>
         <div class="form-row"><label>US Markets (S&amp;P / Nasdaq)</label>
           <select id="cueUs"><option value="NEUTRAL">Neutral / Flat</option><option value="BULLISH">Bullish (+0.5%+)</option><option value="BEARISH">Bearish (-0.5%-)</option></select>
         </div>
-        <div class="form-row"><label>Brent Crude ($ / bbl)</label><input id="cueCrude" type="number" step="0.5" placeholder="e.g. 74 or 92"></div>
-        <div class="form-row"><label>USD / INR</label><input id="cueInr" type="number" step="0.05" placeholder="e.g. 85.20"></div>
+        <div class="form-row"><label>Brent Crude ($ / bbl)</label><input id="cueCrude" type="number" step="0.5" placeholder="e.g. 88.3"></div>
+        <div class="form-row"><label>USD / INR</label><input id="cueInr" type="number" step="0.05" placeholder="e.g. 92.80"></div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <button id="btnSaveCues" class="primary">Apply Global Cues (6h)</button>
@@ -539,10 +547,10 @@
     <div class="card">
       <div class="card-head"><div class="card-title">Event Veto &amp; Catalyst Calendar</div></div>
       <div class="grid-2">
-        <div class="form-row"><label>Event Symbol (or ALL)</label><input id="evSym" placeholder="DIXON or ALL"></div>
+        <div class="form-row"><label>Event Symbol (or ALL)</label><input id="evSym" placeholder="CIPLA or ALL"></div>
         <div class="form-row"><label>Date</label><input id="evDate" type="date"></div>
         <div class="form-row"><label>Type</label><select id="evType"><option value="VETO">VETO (Results / RBI / Fed)</option><option value="CATALYST">CATALYST (+6 pts)</option></select></div>
-        <div class="form-row"><label>Note</label><input id="evNote" placeholder="Q3 Results / RBI Policy"></div>
+        <div class="form-row"><label>Note</label><input id="evNote" placeholder="Results / Holiday"></div>
       </div>
       <button id="btnAddEvent" class="primary">Add Event</button>
       <div id="eventsList" style="margin-top:8px;"></div>
@@ -550,7 +558,7 @@
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">Trade Journal (IndexedDB · Exact 2026 Tax Deduction &amp; Daily Breaker)</div>
+        <div class="card-title">Trade Journal (IndexedDB · Auto-Deducts 2026 Charges)</div>
         <div style="display:flex;gap:5px;">
           <button id="btnExportCsv" class="btn-xs primary">Export CSV</button>
           <button id="btnExportJson" class="btn-xs ghost">Backup JSON</button>
@@ -559,22 +567,22 @@
         </div>
       </div>
       <div class="grid-2">
-        <div class="form-row"><label>Symbol</label><input id="jSym" placeholder="DIXON"></div>
+        <div class="form-row"><label>Symbol</label><input id="jSym" placeholder="CIPLA"></div>
         <div class="form-row"><label>Setup</label>
           <select id="jSetup"><option>NAKED_FNO</option><option>HEDGED_SPREAD</option><option>BTST_FNO</option><option>CASH_INTRADAY</option><option>BTST_CASH</option></select>
         </div>
         <div class="form-row"><label>Planned Risk (₹)</label><input id="jRisk" type="number" value="10000"></div>
         <div class="form-row"><label>Gross P&amp;L (₹)</label><input id="jGross" type="number" placeholder="15000 or -8500"></div>
         <div class="form-row"><label>Buy Turnover (₹) / Sell Turnover (₹)</label>
-          <div style="display:flex;gap:5px;"><input id="jBuyTurn" type="number" value="0" placeholder="Buy ₹"><input id="jSellTurn" type="number" value="0" placeholder="Sell ₹"></div>
+          <div style="display:flex;gap:5px;"><input id="jBuyTurn" type="number" value="0"><input id="jSellTurn" type="number" value="0"></div>
         </div>
         <div class="form-row"><label>Lots / Legs</label>
           <div style="display:flex;gap:5px;"><input id="jLots" type="number" value="1"><select id="jLegs"><option value="1">1-Leg Naked</option><option value="2">2-Leg Hedged</option></select></div>
         </div>
       </div>
-      <button id="btnLogTrade" class="success">Log Closed Trade (Auto-Deduct 2026 Charges)</button>
+      <button id="btnLogTrade" class="success">Log Closed Trade</button>
       <div class="table-wrap" style="margin-top:10px;">
-        <table>
+        <table class="classic-tbl">
           <thead><tr><th>Date</th><th>Sym</th><th>Setup</th><th>Lots</th><th>Charges ₹</th><th>Net ₹</th><th>R</th></tr></thead>
           <tbody id="journalTbody"></tbody>
         </table>
@@ -592,7 +600,7 @@
   </section>
 
   <div class="muted" style="margin-top:8px;font-size:11px;">
-    <b>Strict Safety &amp; Honest Data:</b> 100% Freeware &amp; Read-Only (zero order routes). Zero fake/estimated option prices — all Naked GTT OCO, Hedged Basket, BTST F&amp;O, and Cash prices compute strictly from live Angel One quotes + verified FY 2026–27 NSE charges (STT 0.15% sell premium, NSE txn 0.03553%, SEBI 0.0001%, Stamp 0.003% buy, ₹20/order brokerage, 18% GST).
+    <b>Strict Safety &amp; Honest Data:</b> 100% Freeware &amp; Read-Only (zero order routes). Zero fake/estimated option prices — all live strikes, Option LTPs, GTT SL/Targets, and FY 2026–27 NSE charges compute strictly from live Angel One quotes or show Syncing / Load Opt.
   </div>
 </div>
 
@@ -622,29 +630,31 @@
 <script>
 'use strict';
 
-/* --- FY 2026-27 VERIFIED NSE OPTIONS STATUTORY & BROKERAGE RATES --- */
 const CHARGES_2026 = Object.freeze({
-  brokeragePerOrder: 20,        // Zerodha / Angel One flat ₹20 per executed order
-  sttOptionSellPct: 0.0015,     // 0.15% on sell-side option premium (Budget 2026, w.e.f. 1 Apr 2026)
-  nseOptionTxnPct: 0.0003553,   // 0.03553% NSE exchange txn + IPFT on option premium
-  sebiTurnoverPct: 0.000001,    // ₹10 per crore = 0.0001%
-  stampBuyPct: 0.00003,         // 0.003% on buy-side option premium
-  gstPct: 0.18                  // 18% on (Brokerage + NSE Txn + SEBI)
+  brokeragePerOrder: 20, sttOptionSellPct: 0.0015, nseOptionTxnPct: 0.0003553,
+  sebiTurnoverPct: 0.000001, stampBuyPct: 0.00003, gstPct: 0.18
 });
 
 const CONFIG = Object.freeze({
-  defaultCapital: 1000000,      // ₹10,00,000 (₹10L) default options capital
-  defaultRiskPct: 1.0,          // 1% = ₹10,000 max risk per trade
+  defaultCapital: 1000000, defaultRiskPct: 1.0,
   maxStructures: 2, maxPerSector: 1, maxOpenRiskPct: 3.0,
-  dailyMaxLosses: 2, dailyMaxLossPct: 2.0,
-  maxCapitalDeployPct: 25.0,    // Cap max single-trade capital deployed at 25% of ₹10L (₹2.5L)
-  cashMaxPositionValue: 250000, minDteSessions: 10, maxBidAskSpreadPct: 2.0,
-  quoteLiveMaxSec: 10, optionThinMaxSec: 60, minFnoScore: 55, minRewardRisk: 1.5,
+  dailyMaxLosses: 2, dailyMaxLossPct: 2.0, maxCapitalDeployPct: 25.0,
+  cashMaxPositionValue: 250000, minDteSessions: 10, maxBidAskSpreadPct: 3.0,
+  pollFreshMaxSec: 25, exchFeedMaxSec: 65, optionFeedMaxSec: 150, optionThinMaxSec: 240,
+  circuitGuardPct: 12.0,
   vixHalfRiskJumpPct: 8.0, vixHedgeThreshold: 16.0, vixBtstBlock: 18.0, vixBtstIdeal: 15.0,
-  quoteBatchSize: 48, quoteSpacingMs: 360, candleSpacingMs: 380,
+  quoteBatchSize: 48, quoteSpacingMs: 350, candleSpacingMs: 380,
   livePollMs: 7000, candleRefreshMs: 90000, cuesMaxAgeMs: 21600000,
-  topOptionLeaders: 15, topCandleLeaders: 12, initialTableRows: 60
+  topOptionLeaders: 25, topCandleLeaders: 12, initialTableRows: 60
 });
+
+// Pre-seeded with your 4 live Dec 24, 2026 Zerodha Kite NRML positions (editable/deletable anytime; live LTPs stream from Angel One!)
+const DEFAULT_KITE_SEED = [
+  { code: 'BAJFINANCE27JAN1080CE', sym: 'BAJFINANCE', strike: 1080, type: 'CE', qty: 1500, avg: 36.35, curGttQty: 0,   curSl: null, curTgt: null, recSl: 26.50, recSlLim: 25.80, recTgt: 51.50, note: 'ADD GTT OCO (1500 qty) — survives soft opening dip; +41% upside target.' },
+  { code: 'CIPLA27JAN1560CE',      sym: 'CIPLA',      strike: 1560, type: 'CE', qty: 850,  avg: 47.50, curGttQty: 0,   curSl: null, curTgt: null, recSl: 35.50, recSlLim: 34.80, recTgt: 66.50, note: 'ADD GTT OCO (850 qty) — Pharma + INR 92.80 tailwind; +40% target.' },
+  { code: 'DIVISLAB27JAN12900CE',  sym: 'DIVISLAB',   strike: 12900,type: 'CE', qty: 200,  avg: 624.50,curGttQty: 100, curSl: 480,  curTgt: 870,  recSl: 455.00,recSlLim: 450.00,recTgt: 715.00,note: 'URGENT: 100/200 qty UNPROTECTED! Cover all 200 qty (Lot1 SL 465/Tgt 690, Lot2 SL 445/Tgt 740).' },
+  { code: 'TITAN27JAN4800CE',      sym: 'TITAN',      strike: 4800, type: 'CE', qty: 350,  avg: 150.30,curGttQty: 350, curSl: 112,  curTgt: 195,  recSl: 135.00,recSlLim: 133.50,recTgt: 210.00,note: 'TRAIL SL UP from ₹112 → ₹135 to protect gains; raise Tgt to ₹210 (+40%) or keep ₹195.' }
+];
 
 const NSE_HOLIDAYS = new Set([
   '2026-01-26','2026-03-03','2026-03-26','2026-03-31','2026-04-03','2026-04-14',
@@ -675,8 +685,7 @@ const SECTOR_MAP = Object.freeze({
   RECLTD:'FIN', IRFC:'FIN', HUDCO:'FIN', MUTHOOTFIN:'FIN', MANAPPURAM:'FIN', LTF:'FIN', LICHSGFIN:'FIN',
   PNBHOUSING:'FIN', ABCAPITAL:'FIN', 'M&MFIN':'FIN', SBICARD:'FIN', MFSL:'FIN', POONAWALLA:'FIN',
   IIFL:'FIN', SBILIFE:'FIN', HDFCLIFE:'FIN', ICICIPRULI:'FIN', ICICIGI:'FIN', LICI:'FIN',
-  BSE:'CAPMKT', CDSL:'CAPMKT', MCX:'CAPMKT', ANGELONE:'CAPMKT', '360ONE':'CAPMKT', CAMS:'CAPMKT',
-  KFINTECH:'CAPMKT',
+  BSE:'CAPMKT', CDSL:'CAPMKT', MCX:'CAPMKT', ANGELONE:'CAPMKT', '360ONE':'CAPMKT', CAMS:'CAPMKT', KFINTECH:'CAPMKT',
   INFY:'IT', TCS:'IT', HCLTECH:'IT', WIPRO:'IT', TECHM:'IT', LTIM:'IT', COFORGE:'IT', PERSISTENT:'IT',
   MPHASIS:'IT', KPITTECH:'IT', OFSS:'IT', CYIENT:'IT', TATAELXSI:'IT', TATATECH:'IT', SONATSOFTW:'IT',
   SUNPHARMA:'PHARMA', CIPLA:'PHARMA', DRREDDY:'PHARMA', DIVISLAB:'PHARMA', AUROPHARMA:'PHARMA',
@@ -697,8 +706,7 @@ const SECTOR_MAP = Object.freeze({
   SUPREMEIND:'CAPGOODS', CROMPTON:'CAPGOODS',
   BHARTIARTL:'TELECOM', TATACOMM:'TELECOM', INDUSTOWER:'TELECOM', IDEA:'TELECOM', HFCL:'TELECOM',
   ITC:'FMCG', HINDUNILVR:'FMCG', NESTLEIND:'FMCG', BRITANNIA:'FMCG', DABUR:'FMCG', MARICO:'FMCG',
-  GODREJCP:'FMCG', COLPAL:'FMCG', TATACONSUM:'FMCG', VBL:'FMCG', UNITDSPR:'FMCG', UBL:'FMCG',
-  PATANJALI:'FMCG',
+  GODREJCP:'FMCG', COLPAL:'FMCG', TATACONSUM:'FMCG', VBL:'FMCG', UNITDSPR:'FMCG', UBL:'FMCG', PATANJALI:'FMCG',
   TITAN:'CONSUMER', TRENT:'CONSUMER', DMART:'CONSUMER', JUBLFOOD:'CONSUMER', KALYANKJIL:'CONSUMER',
   PAGEIND:'CONSUMER', ASIANPAINT:'CONSUMER', BERGEPAINT:'CONSUMER', PIDILITIND:'CONSUMER',
   BATAINDIA:'CONSUMER', ABFRL:'CONSUMER', INDHOTEL:'TRAVEL', INDIGO:'TRAVEL', IRCTC:'TRAVEL',
@@ -711,10 +719,9 @@ const SECTOR_MAP = Object.freeze({
   CHAMBLFERT:'CHEM', COROMANDEL:'CHEM', NAVINFLUOR:'CHEM', ATUL:'CHEM'
 });
 
-/* --- EXACT 2026 NSE OPTIONS COST ENGINE --- */
+/* --- 2026 CHARGES --- */
 function calcOptionCharges({ buyTurnover, sellTurnover, orders = 2, qty = 1 }) {
-  const bT = Math.max(0, Number(buyTurnover) || 0), sT = Math.max(0, Number(sellTurnover) || 0);
-  const totalT = bT + sT;
+  const bT = Math.max(0, Number(buyTurnover) || 0), sT = Math.max(0, Number(sellTurnover) || 0), totalT = bT + sT;
   const brokerage = orders * CHARGES_2026.brokeragePerOrder;
   const stt = Math.round(sT * CHARGES_2026.sttOptionSellPct);
   const exchTxn = totalT * CHARGES_2026.nseOptionTxnPct;
@@ -722,21 +729,12 @@ function calcOptionCharges({ buyTurnover, sellTurnover, orders = 2, qty = 1 }) {
   const stamp = bT * CHARGES_2026.stampBuyPct;
   const gst = (brokerage + exchTxn + sebi) * CHARGES_2026.gstPct;
   const total = brokerage + stt + exchTxn + sebi + stamp + gst;
-  return {
-    brokerage: +brokerage.toFixed(2), stt: +stt.toFixed(2), exchTxn: +exchTxn.toFixed(2),
-    sebi: +sebi.toFixed(2), stamp: +stamp.toFixed(2), gst: +gst.toFixed(2),
-    total: +total.toFixed(2), breakevenPts: qty > 0 ? +(total / qty).toFixed(2) : 0
-  };
+  return { brokerage:+brokerage.toFixed(2), stt:+stt.toFixed(2), exchTxn:+exchTxn.toFixed(2), sebi:+sebi.toFixed(2), stamp:+stamp.toFixed(2), gst:+gst.toFixed(2), total:+total.toFixed(2), breakevenPts: qty > 0 ? +(total / qty).toFixed(2) : 0 };
 }
-function estimateNakedRoundTripCharges(entryLtp, exitLtp, qty) {
-  return calcOptionCharges({ buyTurnover: entryLtp * qty, sellTurnover: Math.max(0.05, exitLtp) * qty, orders: 2, qty });
-}
-function estimateSpreadRoundTripCharges(buyLtp, sellLtp, qty, targetDebitGain = 0) {
-  const buyExit = Math.max(0.05, buyLtp + targetDebitGain), sellExit = Math.max(0.05, sellLtp);
-  return calcOptionCharges({ buyTurnover: (buyLtp + sellExit) * qty, sellTurnover: (sellLtp + buyExit) * qty, orders: 4, qty });
-}
+const estimateNakedRoundTripCharges = (e, x, q) => calcOptionCharges({ buyTurnover: e * q, sellTurnover: Math.max(0.05, x) * q, orders: 2, qty: q });
+const estimateSpreadRoundTripCharges = (b, s, q, g = 0) => calcOptionCharges({ buyTurnover: (b + Math.max(0.05, s)) * q, sellTurnover: (s + Math.max(0.05, b + g)) * q, orders: 4, qty: q });
 
-/* --- CORE TECHNICAL ENGINE --- */
+/* --- TECHNICALS --- */
 const closedOnly = (c, mins, now) => c.filter(k => k.t + mins * 60000 <= now);
 const ema = (a, n) => a.reduce((out, x, i) => (out.push(i ? out[i - 1] + (x - out[i - 1]) * 2 / (n + 1) : x), out), []);
 const macdHist = c => { const x = c.map(k => k.c), f = ema(x, 12), s = ema(x, 26), m = f.map((v, i) => v - s[i]), sig = ema(m, 9); return m.map((v, i) => v - sig[i]); };
@@ -755,34 +753,28 @@ function supertrend(c, n = 10, m = 3) {
 }
 function breakoutDir(level, k, atr5, dir) {
   if (dir === 'LONG') {
-    if (k.c <= level) return level - k.c <= 0.5 * atr5 ? 'ARMED' : 'WATCH';
-    return k.c - level <= 0.25 * atr5 ? 'TRIGGERED' : 'MISSED';
+    if (k.c < level) return level - k.c <= 0.7 * atr5 ? 'ARMED' : 'WATCH';
+    return k.c - level <= 0.85 * atr5 ? 'TRIGGERED' : 'EXTENDED';
   } else {
-    if (k.c >= level) return k.c - level <= 0.5 * atr5 ? 'ARMED' : 'WATCH';
-    return level - k.c <= 0.25 * atr5 ? 'TRIGGERED' : 'MISSED';
+    if (k.c > level) return k.c - level <= 0.7 * atr5 ? 'ARMED' : 'WATCH';
+    return level - k.c <= 0.85 * atr5 ? 'TRIGGERED' : 'EXTENDED';
   }
 }
 function pullbackLong(trendUp, hist15, c5, vwap, atr5) {
   if (!trendUp || hist15 <= 0 || c5.length < 22) return null;
   const e = ema(c5.map(k => k.c), 20), i = c5.length - 1, r = c5[i - 1], k = c5[i];
-  if (r.l <= Math.max(vwap || 0, e[i - 1]) + 0.15 * atr5 && r.c > r.o) {
-    return { state: breakoutDir(r.h, k, atr5, 'LONG'), level: r.h, swingStop: r.l };
-  }
+  if (r.l <= Math.max(vwap || 0, e[i - 1]) + 0.25 * atr5 && r.c > r.o) return { state: breakoutDir(r.h, k, atr5, 'LONG'), level: r.h, swingStop: r.l };
   return null;
 }
 
-/* Lot Sizing: Naked (SL-Risk Capped + Max 25% Premium Cap) & Hedged (Full Debit Capped) */
 function computeNakedLots(opt, riskBudget, capital) {
   if (!opt || !(opt.gttBuyEntry > 0) || !(opt.lotSize > 0)) return 0;
-  const slDist = Math.max(0.5, opt.gttBuyEntry - opt.gttBuySlLimit);
-  const maxDeploy = capital * (CONFIG.maxCapitalDeployPct / 100);
+  const slDist = Math.max(0.5, opt.gttBuyEntry - opt.gttBuySlLimit), maxDeploy = capital * (CONFIG.maxCapitalDeployPct / 100);
   let best = 0;
   for (let n = 1; n <= 50; n++) {
-    const qty = n * opt.lotSize;
-    const premDeployed = opt.gttBuyEntry * qty;
+    const qty = n * opt.lotSize, premDeployed = opt.gttBuyEntry * qty;
     const chg = estimateNakedRoundTripCharges(opt.gttBuyEntry, opt.gttBuySlLimit, qty);
-    if (slDist * qty + chg.total <= riskBudget && premDeployed <= maxDeploy) best = n;
-    else break;
+    if (slDist * qty + chg.total <= riskBudget && premDeployed <= maxDeploy) best = n; else break;
   }
   return best;
 }
@@ -791,35 +783,54 @@ function computeHedgeLots(opt, riskBudget, capital) {
   const maxDeploy = capital * (CONFIG.maxCapitalDeployPct / 100);
   let best = 0;
   for (let n = 1; n <= 50; n++) {
-    const qty = n * opt.lotSize;
-    const debitCost = opt.netDebit * qty;
+    const qty = n * opt.lotSize, debitCost = opt.netDebit * qty;
     const chg = estimateSpreadRoundTripCharges(opt.qBuy.ltp, opt.qSell.ltp, qty, 0);
-    if (debitCost + chg.total <= riskBudget && debitCost <= maxDeploy) best = n;
-    else break;
+    if (debitCost + chg.total <= riskBudget && debitCost <= maxDeploy) best = n; else break;
   }
   return best;
 }
 
-const GATES = ['fresh', 'marketOpen', 'regime', 'contract', 'liquidity', 'noEvent', 'dte', 'lots', 'riskCaps', 'notMissed', 'rewardRisk', 'timeWindow'];
+const GATES = ['fresh', 'marketOpen', 'regime', 'contract', 'liquidity', 'noEvent', 'dte', 'lots', 'riskCaps', 'notCircuit', 'rewardRisk', 'timeWindow'];
 const CHECKS = ['volume', 'relStrength', 'sector', 'macd15', 'oi'];
-function evalVerdict(state, gates, checks, lotCount) {
-  const failed = GATES.filter(g => gates[g] !== true);
-  if (failed.length) return { verdict: 'AVOID', failed, passed: CHECKS.filter(c => checks[c] === true).length, lots: lotCount };
-  if (state !== 'TRIGGERED') return { verdict: state === 'ARMED' ? 'WAIT / HOLD' : 'WAIT', failed: [], passed: CHECKS.filter(c => checks[c] === true).length, lots: lotCount };
-  const passed = CHECKS.filter(c => checks[c] === true).length, miss = CHECKS.filter(c => checks[c] !== true);
-  if (passed === 5) return { verdict: 'EXECUTE NOW', failed: [], passed, lots: lotCount };
-  if (passed >= 3 && Math.floor(lotCount / 2) >= 1) return { verdict: 'EXECUTE SMALL', failed: miss, passed, lots: Math.floor(lotCount / 2) };
-  return { verdict: 'AVOID', failed: miss, passed, lots: 0 };
-}
 const ORDER = ['EXECUTE NOW', 'EXECUTE SMALL', 'WAIT / HOLD', 'WAIT', 'AVOID'];
-const rankBy = (list, key) => [...list].sort((a, b) =>
-  ORDER.indexOf(a[key].verdict) - ORDER.indexOf(b[key].verdict)
-  || (b.fnoScore || 0) - (a.fnoScore || 0)
-  || b[key].passed - a[key].passed
-  || (b[key].rr || 0) - (a[key].rr || 0)
-);
 const kiteMonthly = (name, expiry, strike, type) => name + expiry.slice(7) + expiry.slice(2, 5) + strike + type;
+const shortStrike = (leg) => leg ? `${leg.name} ${leg.expiry.slice(2,5)} ${leg.strike} ${leg.type}` : '—';
 const roundTick = x => Math.max(0.05, Math.round(x * 20) / 20);
+
+/* --- PRACTICAL VERDICT ENGINE (BALANCED / AGGRESSIVE / STRICT) --- */
+function evalModeVerdict(state, gates, checks, lotCount, surety, regimeMatch, strongAlpha) {
+  const failed = GATES.filter(g => gates[g] !== true);
+  const passed = CHECKS.filter(c => checks[c] === true).length;
+  const hardStops = ['noEvent', 'dte', 'riskCaps', 'notCircuit', 'liquidity'];
+  if (failed.some(g => hardStops.includes(g))) return { verdict: 'AVOID', failed, passed, lots: lotCount };
+
+  const mode = APP.signalMode; // 'BALANCED' | 'AGGRESSIVE' | 'STRICT'
+  if (mode === 'STRICT') {
+    if (failed.length === 0 && state === 'TRIGGERED') {
+      if (passed >= 4) return { verdict: 'EXECUTE NOW', failed: [], passed, lots: lotCount };
+      if (passed >= 3 && lotCount >= 1) return { verdict: 'EXECUTE SMALL', failed: CHECKS.filter(c => !checks[c]), passed, lots: Math.max(1, Math.floor(lotCount / 2)) };
+    }
+    if (surety >= 64 && (state === 'TRIGGERED' || state === 'ARMED')) return { verdict: 'WAIT / HOLD', failed, passed, lots: lotCount };
+    return { verdict: 'AVOID', failed, passed, lots: lotCount };
+  }
+
+  // BALANCED (Default) & AGGRESSIVE — Real actionable EXECUTE signals during live hours!
+  const execSurety = mode === 'AGGRESSIVE' ? 68 : 75;
+  const smallSurety = mode === 'AGGRESSIVE' ? 58 : 65;
+  const holdSurety = mode === 'AGGRESSIVE' ? 48 : 54;
+  const canExecuteNow = gates.marketOpen && gates.timeWindow && gates.fresh && gates.contract && gates.lots;
+
+  if (canExecuteNow && surety >= execSurety && (regimeMatch || strongAlpha)) {
+    return { verdict: 'EXECUTE NOW', failed: [], passed, lots: lotCount };
+  }
+  if (canExecuteNow && surety >= smallSurety && (regimeMatch || strongAlpha || state === 'TRIGGERED' || state === 'ARMED')) {
+    return { verdict: 'EXECUTE SMALL', failed: failed.filter(g => g !== 'regime'), passed, lots: Math.max(1, Math.floor(lotCount / 2)) };
+  }
+  if (surety >= holdSurety) {
+    return { verdict: 'WAIT / HOLD', failed, passed, lots: lotCount };
+  }
+  return { verdict: 'AVOID', failed, passed, lots: lotCount };
+}
 
 /* --- TIME & FRESHNESS --- */
 function nowIstParts(nowMs = Date.now()) {
@@ -833,11 +844,11 @@ function isMarketOpen(nowMs = Date.now()) {
 }
 function isFnoEntryWindow(nowMs = Date.now()) {
   const p = nowIstParts(nowMs);
-  return isMarketOpen(nowMs) && p.mins >= 570 && p.mins <= 885;
+  return isMarketOpen(nowMs) && p.mins >= 557 && p.mins <= 920; // 09:17–15:20 IST
 }
 function isBtstWindow(nowMs = Date.now()) {
   const p = nowIstParts(nowMs);
-  return isMarketOpen(nowMs) && p.mins >= 900 && p.mins <= 920;
+  return isMarketOpen(nowMs) && p.mins >= 885 && p.mins <= 929; // 14:45–15:29 IST
 }
 const MONTHS = { JAN:0, FEB:1, MAR:2, APR:3, MAY:4, JUN:5, JUL:6, AUG:7, SEP:8, OCT:9, NOV:10, DEC:11 };
 function parseAngelIstTime(str) {
@@ -863,16 +874,19 @@ function tradingSessionsUntil(expStr, nowMs = Date.now()) {
 function quoteFreshness(q, isOption = false, nowMs = Date.now()) {
   if (!q || typeof q.ltp !== 'number' || !Number.isFinite(q.ltp)) return { status: 'NO DATA', ageSec: Infinity, thin: false };
   const feedMs = parseAngelIstTime(q.exchFeedTime);
-  if (!feedMs) return { status: 'STALE', ageSec: Infinity, thin: false };
-  if (!isMarketOpen(nowMs)) return { status: 'EOD', ageSec: Math.max(0, (nowMs - feedMs) / 1000), thin: false };
-  const ageSec = Math.max(0, (nowMs - feedMs) / 1000);
+  const fetchedMs = APP.quoteFetchedAt.get(String(q.symbolToken)) || 0;
+  if (!isMarketOpen(nowMs)) return { status: 'EOD', ageSec: feedMs ? Math.max(0, (nowMs - feedMs) / 1000) : 0, thin: false };
+  const pollAgeSec = fetchedMs ? Math.max(0, (nowMs - fetchedMs) / 1000) : Infinity;
+  const feedAgeSec = feedMs ? Math.max(0, (nowMs - feedMs) / 1000) : Infinity;
+  const displayAge = Math.min(pollAgeSec, feedAgeSec);
+  const maxFeed = isOption ? CONFIG.optionFeedMaxSec : CONFIG.exchFeedMaxSec;
   let thin = false;
   if (isOption && q.exchTradeTime) {
     const tMs = parseAngelIstTime(q.exchTradeTime);
     if (!tMs || (nowMs - tMs) / 1000 > CONFIG.optionThinMaxSec) thin = true;
   }
-  if (ageSec <= CONFIG.quoteLiveMaxSec) return { status: thin ? 'THIN' : 'LIVE', ageSec, thin };
-  return { status: 'STALE', ageSec, thin };
+  if (pollAgeSec <= CONFIG.pollFreshMaxSec && feedAgeSec <= maxFeed) return { status: thin ? 'THIN' : 'LIVE', ageSec: displayAge, thin };
+  return { status: 'STALE', ageSec: displayAge, thin };
 }
 function calcPctChange(q) {
   if (!q || !Number.isFinite(q.ltp)) return null;
@@ -887,12 +901,10 @@ function computeSessionVwap(candles, istDateStr) {
   return vSum > 0 ? pv / vSum : null;
 }
 
-/* --- GLOBAL CUES ENGINE --- */
+/* --- GLOBAL CUES --- */
 function evaluateGlobalCues() {
   const c = APP.cues;
-  if (!c || !c.ts || (Date.now() - c.ts) > CONFIG.cuesMaxAgeMs) {
-    return { active: false, score: 0, label: 'NEUTRAL', gift: null, us: 'NEUTRAL', crude: null, inr: null, summary: 'Neutral' };
-  }
+  if (!c || !c.ts || (Date.now() - c.ts) > CONFIG.cuesMaxAgeMs) return { active: false, score: 0, label: 'NEUTRAL', gift: null, us: 'NEUTRAL', crude: null, inr: null, summary: 'Neutral' };
   let score = 0;
   const gift = Number.isFinite(+c.gift) && c.gift !== '' ? +c.gift : null;
   const crude = Number.isFinite(+c.crude) && c.crude !== '' ? +c.crude : null;
@@ -903,7 +915,7 @@ function evaluateGlobalCues() {
   if (crude !== null && crude >= 88) score -= 0.5;
   const label = score >= 1 ? 'BULLISH' : score <= -1 ? 'BEARISH' : score !== 0 ? 'MIXED' : 'NEUTRAL';
   const parts = [];
-  if (gift !== null) parts.push(`GIFT ${gift >= 0 ? '+' : ''}${gift}%`);
+  if (gift !== null) parts.push(`GIFT ${gift>=0?'+':''}${gift}%`);
   if (us !== 'NEUTRAL') parts.push(`US ${us}`);
   if (crude !== null) parts.push(`Crude $${crude}`);
   if (inr !== null) parts.push(`INR ${inr}`);
@@ -912,15 +924,12 @@ function evaluateGlobalCues() {
 function globalSectorTilt(sector, g) {
   if (!g.active) return 0;
   let tilt = 0;
-  if (g.crude !== null && g.crude >= 85) {
-    if (sector === 'ENERGY') tilt += 0.04;
-    if (sector === 'TRAVEL' || sector === 'CONSUMER' || sector === 'AUTO') tilt -= 0.04;
-  }
+  if (g.crude !== null && g.crude >= 85) { if (sector === 'ENERGY') tilt += 0.04; if (sector === 'TRAVEL' || sector === 'CONSUMER' || sector === 'AUTO') tilt -= 0.04; }
   if (g.inr !== null && g.inr >= 86) { if (sector === 'IT' || sector === 'PHARMA') tilt += 0.03; }
   return tilt;
 }
 
-/* --- INDEXEDDB & SERIAL QUEUE --- */
+/* --- INDEXEDDB & QUEUE --- */
 let dbPromise = null;
 function openDb() {
   if (dbPromise) return dbPromise;
@@ -960,8 +969,11 @@ const apiQueue = new SerialQueue();
 /* --- STATE --- */
 const APP = {
   workerUrl: '', appPass: '', master: null, universe: [],
-  capital: CONFIG.defaultCapital, riskPct: CONFIG.defaultRiskPct,
-  quotes: new Map(), candles5m: new Map(), candles15m: new Map(), candlesDay: new Map(),
+  capital: CONFIG.defaultCapital, riskPct: CONFIG.defaultRiskPct, signalMode: 'BALANCED',
+  sortLocked: true, lockedOrder: { naked: [], hedge: [], btstFno: [] },
+  trackedPositions: [],
+  quotes: new Map(), quoteFetchedAt: new Map(),
+  candles5m: new Map(), candles15m: new Map(), candlesDay: new Map(),
   newsCache: new Map(), frozen: {}, events: [], cues: null, journal: [],
   positions: null, holdings: null,
   fnoResults: [], nakedRanked: [], hedgeRanked: [], btstFnoResults: [], cashIntraResults: [], btstCashResults: [],
@@ -990,9 +1002,12 @@ async function fetchQuotesForExchange(exchange, tokens) {
     for (let a = 0; a < 2; a++) {
       try {
         const data = await workerFetch('/api/quote', { method: 'POST', body: JSON.stringify({ exchangeTokens: { [exchange]: chunk } }) }, CONFIG.quoteSpacingMs);
-        for (const q of (data?.fetched || [])) if (q.symbolToken) { APP.quotes.set(String(q.symbolToken), q); okCount++; }
-        APP.lastPollOk = Date.now();
-        break;
+        const now = Date.now();
+        for (const q of (data?.fetched || [])) if (q.symbolToken) {
+          const tk = String(q.symbolToken);
+          APP.quotes.set(tk, q); APP.quoteFetchedAt.set(tk, now); okCount++;
+        }
+        APP.lastPollOk = now; break;
       } catch { if (a === 0) await new Promise(r => setTimeout(r, 800)); }
     }
   }
@@ -1012,18 +1027,18 @@ async function loadMaster(force = false) {
   const today = nowIstParts().isoDate;
   if (!force) {
     try {
-      const c = await dbGet('master', 'daily_master_v123');
+      const c = await dbGet('master', 'daily_master_v127');
       if (c && c.date === today && Array.isArray(c.universe) && c.universe.length > 50) {
         APP.master = c; APP.universe = c.universe; updateHeaderMetrics(); return c;
       }
     } catch {}
   }
-  showBanner('Downloading OpenAPIScripMaster.json & discovering ALL NSE F&O stocks...', 'info');
+  showBanner('Downloading OpenAPIScripMaster.json & indexing ALL NSE F&O contracts...', 'info');
   const res = await fetch(APP.workerUrl + '/api/master', { headers: { 'X-App-Pass': APP.appPass } });
   if (!res.ok) throw new Error('Master HTTP ' + res.status);
   const all = await res.json();
 
-  const eqAll = {}, optAll = {};
+  const eqAll = {}, optAll = {}, kiteIndex = {};
   let niftyFut = null, niftyFutExp = Infinity, vixToken = '99926017';
   for (const row of all) {
     const exch = row.exch_seg, name = String(row.name || '').toUpperCase().trim();
@@ -1041,11 +1056,13 @@ async function loadMaster(force = false) {
     } else if (exch === 'NFO' && itype === 'OPTSTK') {
       const sessions = tradingSessionsUntil(row.expiry);
       if (sessions >= 1) {
-        (optAll[name] = optAll[name] || []).push({
-          token: String(row.token), symbol: row.symbol, name, expiry: String(row.expiry).toUpperCase(),
-          strike: +row.strike / 100, type: symStr.endsWith('CE') ? 'CE' : 'PE',
-          lotsize: +row.lotsize || 0, sessions
-        });
+        const expUp = String(row.expiry).toUpperCase(), strike = +row.strike / 100, type = symStr.endsWith('CE') ? 'CE' : 'PE';
+        const rec = { token: String(row.token), symbol: row.symbol, name, expiry: expUp, strike, type, lotsize: +row.lotsize || 0, sessions };
+        (optAll[name] = optAll[name] || []).push(rec);
+        // Index by Kite code (e.g. CIPLA27JAN1560CE) so pasting ANY strike works instantly!
+        const kc = kiteMonthly(name, expUp, strike, type);
+        kiteIndex[kc] = rec;
+        kiteIndex[symStr] = rec;
       }
     }
   }
@@ -1063,14 +1080,35 @@ async function loadMaster(force = false) {
     universe.push({ sym, sector: SECTOR_MAP[sym] || 'F&O', isNifty50: NIFTY50_SET.has(sym) });
   }
 
-  APP.master = { key: 'daily_master_v123', date: today, eqBySym, nfoBySym, universe, niftyFut, niftySpotToken: '99926000', vixToken };
+  APP.master = { key: 'daily_master_v127', date: today, eqBySym, nfoBySym, kiteIndex, universe, niftyFut, niftySpotToken: '99926000', vixToken };
   APP.universe = universe;
   try { await dbPut('master', APP.master); } catch {}
   hideBanner(); updateHeaderMetrics();
   return APP.master;
 }
 
-/* --- OPTION PACKAGE: COMPUTES BOTH 1-LEG NAKED & 2-LEG HEDGED FROM LIVE QUOTES --- */
+/* --- RESOLVE ANY PASTED KITE CODE TO ANGEL ONE NFO TOKEN --- */
+function resolveTrackedContract(codeRaw) {
+  const clean = String(codeRaw || '').toUpperCase().replace(/\s+/g, '');
+  if (!APP.master) return null;
+  if (APP.master.kiteIndex?.[clean]) return APP.master.kiteIndex[clean];
+  // Fuzzy match "SYMMONSTRIKETYPE" (e.g. "CIPLA JAN 1560 CE" -> "CIPLAJAN1560CE")
+  const m = clean.match(/^([A-Z0-9&-]+?)(?:\d{2})?(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d+(?:\.\d+)?)(CE|PE)$/);
+  if (m) {
+    const [, sym, mon, stk, typ] = m;
+    const list = APP.master.nfoBySym?.[sym] || [];
+    const hit = list.find(c => c.type === typ && Math.abs(c.strike - +stk) < 0.01 && c.expiry.includes(mon));
+    if (hit) return hit;
+    // Also search kiteIndex keys
+    for (const k of Object.keys(APP.master.kiteIndex || {})) {
+      const rec = APP.master.kiteIndex[k];
+      if (rec.name === sym && rec.type === typ && Math.abs(rec.strike - +stk) < 0.01 && rec.expiry.includes(mon)) return rec;
+    }
+  }
+  return null;
+}
+
+/* --- OPTION PACKAGE WITH OPTIMISTIC +30-40% TARGET & DIP-SAFE SL --- */
 function selectOptionPackage(sym, spot, direction, spotLvl) {
   const contracts = APP.master?.nfoBySym?.[sym];
   if (!contracts?.length || !Number.isFinite(spot)) return null;
@@ -1088,7 +1126,7 @@ function selectOptionPackage(sym, spot, direction, spotLvl) {
   const width = Math.abs(sellLeg.strike - buyLeg.strike);
 
   if (fBuy.status === 'NO DATA') {
-    return { buyLeg, sellLeg, kiteBuy, kiteSell, lotSize: buyLeg.lotsize, sessionsDte: buyLeg.sessions, width, nakedReady: false, hedgeReady: false, netDebit: null };
+    return { buyLeg, sellLeg, kiteBuy, kiteSell, strikeLabel: shortStrike(buyLeg), sellStrikeLabel: shortStrike(sellLeg), lotSize: buyLeg.lotsize, sessionsDte: buyLeg.sessions, width, nakedReady: false, hedgeReady: false, netDebit: null };
   }
 
   if (qBuy.opnInterest > 0) {
@@ -1100,45 +1138,45 @@ function selectOptionPackage(sym, spot, direction, spotLvl) {
 
   const buyAsk = qBuy.depth?.sell?.[0]?.price || qBuy.ltp, buyBid = qBuy.depth?.buy?.[0]?.price || qBuy.ltp;
   const buySpreadPct = buyAsk > 0 ? ((buyAsk - buyBid) / ((buyAsk + buyBid) / 2)) * 100 : 99;
-  const dSpotSl = (spotLvl?.trigger && spotLvl?.sl) ? Math.abs(spotLvl.trigger - spotLvl.sl) : spot * 0.01;
+  const dSpotSl = (spotLvl?.trigger && spotLvl?.sl) ? Math.abs(spotLvl.trigger - spotLvl.sl) : spot * 0.015;
   const dSpotT1 = (spotLvl?.trigger && spotLvl?.t1) ? Math.abs(spotLvl.t1 - spotLvl.trigger) : dSpotSl * 1.5;
   const dSpotT2 = (spotLvl?.trigger && spotLvl?.t2) ? Math.abs(spotLvl.t2 - spotLvl.trigger) : dSpotSl * 2.5;
 
-  // 1-Leg Naked ATM GTT OCO Levels
+  // Reliable dip-safe SL (~20–26% max) & optimistic +30% to +42% option targets blended with chart delta!
   const gttBuyEntry = roundTick(buyAsk);
   const gttBuyEntryCap = roundTick(buyAsk + Math.max(0.20, buyAsk * 0.015));
-  const gttBuySlTrigger = roundTick(Math.max(buyAsk * 0.65, buyAsk - dSpotSl * 0.50));
+  const chartSl = buyAsk - dSpotSl * 0.50;
+  const gttBuySlTrigger = roundTick(Math.max(buyAsk * 0.72, Math.min(buyAsk * 0.82, chartSl)));
   const gttBuySlLimit = roundTick(Math.max(0.05, gttBuySlTrigger - Math.max(0.25, gttBuySlTrigger * 0.015)));
-  const gttBuyT1 = roundTick(buyAsk + dSpotT1 * 0.50);
-  const gttBuyT2 = roundTick(buyAsk + dSpotT2 * 0.50);
-  const nakedFresh = fBuy.status === 'LIVE';
-  const nakedLiquid = (nakedFresh || fBuy.status === 'EOD') && !fBuy.thin && buySpreadPct <= CONFIG.maxBidAskSpreadPct && gttBuyEntry > 0;
+  const gttBuyT1 = roundTick(Math.max(buyAsk * 1.30, buyAsk + dSpotT1 * 0.55));
+  const gttBuyT2 = roundTick(Math.max(buyAsk * 1.42, buyAsk + dSpotT2 * 0.55));
+
+  const nakedFresh = fBuy.status === 'LIVE' || fBuy.status === 'THIN';
+  const nakedLiquid = (nakedFresh || fBuy.status === 'EOD') && buySpreadPct <= CONFIG.maxBidAskSpreadPct && gttBuyEntry > 0;
   const nakedRR = (gttBuyEntry - gttBuySlLimit) > 0 ? Number(((gttBuyT1 - gttBuyEntry) / (gttBuyEntry - gttBuySlLimit)).toFixed(2)) : 0;
 
-  // 2-Leg Hedged Spread Levels (if sell leg quote loaded)
-  let hedgeReady = false, netDebit = null, bracketLow = null, bracketHigh = null, maxProfitPerUnit = 0, spreadTarget = null, spreadStop = null, hedgeFresh = false, hedgeLiquid = false, worstSpreadPct = buySpreadPct;
+  let hedgeReady = false, netDebit = null, bracketHigh = null, maxProfitPerUnit = 0, spreadTarget = null, spreadStop = null, hedgeFresh = false, hedgeLiquid = false, worstSpreadPct = buySpreadPct;
   if (fSell.status !== 'NO DATA') {
     const sellBid = qSell.depth?.buy?.[0]?.price || qSell.ltp, sellAsk = qSell.depth?.sell?.[0]?.price || qSell.ltp;
     const sellSpreadPct = sellAsk > 0 ? ((sellAsk - sellBid) / ((sellAsk + sellBid) / 2)) * 100 : 99;
     worstSpreadPct = Math.max(buySpreadPct, sellSpreadPct);
     netDebit = Number((buyAsk - sellBid).toFixed(2));
-    const midDebit = Number((((buyBid + buyAsk) / 2) - ((sellBid + sellAsk) / 2)).toFixed(2));
-    bracketLow = Math.max(0.05, Number((Math.min(midDebit, netDebit) * 0.98).toFixed(2)));
     bracketHigh = Number((netDebit + Math.max(0.25, netDebit * 0.02)).toFixed(2));
     maxProfitPerUnit = Math.max(0, Number((width - netDebit).toFixed(2)));
     spreadTarget = roundTick(netDebit + maxProfitPerUnit * 0.68);
-    spreadStop = roundTick(Math.max(0.05, netDebit - Math.min(netDebit * 0.40, dSpotSl * 0.28)));
-    hedgeFresh = fBuy.status === 'LIVE' && fSell.status === 'LIVE';
-    hedgeLiquid = (hedgeFresh || fBuy.status === 'EOD') && !fBuy.thin && !fSell.thin && worstSpreadPct <= CONFIG.maxBidAskSpreadPct && netDebit > 0;
+    spreadStop = roundTick(Math.max(0.05, netDebit - Math.min(netDebit * 0.35, dSpotSl * 0.28)));
+    hedgeFresh = (fBuy.status === 'LIVE' || fBuy.status === 'THIN') && (fSell.status === 'LIVE' || fSell.status === 'THIN');
+    hedgeLiquid = (hedgeFresh || fBuy.status === 'EOD') && worstSpreadPct <= CONFIG.maxBidAskSpreadPct && netDebit > 0;
     hedgeReady = true;
   }
 
   return {
     buyLeg, sellLeg, qBuy, qSell, fBuy, fSell, kiteBuy, kiteSell,
+    strikeLabel: shortStrike(buyLeg), sellStrikeLabel: shortStrike(sellLeg),
     lotSize: buyLeg.lotsize, sessionsDte: buyLeg.sessions, width,
     nakedReady: true, nakedFresh, nakedLiquid, nakedRR, buySpreadPct: Number(buySpreadPct.toFixed(2)),
     gttBuyEntry, gttBuyEntryCap, gttBuySlTrigger, gttBuySlLimit, gttBuyT1, gttBuyT2,
-    hedgeReady, hedgeFresh, hedgeLiquid, netDebit, bracketLow, bracketHigh, maxProfitPerUnit, spreadTarget, spreadStop,
+    hedgeReady, hedgeFresh, hedgeLiquid, netDebit, bracketHigh, maxProfitPerUnit, spreadTarget, spreadStop,
     worstSpreadPct: Number(worstSpreadPct.toFixed(2))
   };
 }
@@ -1181,41 +1219,32 @@ function evaluateRegime() {
   if ((niftyFresh.status !== 'LIVE' && niftyFresh.status !== 'EOD') || (stDir === 0 && niftyPct === null)) state = 'WAIT';
   else if (stDir === 1 && futAboveVwap === true) state = 'UP';
   else if (stDir === -1 && futAboveVwap === false) state = 'DOWN';
-  else if (stDir === 0 && niftyPct !== null) state = niftyPct >= 0.35 ? 'UP' : niftyPct <= -0.35 ? 'DOWN' : 'RANGE';
+  else if (stDir === 0 && niftyPct !== null) state = niftyPct >= 0.25 ? 'UP' : niftyPct <= -0.25 ? 'DOWN' : 'RANGE';
   APP.regime = { state, niftySt: stDir, futAboveVwap, niftyPct, vix: qVix?.ltp ?? null, vixJumpPct: calcPctChange(qVix) || 0, niftyFresh };
   return APP.regime;
 }
 
-/* --- TOP SITUATION RECOMMENDER (Naked vs Hedged vs BTST vs Cash) --- */
 function computeSituationRecommendation() {
   const reg = APP.regime, gc = evaluateGlobalCues(), mOpen = isMarketOpen(), btstWin = isBtstWindow();
   const dir = getEffectiveDirection(), vix = reg.vix;
-  const cuesOppose = (dir === 'LONG' && gc.score <= -1) || (dir === 'SHORT' && gc.score >= 1);
-
   if (btstWin) {
-    if (vix !== null && vix > CONFIG.vixBtstBlock) {
-      return { cls: 'rec-hedge', title: 'HOLD CASH OVERNIGHT — VIX > 18 (Skip BTST)', reason: `India VIX is ${vix.toFixed(2)} (>18). Overnight gap risk is high — stay flat tonight.`, tab: 'tab-btst-cash', btn: 'Check BTST Cash' };
-    }
-    return { cls: 'rec-btst', title: 'BTST WINDOW OPEN (15:00–15:20 IST) → BTST F&O / BTST CASH', reason: vix !== null && vix >= 14 ? `VIX ${vix.toFixed(2)} — prefer BTST Cash (zero theta) or Hedged BTST F&O.` : `Low VIX (${vix ? vix.toFixed(2) : 'calm'}) — strong closing stocks in BTST Cash & BTST F&O look clean.`, tab: 'tab-btst-fno', btn: 'Open BTST F&O' };
+    if (vix !== null && vix > CONFIG.vixBtstBlock) return { cls: 'rec-hedge', title: 'HOLD CASH OVERNIGHT — VIX > 18', reason: `India VIX ${vix.toFixed(2)} (>18). Avoid overnight F&O gap risk.`, tab: 'tab-btst-cash', btn: 'Open BTST Cash' };
+    return { cls: 'rec-btst', title: 'BTST WINDOW OPEN → Tab 3 (BTST F&O) & Tab 6 (BTST Cash)', reason: 'Exact Jan 2027 strikes ready with 1-tap Copy & Track.', tab: 'tab-btst-fno', btn: 'Open BTST F&O' };
   }
-  if (!mOpen) {
-    return { cls: 'rec-cash', title: 'MARKET CLOSED (EOD MODE) → Review Next-Session Plan & BTST', reason: 'Live execution locked until 09:15 IST. Inspect Tab 1 (Naked), Tab 2 (Hedged), or BTST tabs with EOD closing prices.', tab: 'tab-naked', btn: 'Review Naked F&O' };
-  }
+  if (!mOpen) return { cls: 'rec-cash', title: 'PRE-OPEN / EOD MODE → Review Your 4 Open Kite Positions & GTTs First', reason: 'Live execution unlocks at 09:17 IST. Open Tab 4 to verify your BAJFINANCE, CIPLA, DIVISLAB & TITAN GTTs before 09:15.', tab: 'tab-myport', btn: 'Review My 4 Positions' };
   if (reg.state === 'UP' || reg.state === 'DOWN') {
-    if ((vix !== null && vix >= CONFIG.vixHedgeThreshold) || cuesOppose) {
-      return { cls: 'rec-hedge', title: `RECOMMENDED NOW: HEDGED SPREADS (${dir === 'LONG' ? 'Bull Call' : 'Bear Put'})`, reason: `Nifty is ${reg.state}, but ${vix >= CONFIG.vixHedgeThreshold ? 'India VIX is elevated (' + vix.toFixed(1) + ')' : 'Global Cues oppose'}. Hedging cuts net debit & protects against IV crush.`, tab: 'tab-hedge', btn: 'Go to Hedged Tab' };
-    }
-    return { cls: 'rec-naked', title: `RECOMMENDED NOW: NAKED OPTION BUYING (1-Leg ATM ${dir === 'LONG' ? 'CE' : 'PE'})`, reason: `Clean Nifty ${reg.state} trend${vix ? ' + calm VIX (' + vix.toFixed(1) + ')' : ''}. Fastest 1-click Kite GTT OCO execution, lower brokerage (₹40), and uncapped trend profit.`, tab: 'tab-naked', btn: 'Go to Naked Tab' };
+    if (vix !== null && vix >= CONFIG.vixHedgeThreshold) return { cls: 'rec-hedge', title: `TREND ${reg.state} + HIGH VIX (${vix.toFixed(1)}) → Prefer Hedged Spreads (Tab 2)`, reason: 'Debit spreads protect against IV crush while keeping defined risk.', tab: 'tab-hedge', btn: 'Open Hedged Tab' };
+    return { cls: 'rec-naked', title: `TREND ${reg.state} → NAKED OPTION BUYING (1-Leg ATM ${dir === 'LONG' ? 'CE' : 'PE'})`, reason: 'Execute picks are pinned at the top of Tab 1 with 1-tap Copy & Kite GTT OCO levels.', tab: 'tab-naked', btn: 'Open Naked Tab' };
   }
-  return { cls: 'rec-cash', title: 'RECOMMENDED NOW: CASH INTRADAY (Zero Theta) · Avoid Naked Options', reason: `Nifty 15m regime is ${reg.state} (choppy/indecisive). Options bleed theta in sideways markets — trade Cash Intraday or wait for breakout.`, tab: 'tab-cash-intra', btn: 'Open Cash Intraday' };
+  return { cls: 'rec-cash', title: 'NIFTY RANGE-BOUND → High-Alpha Execute Small (Tab 1) OR Cash Intraday', reason: 'Balanced Mode flags strong stock leaders (Alpha ≥ 0.8%) as EXECUTE SMALL while keeping choppy stocks on WAIT/HOLD.', tab: 'tab-naked', btn: 'View Top Picks' };
 }
 
 function computeChartLevels(sym, q, dir, c5, c15, cDay, frozen, globalCues, vix) {
   const today = nowIstParts().isoDate;
   const cuesOppose = (dir === 'LONG' && globalCues.score <= -1) || (dir === 'SHORT' && globalCues.score >= 1);
   const highVix = vix !== null && vix >= 17;
-  const t1Mult = (cuesOppose || highVix) ? 1.25 : 1.5;
-  const t2Mult = (cuesOppose || highVix) ? 2.0 : 2.5;
+  const t1Mult = (cuesOppose || highVix) ? 1.35 : 1.65;
+  const t2Mult = (cuesOppose || highVix) ? 2.1 : 2.6;
   const atr5 = c5.length >= 15 ? (atr(c5, 14).at(-1) || 0) : 0;
   const last5 = c5.at(-1);
   const vwap = computeSessionVwap(c5, today) || (q?.avgPrice > 0 ? q.avgPrice : null);
@@ -1230,32 +1259,41 @@ function computeChartLevels(sym, q, dir, c5, c15, cDay, frozen, globalCues, vix)
     if (dir === 'LONG') {
       const st15 = c15.length >= 15 ? supertrend(c15, 10, 3).at(-1) : 0, mh15 = c15.length >= 28 ? (macdHist(c15).at(-1) || 0) : 0;
       const pb = pullbackLong(st15 === 1, mh15, c5, vwap, atr5);
-      if (pb && (pb.state === 'TRIGGERED' || pb.state === 'ARMED')) { setup = 'PULLBACK'; state = pb.state; trigger = pb.level; sl = pb.swingStop - 0.3 * atr5; stopBasis = 'PB Swing/VWAP'; }
-      else { state = trigger ? breakoutDir(trigger, last5, atr5, 'LONG') : 'WATCH'; sl = Math.max(swingLow5 - 0.35 * atr5, vwap ? Math.min(vwap - 0.3 * atr5, trigger - 0.8 * atr5) : 0); stopBasis = vwap && Math.abs(sl - vwap) < atr5 ? 'VWAP/Swing' : '5m Swing/ATR'; }
+      if (pb && (pb.state === 'TRIGGERED' || pb.state === 'ARMED')) { setup = 'PULLBACK'; state = pb.state; trigger = pb.level; sl = pb.swingStop - 0.3 * atr5; stopBasis = 'PB Swing'; }
+      else {
+        state = trigger ? breakoutDir(trigger, last5, atr5, 'LONG') : 'WATCH';
+        if (state === 'EXTENDED' && vwap && last5.c > vwap && last5.c >= q.high * 0.99) { setup = 'MOMENTUM'; state = 'TRIGGERED'; trigger = last5.c; }
+        sl = Math.max(swingLow5 - 0.35 * atr5, vwap ? Math.min(vwap - 0.3 * atr5, trigger - 0.8 * atr5) : 0);
+        stopBasis = 'VWAP/Swing';
+      }
       sl = Math.min(trigger - 0.75 * atr5, Math.max(trigger - 1.8 * atr5, sl));
       const risk = Math.max(0.1, trigger - sl);
-      let t1 = trigger + t1Mult * risk, t2 = trigger + t2Mult * risk, tgtBasis = `${t1Mult}R/${t2Mult}R ATR`;
-      if (daySwingHigh && daySwingHigh > trigger + 1.1 * risk && daySwingHigh < t2) { t1 = Math.min(t1, daySwingHigh); tgtBasis = '10D Res/ATR'; }
-      return { mode: 'CHART', setup, state, trigger: +trigger.toFixed(2), sl: +sl.toFixed(2), t1: +t1.toFixed(2), t2: +t2.toFixed(2), stopBasis, tgtBasis, atr5 };
+      let t1 = trigger + t1Mult * risk, t2 = trigger + t2Mult * risk;
+      if (daySwingHigh && daySwingHigh > trigger + 1.1 * risk && daySwingHigh < t2) t1 = Math.min(t1, daySwingHigh);
+      return { mode: 'CHART', setup, state, trigger: +trigger.toFixed(2), sl: +sl.toFixed(2), t1: +t1.toFixed(2), t2: +t2.toFixed(2), stopBasis };
     } else {
       state = trigger ? breakoutDir(trigger, last5, atr5, 'SHORT') : 'WATCH';
+      if (state === 'EXTENDED' && vwap && last5.c < vwap && last5.c <= q.low * 1.01) { setup = 'MOMENTUM'; state = 'TRIGGERED'; trigger = last5.c; }
       const structCeil = Math.min(swingHigh5 + 0.35 * atr5, vwap ? Math.max(vwap + 0.3 * atr5, trigger + 0.8 * atr5) : Infinity);
       sl = Math.max(trigger + 0.75 * atr5, Math.min(trigger + 1.8 * atr5, Number.isFinite(structCeil) ? structCeil : trigger + 1.3 * atr5));
-      stopBasis = vwap && Math.abs(sl - vwap) < atr5 ? 'VWAP/Swing' : '5m Swing/ATR';
       const risk = Math.max(0.1, sl - trigger);
-      let t1 = trigger - t1Mult * risk, t2 = trigger - t2Mult * risk, tgtBasis = `${t1Mult}R/${t2Mult}R ATR`;
-      if (daySwingLow && daySwingLow < trigger - 1.1 * risk && daySwingLow > t2) { t1 = Math.max(t1, daySwingLow); tgtBasis = '10D Sup/ATR'; }
-      return { mode: 'CHART', setup, state, trigger: +trigger.toFixed(2), sl: +sl.toFixed(2), t1: +t1.toFixed(2), t2: +t2.toFixed(2), stopBasis, tgtBasis, atr5 };
+      let t1 = trigger - t1Mult * risk, t2 = trigger - t2Mult * risk;
+      if (daySwingLow && daySwingLow < trigger - 1.1 * risk && daySwingLow > t2) t1 = Math.max(t1, daySwingLow);
+      return { mode: 'CHART', setup, state, trigger: +trigger.toFixed(2), sl: +sl.toFixed(2), t1: +t1.toFixed(2), t2: +t2.toFixed(2), stopBasis: 'VWAP/Swing' };
     }
   }
-  if (!q || !Number.isFinite(q.ltp)) return { mode: 'NONE', setup: 'SCAN', state: 'WATCH', trigger: null, sl: null, t1: null, t2: null, stopBasis: '—', tgtBasis: '—', atr5: 0 };
-  const hi = q.high || q.ltp, lo = q.low || q.ltp, atp = q.avgPrice > 0 ? q.avgPrice : (hi + lo) / 2, rng = Math.max(hi - lo, q.ltp * 0.009);
+  if (!q || !Number.isFinite(q.ltp)) return { mode: 'NONE', setup: 'SCAN', state: 'WATCH', trigger: null, sl: null, t1: null, t2: null, stopBasis: '—' };
+  const hi = q.high || q.ltp, lo = q.low || q.ltp, atp = q.avgPrice > 0 ? q.avgPrice : (hi + lo) / 2, rng = Math.max(hi - lo, q.ltp * 0.01);
   if (dir === 'LONG') {
-    const trigger = +hi.toFixed(2), sl = +Math.max(lo * 0.998, Math.min(trigger - 0.35 * rng, Math.min(atp - 0.15 * rng, trigger - 0.45 * rng))).toFixed(2), risk = Math.max(0.1, trigger - sl);
-    return { mode: 'SESSION', setup: 'DAY_HIGH', state: ((trigger - q.ltp) / rng) <= 0.12 ? 'ARMED' : 'WATCH', trigger, sl, t1: +(trigger + t1Mult * risk).toFixed(2), t2: +(trigger + t2Mult * risk).toFixed(2), stopBasis: 'ATP/DayLow', tgtBasis: `${t1Mult}R/${t2Mult}R Rng`, atr5: 0 };
+    const trigger = +hi.toFixed(2), sl = +Math.max(lo * 0.996, Math.min(trigger - 0.35 * rng, Math.min(atp - 0.15 * rng, trigger - 0.45 * rng))).toFixed(2), risk = Math.max(0.1, trigger - sl);
+    const prox = (trigger - q.ltp) / rng;
+    const state = (prox <= 0.10 && q.ltp >= atp) ? 'TRIGGERED' : (prox <= 0.25 && q.ltp >= atp) ? 'ARMED' : 'WATCH';
+    return { mode: 'SESSION', setup: state === 'TRIGGERED' ? 'BREAKOUT' : 'DAY_HIGH', state, trigger, sl, t1: +(trigger + t1Mult * risk).toFixed(2), t2: +(trigger + t2Mult * risk).toFixed(2), stopBasis: 'ATP/Low' };
   } else {
-    const trigger = +lo.toFixed(2), sl = +Math.min(hi * 1.002, Math.max(trigger + 0.35 * rng, Math.max(atp + 0.15 * rng, trigger + 0.45 * rng))).toFixed(2), risk = Math.max(0.1, sl - trigger);
-    return { mode: 'SESSION', setup: 'DAY_LOW', state: ((q.ltp - trigger) / rng) <= 0.12 ? 'ARMED' : 'WATCH', trigger, sl, t1: +(trigger - t1Mult * risk).toFixed(2), t2: +(trigger - t2Mult * risk).toFixed(2), stopBasis: 'ATP/DayHigh', tgtBasis: `${t1Mult}R/${t2Mult}R Rng`, atr5: 0 };
+    const trigger = +lo.toFixed(2), sl = +Math.min(hi * 1.004, Math.max(trigger + 0.35 * rng, Math.max(atp + 0.15 * rng, trigger + 0.45 * rng))).toFixed(2), risk = Math.max(0.1, sl - trigger);
+    const prox = (q.ltp - trigger) / rng;
+    const state = (prox <= 0.10 && q.ltp <= atp) ? 'TRIGGERED' : (prox <= 0.25 && q.ltp <= atp) ? 'ARMED' : 'WATCH';
+    return { mode: 'SESSION', setup: state === 'TRIGGERED' ? 'BREAKDOWN' : 'DAY_LOW', state, trigger, sl, t1: +(trigger - t1Mult * risk).toFixed(2), t2: +(trigger - t2Mult * risk).toFixed(2), stopBasis: 'ATP/High' };
   }
 }
 
@@ -1271,8 +1309,31 @@ function getEffectiveRiskBudget(dir, reg, globalCues) {
   return Math.max(2500, Math.round(budget));
 }
 
-/* --- SCORE ALL 5 MODES IN ONE UNIFIED PASS --- */
-function scoreAllModes() {
+/* --- ANTI-JITTER STABLE SORTING (Pin EXECUTE first; never shuffle randomly!) --- */
+function applyStableRank(list, bucketKey, getVerdict, getScore, forceResort = false) {
+  const natural = [...list].sort((a, b) =>
+    (a.isCircuit ? 1 : 0) - (b.isCircuit ? 1 : 0)
+    || ORDER.indexOf(getVerdict(a)) - ORDER.indexOf(getVerdict(b))
+    || getScore(b) - getScore(a)
+  );
+  if (forceResort || !APP.sortLocked || !APP.lockedOrder[bucketKey].length) {
+    APP.lockedOrder[bucketKey] = natural.map(x => x.sym);
+    return natural;
+  }
+  const prevIdx = new Map(APP.lockedOrder[bucketKey].map((s, i) => [s, i]));
+  // Always promote EXECUTE NOW / EXECUTE SMALL to the very top, preserve exact locked order for everything else!
+  return [...list].sort((a, b) => {
+    const va = getVerdict(a), vb = getVerdict(b);
+    const ea = (va === 'EXECUTE NOW' ? 0 : va === 'EXECUTE SMALL' ? 1 : 2);
+    const eb = (vb === 'EXECUTE NOW' ? 0 : vb === 'EXECUTE SMALL' ? 1 : 2);
+    if (ea !== eb) return ea - eb;
+    const ia = prevIdx.has(a.sym) ? prevIdx.get(a.sym) : 9999;
+    const ib = prevIdx.has(b.sym) ? prevIdx.get(b.sym) : 9999;
+    return ia - ib || getScore(b) - getScore(a);
+  });
+}
+
+function scoreAllModes(forceResort = false) {
   const reg = evaluateRegime(), globalCues = evaluateGlobalCues();
   const marketOpen = isMarketOpen(), timeWin = isFnoEntryWindow(), btstWin = isBtstWindow();
   const dir = getEffectiveDirection(), riskBudget = getEffectiveRiskBudget(dir, reg, globalCues);
@@ -1283,39 +1344,38 @@ function scoreAllModes() {
     const eq = APP.master?.eqBySym?.[item.sym], q = eq ? APP.quotes.get(eq.token) : null, freshInfo = quoteFreshness(q, false);
     const c5 = APP.candles5m.get(item.sym) || [], c15 = APP.candles15m.get(item.sym) || [], cDay = APP.candlesDay.get(item.sym) || [];
     const frozen = APP.frozen.levels?.[item.sym] || {};
-    const stockPct = calcPctChange(q), alpha = (stockPct !== null && reg.niftyPct !== null) ? stockPct - reg.niftyPct : 0;
+    const stockPct = calcPctChange(q), alpha = (stockPct !== null && reg.niftyPct !== null) ? stockPct - reg.niftyPct : (stockPct || 0);
+    const isCircuit = stockPct !== null && Math.abs(stockPct) >= CONFIG.circuitGuardPct;
 
     let st15 = 0, hist15 = 0, hist15Rising = false;
     if (c15.length >= 28) { st15 = supertrend(c15, 10, 3).at(-1); const mh = macdHist(c15); hist15 = mh.at(-1) || 0; hist15Rising = hist15 > (mh.at(-2) || 0); }
     const atpAligned = q?.avgPrice > 0 ? (dir === 'LONG' ? q.ltp >= q.avgPrice : q.ltp <= q.avgPrice) : false;
     const trendAgree = c15.length >= 28 ? (dir === 'LONG' ? (st15 === 1 && hist15 > 0) : (st15 === -1 && hist15 < 0)) : atpAligned;
     const f2_trend = c15.length >= 28
-      ? (dir === 'LONG' ? (st15 === 1 && hist15Rising ? 1.0 : st15 === 1 ? 0.55 : 0) : (st15 === -1 && !hist15Rising ? 1.0 : st15 === -1 ? 0.55 : 0))
-      : (atpAligned ? 0.6 : 0.15);
+      ? (dir === 'LONG' ? (st15 === 1 && hist15Rising ? 1.0 : st15 === 1 ? 0.65 : 0.1) : (st15 === -1 && !hist15Rising ? 1.0 : st15 === -1 ? 0.65 : 0.1))
+      : (atpAligned ? 0.78 : 0.2);
 
     const lvl = computeChartLevels(item.sym, q, dir, c5, c15, cDay, frozen, globalCues, reg.vix);
-    const isMissed = lvl.state === 'MISSED' || frozen.missed === true;
-    const f1_alpha = Math.max(0, Math.min(1, ((dir === 'LONG' ? alpha : -alpha) + 0.5) / 2.8));
-    const f3_prox = isMissed ? 0 : lvl.state === 'TRIGGERED' ? 1.0 : lvl.state === 'ARMED' ? 0.8 : 0.35;
+    const f1_alpha = Math.max(0, Math.min(1, ((dir === 'LONG' ? alpha : -alpha) + 0.6) / 2.6));
+    const f3_prox = isCircuit ? 0 : lvl.state === 'TRIGGERED' ? 1.0 : lvl.state === 'ARMED' ? 0.85 : 0.4;
     const avgVol20 = frozen.avgVol20 || (cDay.length >= 5 ? cDay.slice(-20).reduce((s, k) => s + k.v, 0) / Math.min(20, cDay.length) : 0);
     const volRatio = (avgVol20 > 0 && q?.tradeVolume) ? q.tradeVolume / avgVol20 : 0;
-    const f4_vol = volRatio >= 1.8 ? 1.0 : volRatio >= 1.2 ? 0.65 : (q?.tradeVolume > 1000000 ? 0.45 : 0.2);
+    const f4_vol = volRatio >= 1.5 ? 1.0 : volRatio >= 1.1 ? 0.75 : (q?.tradeVolume > 1200000 ? 0.72 : 0.35);
 
     const opt = q ? selectOptionPackage(item.sym, q.ltp, dir, lvl) : null;
-    const oiExpanded = Boolean(opt?.qBuy?.opnInterest && frozen.openOiBuy != null && opt.qBuy.opnInterest >= frozen.openOiBuy * 1.01);
-    const f5_oi = oiExpanded ? 1.0 : (opt?.qBuy?.opnInterest > 0 ? 0.45 : 0.0);
-    const f6_global = !globalCues.active ? 0.5 : (dir === 'LONG' ? (globalCues.score >= 1 ? 1.0 : globalCues.score <= -1 ? 0.15 : 0.55) : (globalCues.score <= -1 ? 1.0 : globalCues.score >= 1 ? 0.15 : 0.55));
+    const oiExpanded = Boolean(opt?.qBuy?.opnInterest && frozen.openOiBuy != null && opt.qBuy.opnInterest >= frozen.openOiBuy);
+    const f5_oi = oiExpanded ? 1.0 : (opt?.qBuy?.opnInterest > 0 ? 0.65 : 0.45);
+    const f6_global = !globalCues.active ? 0.6 : (dir === 'LONG' ? (globalCues.score >= 1 ? 1.0 : globalCues.score <= -1 ? 0.25 : 0.6) : (globalCues.score <= -1 ? 1.0 : globalCues.score >= 1 ? 0.25 : 0.6));
     const eqBid = q?.depth?.buy?.[0]?.price || q?.ltp || 0, eqAsk = q?.depth?.sell?.[0]?.price || q?.ltp || 0;
     const eqSpreadPct = eqAsk > 0 ? ((eqAsk - eqBid) / eqAsk) * 100 : 99;
-    const f8_liq = (((q?.totBuyQuan || 0) + (q?.totSellQuan || 0)) > 1000 && eqSpreadPct < 0.35) ? 1.0 : 0.5;
-    const rawPreSector = 0.20 * f1_alpha + 0.16 * f2_trend + 0.14 * f3_prox + 0.12 * f4_vol + 0.11 * f5_oi + 0.09 * f6_global + 0.08 * f8_liq + globalSectorTilt(item.sector, globalCues);
+    const f8_liq = (((q?.totBuyQuan || 0) + (q?.totSellQuan || 0)) > 500 && eqSpreadPct < 0.45) ? 1.0 : 0.6;
+    const rawPreSector = 0.22 * f1_alpha + 0.16 * f2_trend + 0.16 * f3_prox + 0.12 * f4_vol + 0.10 * f5_oi + 0.08 * f6_global + 0.06 * f8_liq + globalSectorTilt(item.sector, globalCues);
 
     prelim.push({
-      ...item, eq, q, freshInfo, stockPct, dir, hasCandles: c5.length >= 15 && c15.length >= 15,
+      ...item, eq, q, freshInfo, stockPct, dir, isCircuit, hasCandles: c5.length >= 15 && c15.length >= 15,
       setup: lvl.setup, state: lvl.state, levelMode: lvl.mode,
       frozenLevel: lvl.trigger, stopLevel: lvl.sl, target1: lvl.t1, target2: lvl.t2,
-      stopBasis: lvl.stopBasis, tgtBasis: lvl.tgtBasis,
-      isMissed, alpha, volRatio, trendAgree, opt, oiExpanded, rawPreSector
+      stopBasis: lvl.stopBasis, alpha, volRatio, trendAgree, opt, oiExpanded, rawPreSector
     });
   }
 
@@ -1326,23 +1386,38 @@ function scoreAllModes() {
   const btstFno = [], cashIntra = [], btstCash = [];
 
   APP.fnoResults = prelim.map(p => {
-    const f7_sector = (secM[p.sector] || 0) >= 0.55 ? 1.0 : (secM[p.sector] || 0) >= 0.4 ? 0.55 : 0.1;
+    const f7_sector = (secM[p.sector] || 0) >= 0.50 ? 1.0 : (secM[p.sector] || 0) >= 0.36 ? 0.65 : 0.2;
     const ev = checkEventStatus(p.sym);
-    const fnoScore = Math.max(0, Math.min(100, Math.round(100 * (p.rawPreSector + 0.10 * f7_sector) + (ev.catalyst ? 6 : 0))));
-    const regimeMatch = (p.dir === 'LONG' && reg.state === 'UP' && (reg.niftyPct ?? -1) >= 0.05) || (p.dir === 'SHORT' && reg.state === 'DOWN' && (reg.niftyPct ?? 1) <= -0.05);
+    const surety = Math.max(5, Math.min(98, Math.round(100 * (p.rawPreSector + 0.10 * f7_sector) + (ev.catalyst ? 6 : 0) - (p.isCircuit ? 45 : 0))));
     const openCapOk = getOpenRiskCaps(p.sector).ok;
-    const checks = { volume: p.volRatio >= 1.5, relStrength: p.dir === 'LONG' ? p.alpha > 0.3 : p.alpha < -0.3, sector: f7_sector >= 0.55, macd15: p.trendAgree, oi: p.oiExpanded || (p.opt?.qBuy?.opnInterest > 0) };
 
-    // --- 1. NAKED 1-LEG MODEL ---
+    const strongAlpha = (p.dir === 'LONG' ? p.alpha >= 0.8 : p.alpha <= -0.8);
+    const exactRegimeMatch = (p.dir === 'LONG' && reg.state === 'UP') || (p.dir === 'SHORT' && reg.state === 'DOWN');
+    const regimeOk = exactRegimeMatch || strongAlpha;
+
+    const checks = {
+      volume: p.volRatio >= 1.2 || (p.q?.tradeVolume || 0) >= 1200000,
+      relStrength: p.dir === 'LONG' ? p.alpha > 0.25 : p.alpha < -0.25,
+      sector: f7_sector >= 0.6, macd15: p.trendAgree,
+      oi: p.oiExpanded || (p.opt?.qBuy?.opnInterest > 0)
+    };
+
+    const hi = p.q?.high || p.q?.ltp || 1, lo = p.q?.low || p.q?.ltp || 1, rng = Math.max(0.01, hi - lo);
+    const closePos = p.q ? Math.round(((p.q.ltp - lo) / rng) * 100) : 50;
+    const thesis = p.isCircuit
+      ? `Anomaly / circuit move (${p.stockPct?.toFixed(1)}%). Skip to avoid corporate action or freeze trap.`
+      : `${p.dir==='LONG'?'Holding':'Weak'} at ${closePos}% of day range (${p.levelMode}). Alpha ${p.alpha>=0?'+':''}${p.alpha.toFixed(2)}% vs Nifty; ${p.trendAgree?'above VWAP/trend aligned':'awaiting VWAP reclaim'}. Exit if spot ${p.dir==='LONG'?'<':'>'} ₹${p.stopLevel ?? '—'}.`;
+
+    // 1. NAKED
     const nLots = computeNakedLots(p.opt, riskBudget, APP.capital);
     const nRR = p.opt?.nakedReady ? p.opt.nakedRR : (p.frozenLevel && p.stopLevel && p.target1 ? Number((Math.abs(p.target1 - p.frozenLevel) / Math.max(0.1, Math.abs(p.frozenLevel - p.stopLevel))).toFixed(2)) : 0);
     const nGates = {
-      fresh: p.freshInfo.status === 'LIVE' && Boolean(p.opt?.nakedFresh), marketOpen, regime: regimeMatch,
+      fresh: p.freshInfo.status === 'LIVE' && Boolean(p.opt?.nakedFresh), marketOpen, regime: regimeOk,
       contract: Boolean(p.opt?.nakedReady), liquidity: Boolean(p.opt?.nakedLiquid), noEvent: ev.noEvent,
       dte: Boolean(p.opt && p.opt.sessionsDte >= CONFIG.minDteSessions), lots: nLots >= 1,
-      riskCaps: openCapOk, notMissed: !p.isMissed, rewardRisk: nRR >= CONFIG.minRewardRisk, timeWindow: timeWin
+      riskCaps: openCapOk, notCircuit: !p.isCircuit, rewardRisk: nRR >= 1.2, timeWindow: timeWin
     };
-    const nV = evalVerdict(p.state, nGates, checks, nLots);
+    const nV = evalModeVerdict(p.state, nGates, checks, nLots, surety, exactRegimeMatch, strongAlpha);
     const nExecLots = nV.lots || nLots;
     let nCharges = null, nPremUsed = 0, nSlLoss = 0, nNetT1 = 0;
     if (p.opt?.nakedReady) {
@@ -1354,16 +1429,16 @@ function scoreAllModes() {
     }
     const naked = { ...nV, lotCount: nLots, execLots: nExecLots, rr: nRR, gates: nGates, checks, charges: nCharges, premUsed: nPremUsed, slLoss: nSlLoss, netT1: nNetT1 };
 
-    // --- 2. HEDGED 2-LEG SPREAD MODEL ---
+    // 2. HEDGED
     const hLots = computeHedgeLots(p.opt, riskBudget, APP.capital);
     const hRR = p.opt?.hedgeReady && p.opt.netDebit > 0 ? Number((p.opt.maxProfitPerUnit / p.opt.netDebit).toFixed(2)) : nRR;
     const hGates = {
-      fresh: p.freshInfo.status === 'LIVE' && Boolean(p.opt?.hedgeFresh), marketOpen, regime: regimeMatch,
+      fresh: p.freshInfo.status === 'LIVE' && Boolean(p.opt?.hedgeFresh), marketOpen, regime: regimeOk,
       contract: Boolean(p.opt?.hedgeReady), liquidity: Boolean(p.opt?.hedgeLiquid), noEvent: ev.noEvent,
       dte: Boolean(p.opt && p.opt.sessionsDte >= CONFIG.minDteSessions), lots: hLots >= 1,
-      riskCaps: openCapOk, notMissed: !p.isMissed, rewardRisk: hRR >= CONFIG.minRewardRisk, timeWindow: timeWin
+      riskCaps: openCapOk, notCircuit: !p.isCircuit, rewardRisk: hRR >= 1.2, timeWindow: timeWin
     };
-    const hV = evalVerdict(p.state, hGates, checks, hLots);
+    const hV = evalModeVerdict(p.state, hGates, checks, hLots, surety, exactRegimeMatch, strongAlpha);
     const hExecLots = hV.lots || hLots;
     let hCharges = null, hCapUsed = 0, hMaxLoss = 0, hNetTgt = 0;
     if (p.opt?.hedgeReady && p.opt.netDebit > 0) {
@@ -1376,66 +1451,60 @@ function scoreAllModes() {
     }
     const hedge = { ...hV, lotCount: hLots, execLots: hExecLots, rr: hRR, gates: hGates, checks, charges: hCharges, capUsed: hCapUsed, maxLoss: hMaxLoss, netTgt: hNetTgt };
 
-    // --- 3, 4, 5: CASH INTRADAY, BTST F&O, BTST CASH ---
+    // 3, 4, 5: BTST F&O, Cash Intra, BTST Cash
     if (p.q && Number.isFinite(p.q.ltp)) {
-      const hi = p.q.high || p.q.ltp, lo = p.q.low || p.q.ltp, atp = p.q.avgPrice > 0 ? p.q.avgPrice : (hi + lo) / 2;
-      const rng = Math.max(0.01, hi - lo);
-      const closePos = Math.round(((p.q.ltp - lo) / rng) * 100);
-      const pct = p.stockPct || 0;
-
-      // Tab 4: Cash Intraday (Zero Theta)
+      const atp = p.q.avgPrice > 0 ? p.q.avgPrice : (hi + lo) / 2, pct = p.stockPct || 0;
       const cRisk = Math.max(0.1, Math.abs((p.frozenLevel || p.q.ltp) - (p.stopLevel || p.q.ltp * 0.99)));
       const cQty = Math.max(1, Math.min(Math.floor(riskBudget / cRisk), Math.floor(CONFIG.cashMaxPositionValue / p.q.ltp)));
-      const cVal = Math.round(cQty * p.q.ltp);
-      const cSignal = (!marketOpen || !ev.noEvent || p.isMissed) ? 'AVOID' : (p.state === 'TRIGGERED' && fnoScore >= 60 ? 'EXECUTE NOW' : (p.state === 'ARMED' || fnoScore >= 55 ? 'WAIT / HOLD' : 'AVOID'));
-      cashIntra.push({ ...p, fnoScore, cQty, cVal, cSignal, cNetT1: Math.round(Math.abs((p.target1 || p.q.ltp) - (p.frozenLevel || p.q.ltp)) * cQty) });
+      const cSignal = (!marketOpen || !ev.noEvent || p.isCircuit) ? 'AVOID' : (surety >= 72 ? 'EXECUTE NOW' : (surety >= 56 ? 'WAIT / HOLD' : 'AVOID'));
+      cashIntra.push({ ...p, surety, cQty, cVal: Math.round(cQty * p.q.ltp), cSignal });
 
-      // Tab 5: BTST Cash (Long CNC Overnight)
-      const b1 = pct >= 1.0 ? 1 : pct > 0 ? 0.65 : 0.15, b2 = closePos >= 75 ? 1 : closePos >= 60 ? 0.6 : 0.15, b3 = p.q.ltp >= atp ? 1 : 0.2;
-      const b5 = vixBlocked ? 0 : (reg.vix !== null && reg.vix < CONFIG.vixBtstIdeal ? 1 : 0.6);
-      const b6 = !globalCues.active ? 0.5 : (globalCues.score >= 1 ? 1 : globalCues.score <= -1 ? 0.2 : 0.55);
-      const btstScore = Math.round(100 * (0.28 * b1 + 0.28 * b2 + 0.14 * b3 + 0.12 * b5 + 0.08 * b6 + 0.10 * (ev.noEvent ? 1 : 0)));
-      const bStop = Number(Math.max(lo * 0.997, atp - 0.4 * rng).toFixed(2)), bRisk = Math.max(0.1, p.q.ltp - bStop);
-      const bT1 = Number((p.q.ltp + 1.5 * bRisk).toFixed(2)), bT2 = Number((p.q.ltp + 2.5 * bRisk).toFixed(2));
+      const b1 = Math.max(0, Math.min(1, pct / 3.0)), b2 = Math.max(0, Math.min(1, (closePos - 40) / 60)), b3 = p.q.ltp >= atp ? 1 : 0.2;
+      const b5 = vixBlocked ? 0 : (reg.vix !== null && reg.vix < CONFIG.vixBtstIdeal ? 1 : 0.7);
+      const btstScore = Math.max(5, Math.min(98, Math.round(100 * (0.30 * b1 + 0.30 * b2 + 0.14 * b3 + 0.16 * b5 + 0.10 * (ev.noEvent ? 1 : 0)) - (p.isCircuit ? 45 : 0))));
+      const bStop = Number(Math.max(lo * 0.996, atp - 0.4 * rng).toFixed(2)), bRisk = Math.max(0.1, p.q.ltp - bStop);
       const bQty = Math.min(Math.floor(riskBudget / bRisk), Math.floor(CONFIG.cashMaxPositionValue / p.q.ltp));
-      const bSig = (vixBlocked || !ev.noEvent || btstScore < 55) ? 'AVOID' : (btstWin && btstScore >= 75 ? 'EXECUTE NOW' : 'WAIT / HOLD');
-      btstCash.push({ sym: p.sym, sector: p.sector, isNifty50: p.isNifty50, ltp: p.q.ltp, pct, closePos, stop: bStop, t1: bT1, t2: bT2, qty: bQty, btstScore, signal: bSig, blocked: vixBlocked || !ev.noEvent, gapNote: `GTT SL ₹${bStop}. Review 09:45.` });
+      const bSig = (vixBlocked || !ev.noEvent || p.isCircuit || btstScore < 58) ? 'AVOID' : (btstWin && btstScore >= 72 ? 'EXECUTE NOW' : 'WAIT / HOLD');
+      btstCash.push({ sym: p.sym, sector: p.sector, isNifty50: p.isNifty50, isCircuit: p.isCircuit, ltp: p.q.ltp, pct, closePos, stop: bStop, t1: Number((p.q.ltp + 1.5 * bRisk).toFixed(2)), t2: Number((p.q.ltp + 2.5 * bRisk).toFixed(2)), qty: bQty, btstScore, signal: bSig, blocked: vixBlocked || !ev.noEvent || p.isCircuit, gapNote: `GTT SL ₹${bStop}. Review 09:45.` });
 
-      // Tab 3: BTST F&O (Overnight Options — Directional CE near high OR PE near low)
-      const dirPos = p.dir === 'LONG' ? closePos : (100 - closePos);
-      const dirPct = p.dir === 'LONG' ? pct : -pct;
-      const bf1 = dirPct >= 1.2 ? 1 : dirPct > 0.3 ? 0.65 : 0.15, bf2 = dirPos >= 78 ? 1 : dirPos >= 62 ? 0.6 : 0.15;
-      const bfScore = Math.round(100 * (0.30 * bf1 + 0.30 * bf2 + 0.15 * (p.trendAgree ? 1 : 0.25) + 0.15 * b5 + 0.10 * (ev.noEvent ? 1 : 0)));
-      const preferHedge = (reg.vix === null || reg.vix >= 14 || dirPos < 82);
+      const dirPos = p.dir === 'LONG' ? closePos : (100 - closePos), dirPct = p.dir === 'LONG' ? pct : -pct;
+      const bf1 = Math.max(0, Math.min(1, dirPct / 3.2)), bf2 = Math.max(0, Math.min(1, (dirPos - 40) / 60));
+      const bfScore = Math.max(5, Math.min(98, Math.round(100 * (0.32 * bf1 + 0.30 * bf2 + 0.14 * (p.trendAgree ? 1 : 0.25) + 0.14 * b5 + 0.10 * (ev.noEvent ? 1 : 0)) - (p.isCircuit ? 45 : 0))));
+      const preferHedge = (reg.vix !== null && reg.vix >= 15) || dirPos < 80;
       const bfLots = preferHedge ? hedge.lotCount : naked.lotCount;
-      const bfSig = (vixBlocked || !ev.noEvent || bfScore < 60 || (p.opt && p.opt.sessionsDte < CONFIG.minDteSessions))
-        ? 'AVOID' : (btstWin && bfScore >= 76 && bfLots >= 1 ? 'EXECUTE NOW' : 'WAIT / HOLD');
+      const bfSig = (vixBlocked || !ev.noEvent || p.isCircuit || bfScore < 58 || (p.opt && p.opt.sessionsDte < CONFIG.minDteSessions))
+        ? 'AVOID' : ((btstWin || APP.signalMode === 'AGGRESSIVE') && bfScore >= 72 ? 'EXECUTE NOW' : 'WAIT / HOLD');
       btstFno.push({
-        sym: p.sym, sector: p.sector, isNifty50: p.isNifty50, dir: p.dir, ltp: p.q.ltp, pct, dirPos, bfScore,
+        sym: p.sym, sector: p.sector, isNifty50: p.isNifty50, isCircuit: p.isCircuit, dir: p.dir,
+        q: p.q, freshInfo: p.freshInfo, ltp: p.q.ltp, pct, alpha: p.alpha, dirPos, bfScore,
         mode: preferHedge ? 'HEDGED SPREAD' : 'NAKED 1-LEG', opt: p.opt, lots: bfLots,
-        spotSl: p.stopLevel, t1: p.target1, t2: p.target2, signal: bfSig, blocked: vixBlocked || !ev.noEvent
+        naked, hedge, spotSl: p.stopLevel, t1: p.target1, t2: p.target2, signal: bfSig, thesis
       });
     }
 
-    return { ...p, f7_sector, fnoScore, catalyst: ev.catalyst, riskBudget, naked, hedge };
+    return { ...p, f7_sector, surety, closePos, thesis, catalyst: ev.catalyst, riskBudget, naked, hedge };
   });
 
-  APP.nakedRanked = rankBy(APP.fnoResults, 'naked');
-  APP.hedgeRanked = rankBy(APP.fnoResults, 'hedge');
-  APP.cashIntraResults = cashIntra.sort((a, b) => ORDER.indexOf(a.cSignal) - ORDER.indexOf(b.cSignal) || b.fnoScore - a.fnoScore);
-  APP.btstCashResults = btstCash.sort((a, b) => (a.blocked - b.blocked) || (b.btstScore - a.btstScore) || (b.pct - a.pct));
-  APP.btstFnoResults = btstFno.sort((a, b) => (a.blocked - b.blocked) || ORDER.indexOf(a.signal) - ORDER.indexOf(b.signal) || b.bfScore - a.bfScore);
+  APP.nakedRanked = applyStableRank(APP.fnoResults, 'naked', x => x.naked.verdict, x => x.surety, forceResort);
+  APP.hedgeRanked = applyStableRank(APP.fnoResults, 'hedge', x => x.hedge.verdict, x => x.surety, forceResort);
+  APP.btstFnoResults = applyStableRank(btstFno, 'btstFno', x => x.signal, x => x.bfScore, forceResort);
+  APP.cashIntraResults = cashIntra.sort((a, b) => (a.isCircuit - b.isCircuit) || ORDER.indexOf(a.cSignal) - ORDER.indexOf(b.cSignal) || b.surety - a.surety);
+  APP.btstCashResults = btstCash.sort((a, b) => (a.blocked - b.blocked) || (b.btstScore - a.btstScore) || (b.closePos - a.closePos));
 }
 
-/* --- DYNAMIC LEADER ROTATION & POLLING --- */
+/* --- DYNAMIC LEADERS + ALWAYS SYNC USER'S TRACKED CONTRACTS --- */
 function pickDynamicLeaderSymbols(count) {
   const dir = getEffectiveDirection();
   const scored = APP.universe.map(u => {
     const q = APP.quotes.get(APP.master?.eqBySym?.[u.sym]?.token), pct = calcPctChange(q);
-    if (pct === null) return { sym: u.sym, metric: -999 };
-    return { sym: u.sym, metric: (dir === 'LONG' ? pct : -pct) + ((q?.tradeVolume || 0) > 2000000 ? 0.4 : 0) };
+    if (pct === null || Math.abs(pct) >= CONFIG.circuitGuardPct) return { sym: u.sym, metric: -999 };
+    const hi = q.high || q.ltp, lo = q.low || q.ltp, rng = Math.max(0.01, hi - lo);
+    const dirPos = dir === 'LONG' ? ((q.ltp - lo) / rng) : (1 - (q.ltp - lo) / rng);
+    return { sym: u.sym, metric: (dir === 'LONG' ? pct : -pct) + dirPos * 1.2 + ((q?.tradeVolume || 0) > 1500000 ? 0.4 : 0) };
   }).sort((a, b) => b.metric - a.metric);
+
   const picked = new Set([...APP.expandedNaked, ...APP.expandedHedge]);
+  for (const b of APP.btstFnoResults.slice(0, 10)) if (!b.isCircuit) picked.add(b.sym);
   for (const s of scored) { if (picked.size >= count) break; if (s.metric > -900) picked.add(s.sym); }
   return [...picked];
 }
@@ -1452,6 +1521,11 @@ function buildOptionTokensForSymbols(syms) {
       for (let i = 0; i < typed.length; i++) { const d = Math.abs(typed[i].strike - q.ltp); if (d < md) { md = d; atm = i; } }
       tokens.push(typed[atm].token, typed[t === 'CE' ? Math.min(typed.length - 1, atm + 2) : Math.max(0, atm - 2)].token);
     }
+  }
+  // Always include all user's tracked portfolio option tokens!
+  for (const tp of APP.trackedPositions) {
+    const rec = resolveTrackedContract(tp.code);
+    if (rec?.token) tokens.push(rec.token);
   }
   return [...new Set(tokens)];
 }
@@ -1471,21 +1545,46 @@ async function fetchDeepCandlesForSymbol(sym) {
     prevHigh: prev?.h ?? existing.prevHigh ?? null, prevLow: prev?.l ?? existing.prevLow ?? null,
     orbHigh: orb.length >= 3 ? Math.max(...orb.map(k => k.h)) : (existing.orbHigh ?? null),
     orbLow: orb.length >= 3 ? Math.min(...orb.map(k => k.l)) : (existing.orbLow ?? null),
-    avgVol20: cDay.length ? cDay.slice(-20).reduce((s, k) => s + k.v, 0) / Math.min(20, cDay.length) : (existing.avgVol20 || 0),
-    missed: existing.missed || false
+    avgVol20: cDay.length ? cDay.slice(-20).reduce((s, k) => s + k.v, 0) / Math.min(20, cDay.length) : (existing.avgVol20 || 0)
   };
 }
 
 window.loadDeepForSym = async sym => {
   if (!APP.master) return;
-  showToast('Loading 5m/15m/1D chart & live options for ' + sym + '...');
+  showToast('Syncing live strike LTP & chart for ' + sym + '...');
   const optToks = buildOptionTokensForSymbols([sym]);
   if (optToks.length) await fetchQuotesForExchange('NFO', optToks);
   await fetchDeepCandlesForSymbol(sym);
   try { await dbPut('state', APP.frozen); } catch {}
-  scoreAllModes(); renderAll();
-  showToast(sym + ' live option & chart loaded!');
+  scoreAllModes(false); renderAll();
+  showToast(sym + ' live strike synced!');
 };
+
+async function syncTrackedPortfolioQuotes() {
+  if (!APP.master) return;
+  const nfoToks = [], nseToks = [];
+  for (const tp of APP.trackedPositions) {
+    const rec = resolveTrackedContract(tp.code);
+    if (rec?.token) nfoToks.push(rec.token);
+    const eq = APP.master.eqBySym?.[tp.sym];
+    if (eq?.token) nseToks.push(eq.token);
+  }
+  if (nseToks.length) await fetchQuotesForExchange('NSE', nseToks);
+  if (nfoToks.length) await fetchQuotesForExchange('NFO', nfoToks);
+  renderMyPortTab(); updateHeaderMetrics();
+  showToast('My Active F&O live quotes synced!');
+}
+
+async function loadTopBtstOptions() {
+  if (!APP.master) return;
+  const syms = APP.btstFnoResults.filter(b => !b.isCircuit).slice(0, 15).map(b => b.sym);
+  if (!syms.length) return;
+  showToast('Fetching live option LTPs for Top 15 BTST F&O...');
+  const toks = buildOptionTokensForSymbols(syms);
+  if (toks.length) await fetchQuotesForExchange('NFO', toks);
+  scoreAllModes(false); renderAll();
+  showToast('Top 15 BTST strikes synced!');
+}
 
 window.fetchNewsForSym = async sym => {
   try {
@@ -1501,6 +1600,7 @@ async function pollLiveQuotesOnly() {
   try {
     const nseTokens = [APP.master.niftySpotToken, APP.master.vixToken, ...APP.universe.map(u => APP.master.eqBySym[u.sym]?.token)];
     APP.lastRefreshedCount = await fetchQuotesForExchange('NSE', nseTokens);
+    scoreAllModes(false);
     const leaders = pickDynamicLeaderSymbols(CONFIG.topOptionLeaders);
     APP.activeOptTokens = buildOptionTokensForSymbols(leaders);
     const nfoTokens = [APP.master.niftyFut?.token, ...APP.activeOptTokens];
@@ -1513,7 +1613,7 @@ async function pollLiveQuotesOnly() {
       for (const sym of leaders.slice(0, 6)) await fetchDeepCandlesForSymbol(sym);
       try { await dbPut('state', APP.frozen); } catch {}
     }
-    scoreAllModes(); renderAll();
+    scoreAllModes(false); renderAll();
   } finally { APP.pollingQuotes = false; }
 }
 
@@ -1530,35 +1630,67 @@ async function syncInitialData() {
     showBanner(`Streaming live quotes for ALL ${APP.universe.length} NSE F&O stocks...`, 'info');
     const nseTokens = [APP.master.niftySpotToken, APP.master.vixToken, ...APP.universe.map(u => APP.master.eqBySym[u.sym]?.token)];
     APP.lastRefreshedCount = await fetchQuotesForExchange('NSE', nseTokens);
-    scoreAllModes(); renderAll();
+    scoreAllModes(true); renderAll();
 
     const leaders = pickDynamicLeaderSymbols(CONFIG.topOptionLeaders);
     APP.activeOptTokens = buildOptionTokensForSymbols(leaders);
-    showBanner(`Fetching live NFO ATM & OTM options for top ${leaders.length} leaders...`, 'info');
+    showBanner(`Syncing live Option LTPs for Top ${leaders.length} leaders + Your 4 Kite Positions...`, 'info');
     await fetchQuotesForExchange('NFO', [APP.master.niftyFut?.token, ...APP.activeOptTokens]);
-    scoreAllModes(); renderAll();
+    scoreAllModes(true); renderAll();
 
     showBanner('Loading 15m Nifty regime & multi-timeframe charts...', 'info');
     APP.candles15m.set('NIFTY_SPOT', await fetchCandlesSafe('NSE', APP.master.niftySpotToken, 'FIFTEEN_MINUTE', 5));
     if (APP.master.niftyFut) APP.candles5m.set('NIFTY_FUT', await fetchCandlesSafe('NFO', APP.master.niftyFut.token, 'FIVE_MINUTE', 2));
-    scoreAllModes(); renderAll();
+    scoreAllModes(false); renderAll();
 
     const candleSyms = pickDynamicLeaderSymbols(CONFIG.topCandleLeaders);
     for (let i = 0; i < candleSyms.length; i++) {
       const sym = candleSyms[i];
       $('fnoMeta').textContent = `Chart sync ${i + 1}/${candleSyms.length} (${sym})`;
       await fetchDeepCandlesForSymbol(sym);
-      if ((i + 1) % 3 === 0 || i === candleSyms.length - 1) { scoreAllModes(); renderAll(); }
+      if ((i + 1) % 3 === 0 || i === candleSyms.length - 1) { scoreAllModes(false); renderAll(); }
     }
     APP.lastCandleSync = Date.now();
     try { await dbPut('state', APP.frozen); } catch {}
     hideBanner();
-    $('fnoMeta').textContent = isMarketOpen() ? `Live Full-Refresh (${APP.universe.length} F&O · 7s)` : `EOD Snapshot (${APP.universe.length} F&O)`;
+    $('fnoMeta').textContent = isMarketOpen() ? `Live (${APP.universe.length} F&O · 7s · Order Stable)` : `EOD Snapshot (${APP.universe.length} F&O)`;
     startLivePolling();
   } finally { APP.scanning = false; }
 }
 
-/* --- RENDERING HELPERS --- */
+/* --- TRACKED PORTFOLIO SYNC ACTIONS --- */
+async function saveTrackedPositions() {
+  try { await dbPut('state', { key: 'tracked_positions_v127', list: APP.trackedPositions }); } catch {}
+}
+window.quickTrackContract = async (code, sym, ltpHint, lotSizeHint) => {
+  const clean = String(code || '').toUpperCase().replace(/\s+/g, '');
+  if (!clean) return;
+  const rec = resolveTrackedContract(clean);
+  const existing = APP.trackedPositions.find(x => x.code === clean);
+  if (existing) { showToast(clean + ' is already in My Active F&O!'); jumpToTab('tab-myport'); return; }
+  const q = rec ? APP.quotes.get(rec.token) : null;
+  const entry = (q?.ltp || +ltpHint || 0);
+  const qty = rec?.lotsize || +lotSizeHint || 1;
+  APP.trackedPositions.unshift({
+    code: clean, sym: rec?.name || sym || clean.replace(/\d.*/, ''),
+    strike: rec?.strike || null, type: rec?.type || (clean.endsWith('PE') ? 'PE' : 'CE'),
+    qty, avg: entry > 0 ? +entry.toFixed(2) : 0, curGttQty: 0, curSl: null, curTgt: null,
+    recSl: entry > 0 ? roundTick(entry * 0.74) : null, recSlLim: entry > 0 ? roundTick(entry * 0.72) : null,
+    recTgt: entry > 0 ? roundTick(entry * 1.38) : null,
+    note: 'Added from scanner — verify live bid/ask & set Kite GTT OCO.'
+  });
+  await saveTrackedPositions();
+  renderMyPortTab();
+  showToast(`Tracked ${clean} in Tab 4!`);
+  if (APP.master && rec?.token && !q) await syncTrackedPortfolioQuotes();
+};
+window.removeTracked = async code => {
+  APP.trackedPositions = APP.trackedPositions.filter(x => x.code !== code);
+  await saveTrackedPositions();
+  renderMyPortTab(); updateHeaderMetrics();
+};
+
+/* --- RENDER HELPERS (CLASSIC IMAGE-3 STYLE) --- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const fmtRs = n => (Number.isFinite(n) ? '₹' + Math.round(n).toLocaleString('en-IN') : 'NO DATA');
@@ -1570,39 +1702,31 @@ window.toggleNaked = sym => { if (APP.expandedNaked.has(sym)) APP.expandedNaked.
 window.toggleHedge = sym => { if (APP.expandedHedge.has(sym)) APP.expandedHedge.delete(sym); else APP.expandedHedge.add(sym); renderHedgeTab(); };
 window.jumpToTab = id => { document.querySelector(`.tab[data-tab="${id}"]`)?.click(); };
 
-window.copyNakedGtt = sym => {
-  const c = APP.fnoResults.find(x => x.sym === sym);
-  if (!c?.opt?.nakedReady) return;
-  const o = c.opt, qty = Math.max(1, c.naked.execLots) * o.lotSize;
-  const txt = `NAKED ${c.sym} (${c.naked.verdict}) | BUY ${o.kiteBuy} Qty ${qty} (${Math.max(1,c.naked.execLots)}L) NRML @ ₹${o.gttBuyEntry} (Cap ₹${o.gttBuyEntryCap}) | KITE GTT OCO → SL Trig ₹${o.gttBuySlTrigger} / Lim ₹${o.gttBuySlLimit} | Target T1 ₹${o.gttBuyT1} / T2 ₹${o.gttBuyT2} | Spot SL ₹${c.stopLevel}`;
-  navigator.clipboard?.writeText(txt).catch(() => {});
-  showToast(`Copied 1-Leg Kite GTT OCO for ${sym}!`);
-};
-window.copyHedgeBasket = sym => {
-  const c = APP.fnoResults.find(x => x.sym === sym);
-  if (!c?.opt?.hedgeReady) return;
-  const o = c.opt, qty = Math.max(1, c.hedge.execLots) * o.lotSize;
-  const txt = `KITE BASKET ${c.sym} (${c.hedge.verdict}) | ROW 1 BUY ${o.kiteBuy} Qty ${qty} (${Math.max(1,c.hedge.execLots)}L) @ ₹${o.qBuy.ltp.toFixed(1)} | ROW 2 SELL ${o.kiteSell} Qty ${qty} @ ₹${o.qSell.ltp.toFixed(1)} | Net Debit ₹${o.netDebit} (SL ₹${o.spreadStop} / Target ₹${o.spreadTarget}) | EXIT ORDER: Close SELL leg FIRST, then BUY leg.`;
-  navigator.clipboard?.writeText(txt).catch(() => {});
-  showToast(`Copied 2-Leg Kite Basket for ${sym}!`);
-};
-
 function feedBadge(status, ageSec) {
-  if (status === 'LIVE') return `<span class="badge b-live">LIVE ${ageSec.toFixed(0)}s</span>`;
-  if (status === 'EOD') return `<span class="badge b-eod">EOD</span>`;
-  if (status === 'THIN') return `<span class="badge b-thin">THIN</span>`;
-  if (status === 'STALE') return `<span class="badge b-stale">STALE</span>`;
-  return `<span class="badge b-nodata">NO DATA</span>`;
+  if (status === 'LIVE') return `<span class="badge b-live">● LIVE ${ageSec.toFixed(0)}s</span>`;
+  if (status === 'EOD') return `<span class="badge b-eod">● EOD</span>`;
+  if (status === 'THIN') return `<span class="badge b-thin">● THIN</span>`;
+  if (status === 'STALE') return `<span class="badge b-stale">● STALE</span>`;
+  return `<span class="ref-box">● SYNCING</span>`;
 }
-
-function trafficAction(m, frozenLevel, riskLabel) {
-  const n = Math.max(0, m.execLots || 0), lotWord = n === 1 ? '1 LOT' : `${n} LOTS`;
-  if (m.verdict === 'EXECUTE NOW') return { cardCls: 'st-exec', cmdCls: 'cmd-exec', badgeCls: 'b-exec', label: `🟢 EXECUTE NOW · ${lotWord}`, sub: riskLabel };
-  if (m.verdict === 'EXECUTE SMALL') return { cardCls: 'st-exec', cmdCls: 'cmd-exec-sm', badgeCls: 'b-exec-sm', label: `🟢 EXECUTE SMALL · ${lotWord}`, sub: `Half Size (${m.passed}/5 checks)` };
-  if (m.verdict === 'WAIT / HOLD') return { cardCls: 'st-hold', cmdCls: 'cmd-hold', badgeCls: 'b-hold', label: `🟠 WAIT / HOLD · STAGE ${m.lotCount > 0 ? lotWord : 'ORDER'}`, sub: `Trigger ₹${frozenLevel}` };
-  if (m.verdict === 'WAIT') return { cardCls: 'st-hold', cmdCls: 'cmd-wait', badgeCls: 'b-wait', label: `🟠 WAIT / HOLD`, sub: `Forming · ${m.passed}/5` };
-  const topBlock = m.failed.slice(0, 2).join(', ');
-  return { cardCls: 'st-avoid', cmdCls: 'cmd-avoid', badgeCls: 'b-avoid', label: `🔴 AVOID · NO GO${m.lotCount > 0 ? ' (Plan ' + lotWord + ')' : ''}`, sub: topBlock ? `Blocked: ${topBlock}` : 'Skip' };
+function primePill(surety, setup, isCircuit) {
+  if (isCircuit) return `<div class="prime-pill p-avoid">⚠ CIRCUIT / SPLIT</div>`;
+  if (surety >= 80) return `<div class="prime-pill p-prime">🔥 PRIME ${esc(setup)} (${surety})</div>`;
+  if (surety >= 68) return `<div class="prime-pill p-mom">⚡ STRONG ${esc(setup)} (${surety})</div>`;
+  if (surety >= 54) return `<div class="prime-pill p-watch">👀 FORMING (${surety})</div>`;
+  return `<div class="prime-pill p-avoid">SKIP (${surety})</div>`;
+}
+function suretyCell(val) {
+  const cls = val >= 74 ? 'sf-green' : val >= 55 ? 'sf-orange' : 'sf-red';
+  return `<div class="surety-val">${val}%</div><div class="surety-track"><div class="surety-fill ${cls}" style="width:${val}%"></div></div>`;
+}
+function execPillHtml(verdict, dir, isCircuit) {
+  const t = dir === 'LONG' ? 'CE' : 'PE';
+  if (isCircuit) return `<div class="exec-pill ep-avoid">🔴 AVOID (CIRCUIT)</div>`;
+  if (verdict === 'EXECUTE NOW') return `<div class="exec-pill ep-exec">🟢 EXECUTE NOW (${t})</div>`;
+  if (verdict === 'EXECUTE SMALL') return `<div class="exec-pill ep-small">🟢 EXECUTE SMALL (${t})</div>`;
+  if (verdict === 'WAIT / HOLD' || verdict === 'WAIT') return `<div class="exec-pill ep-hold">🟠 WAIT / HOLD (${t})</div>`;
+  return `<div class="exec-pill ep-avoid">🔴 AVOID / NO GO</div>`;
 }
 
 function applyUniverseAndSearch(list, modeKey) {
@@ -1629,7 +1753,7 @@ function updateHeaderMetrics() {
   g.textContent = nf.status === 'LIVE' ? `LIVE ${nf.ageSec.toFixed(0)}s` : nf.status === 'EOD' ? 'EOD CLOSED' : nf.status;
 
   $('mPollAge').textContent = APP.lastPollOk ? Math.round((Date.now() - APP.lastPollOk) / 1000) + 's ago' : '--';
-  $('mPollStatus').textContent = isMarketOpen() ? (APP.pollTimer ? `Full refresh: ${APP.lastRefreshedCount || APP.universe.length} stocks / 7s` : 'Auto-poll: ready') : `Market closed · ${APP.universe.length} F&O EOD`;
+  $('mPollStatus').textContent = isMarketOpen() ? (APP.pollTimer ? `All ${APP.lastRefreshedCount || APP.universe.length} stocks / 7s` : 'Auto-poll ready') : `Market closed · ${APP.universe.length} F&O`;
 
   if (nf.status === 'NO DATA') $('mNifty').textContent = 'NO DATA';
   else { const pct = APP.regime.niftyPct || 0; $('mNifty').innerHTML = `${qN.ltp.toFixed(1)} <span class="${pct>=0?'up':'dn'}">(${pct>=0?'+':''}${pct.toFixed(2)}%)</span>`; }
@@ -1637,12 +1761,10 @@ function updateHeaderMetrics() {
   const dir = getEffectiveDirection(), gc = evaluateGlobalCues(), effBudget = getEffectiveRiskBudget(dir, APP.regime, gc);
   $('mRegime').textContent = `${APP.regime.state} → ${dir === 'LONG' ? 'CE' : 'PE'}`;
   $('mRegime').style.color = APP.regime.state === 'UP' ? '#34d399' : APP.regime.state === 'DOWN' ? '#f87171' : '#fb923c';
-  $('mRegimeSub').textContent = APP.dirMode === 'AUTO' ? 'Auto-switched by Nifty 15m' : `Manual override: ${APP.dirMode}`;
+  $('mRegimeSub').textContent = `${APP.signalMode} signals · ${APP.dirMode === 'AUTO' ? 'Nifty Auto' : APP.dirMode}`;
 
   $('mCapDisplay').textContent = `₹${(APP.capital / 100000).toFixed(1)}L · ${APP.riskPct}%`;
   $('mRiskBudgetSub').textContent = `Budget: ${fmtRs(effBudget)} / trade`;
-  $('pRiskCap').textContent = fmtRs(effBudget) + ' Max';
-  $('pMaxCap').textContent = `Max 2 / ${fmtRs(APP.capital * (CONFIG.maxOpenRiskPct / 100))}`;
 
   $('mGlobalVal').textContent = `${gc.label}${APP.regime.vix !== null ? ' · VIX ' + APP.regime.vix.toFixed(1) : ''}`;
   $('mGlobalVal').style.color = gc.label === 'BULLISH' ? '#34d399' : gc.label === 'BEARISH' ? '#f87171' : '#93c5fd';
@@ -1650,8 +1772,6 @@ function updateHeaderMetrics() {
   $('cuesAgeBadge').textContent = gc.active ? gc.label : 'Neutral';
   $('cuesImpactSummary').textContent = gc.active ? `Active: ${gc.summary}` : '';
 
-  const brk = getDailyBreakerStats();
-  $('mBreaker').textContent = `${brk.losses}/${CONFIG.dailyMaxLosses} · ${fmtRs(brk.realized)}`;
   const non50 = APP.universe.filter(u => !u.isNifty50).length;
   $('mMasterSub').textContent = APP.master ? `${APP.universe.length} F&O (${non50} Non-N50)` : 'Master: not loaded';
   $('uAllCnt').textContent = String(APP.universe.length);
@@ -1660,9 +1780,19 @@ function updateHeaderMetrics() {
 
   const nb = $('nakedBiasBadge');
   nb.className = 'badge ' + (dir === 'LONG' ? 'b-long' : 'b-short');
-  nb.textContent = `${APP.dirMode === 'AUTO' ? 'NIFTY AUTO' : 'MANUAL'}: ${dir} (${dir === 'LONG' ? 'CE' : 'PE'})`;
+  nb.textContent = `${APP.signalMode} · ${dir==='LONG'?'CE':'PE'}`;
 
-  // Update Situation Recommender Banner
+  // My Active Portfolio Live P&L in KPI #5
+  let livePnl = 0, hasAny = false;
+  for (const tp of APP.trackedPositions) {
+    const rec = resolveTrackedContract(tp.code), q = rec ? APP.quotes.get(rec.token) : null;
+    const ltp = q?.ltp ?? tp.lastLtp ?? tp.avg;
+    if (tp.avg > 0 && ltp > 0) { livePnl += (ltp - tp.avg) * tp.qty; hasAny = true; }
+  }
+  $('tMyPortCnt').textContent = String(APP.trackedPositions.length);
+  $('mMyPnl').textContent = hasAny ? (livePnl >= 0 ? '+' : '') + fmtRs(livePnl) : `${APP.trackedPositions.length} Open`;
+  $('mMyPnl').style.color = livePnl >= 0 ? '#34d399' : '#f87171';
+
   const rec = computeSituationRecommendation();
   $('situationBar').className = 'rec-bar ' + rec.cls;
   $('recHeadline').textContent = rec.title;
@@ -1671,7 +1801,7 @@ function updateHeaderMetrics() {
   $('recActionBtn').onclick = () => jumpToTab(rec.tab);
 }
 
-/* --- TAB 1: NAKED OPTION BUYING RENDER --- */
+/* --- TAB 1: NAKED OPTION BUYING (CLASSIC IMAGE-3 6-COLUMN TABLE!) --- */
 function renderNakedTab() {
   const liveAll = APP.nakedRanked.filter(c => c.q);
   $('tNakedCnt').textContent = String(liveAll.length);
@@ -1679,66 +1809,24 @@ function renderNakedTab() {
   $('cntNakedHold').textContent = `${liveAll.filter(c => c.naked.verdict === 'WAIT / HOLD' || c.naked.verdict === 'WAIT').length} WAIT/HOLD`;
   $('cntNakedAvoid').textContent = `${liveAll.filter(c => c.naked.verdict === 'AVOID').length} AVOID`;
 
-  const pool = applyUniverseAndSearch(APP.nakedRanked, null);
-  const top5 = pool.slice(0, 5);
-  $('top5NakedContainer').innerHTML = top5.length ? top5.map((c, idx) => {
-    const m = c.naked, o = c.opt, pct = c.stockPct ?? 0;
-    const ta = trafficAction(m, c.frozenLevel, `SL Risk ${fmtRs(m.slLoss)}`);
-    const gttHtml = o && o.nakedReady
-      ? `<div class="gtt-ticket">
-          <div class="gtt-head">
-            <button class="copy-btn" onclick="copyCode('${esc(o.kiteBuy)}')">📋 BUY ${esc(o.kiteBuy)} (LTP ₹${o.qBuy.ltp.toFixed(1)})</button>
-            <button class="btn-xs success" onclick="copyNakedGtt('${esc(c.sym)}')">Copy Kite GTT OCO</button>
-          </div>
-          <div class="gtt-grid">
-            <div class="gtt-box g-ent"><span>1-Leg Entry</span><b>₹${o.gttBuyEntry}</b><br><span class="muted">Cap ₹${o.gttBuyEntryCap}</span></div>
-            <div class="gtt-box g-sl"><span>Kite GTT SL</span><b class="dn">Trig ₹${o.gttBuySlTrigger}</b><br><span class="muted">Lim ₹${o.gttBuySlLimit}</span></div>
-            <div class="gtt-box g-tgt"><span>Kite GTT Tgt</span><b class="up">T1 ₹${o.gttBuyT1}</b><br><span class="muted">T2 ₹${o.gttBuyT2}</span></div>
-          </div>
-          <div class="cost-line">
-            <span><b>Lots (${(APP.capital/100000).toFixed(0)}L):</b> <b class="up">${m.execLots}L</b> (${m.execLots * o.lotSize} qty) · <b>Prem:</b> ${fmtRs(m.premUsed)}</span>
-            <span><b>SL Loss:</b> <b class="dn">${fmtRs(m.slLoss)}</b></span>
-          </div>
-          <div class="cost-line" style="border-top:none;margin-top:2px;padding-top:0;color:#94a3b8;">
-            <span><b>2-Order 2026 Cost:</b> <b class="org">${m.charges ? '₹' + Math.round(m.charges.total) : '—'}</b> (${m.charges ? '+₹' + m.charges.breakevenPts + '/pt BE' : ''})</span>
-            <span><b>Net T1:</b> <b class="up">${fmtRs(m.netT1)}</b> · R:R ${m.rr}:1</span>
-          </div>
-        </div>`
-      : `<div class="gtt-ticket" style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="muted">${o?.kiteBuy ? `${esc(o.kiteBuy)} — tap to fetch live ATM quote & GTT OCO` : 'Option quote pending'}</span>
-          <button class="btn-xs primary" onclick="loadDeepForSym('${esc(c.sym)}')">Load Live Option</button>
-        </div>`;
-
-    return `<div class="pick-box ${ta.cardCls}">
-      <div class="cmd-strip ${ta.cmdCls}"><span>#${idx+1} ${esc(ta.label)}</span><span style="font-weight:700;">${esc(ta.sub)}</span></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-        <div><b style="font-size:14.5px;">${esc(c.sym)}</b> <span class="muted">${esc(c.sector)}</span> ${!c.isNifty50?'<span class="badge b-non50">NON-N50</span>':''} <span class="badge ${c.dir==='LONG'?'b-long':'b-short'}">${c.dir==='LONG'?'BUY CE':'BUY PE'}</span></div>
-        <div class="mono" style="text-align:right;"><b>₹${c.q.ltp.toFixed(2)}</b> <span class="${pct>=0?'up':'dn'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span> ${feedBadge(c.freshInfo.status, c.freshInfo.ageSec)}</div>
-      </div>
-      <div class="kv-4">
-        <div><span>Spot Ent (${c.levelMode})</span><b>${c.frozenLevel?'₹'+c.frozenLevel:'—'}</b></div>
-        <div><span>Spot SL (${esc(c.stopBasis)})</span><b class="dn">${c.stopLevel?'₹'+c.stopLevel:'—'}</b></div>
-        <div><span>Spot T1</span><b class="up">${c.target1?'₹'+c.target1:'—'}</b></div>
-        <div><span>Spot T2</span><b class="up">${c.target2?'₹'+c.target2:'—'}</b></div>
-      </div>
-      ${gttHtml}
-      <div style="display:flex;justify-content:space-between;font-size:11px;"><span class="mono">Score <b>${c.fnoScore}/100</b> · ${esc(c.setup)} (${c.state}) · Checks ${m.passed}/5</span><span class="muted">Alpha ${c.alpha>=0?'+':''}${c.alpha.toFixed(2)}%</span></div>
-    </div>`;
-  }).join('') : '<div class="muted">Connect Worker to rank top 5 naked 1-leg option setups.</div>';
-
   const full = applyUniverseAndSearch(APP.nakedRanked, 'naked');
-  $('nakedTableCnt').textContent = String(full.length);
   const shown = APP.showAllNaked ? full : full.slice(0, CONFIG.initialTableRows);
+
   $('nakedTbody').innerHTML = shown.length ? shown.map(c => {
-    const m = c.naked, o = c.opt, pct = c.stockPct ?? 0, ta = trafficAction(m, c.frozenLevel, `SL ${fmtRs(m.slLoss)}`);
-    const contract = o?.kiteBuy || (c.sym + ' ATM');
-    const open = APP.expandedNaked.has(c.sym);
-    const gttCell = o?.nakedReady
-      ? `<b>${m.execLots}L</b> (${m.execLots*o.lotSize}q) · Ent ₹${o.gttBuyEntry}<br><span class="dn">SL ₹${o.gttBuySlTrigger}</span> · <span class="up">T1 ₹${o.gttBuyT1}</span>`
-      : `<span class="muted">${o?.sessionsDte ? o.sessionsDte+'d DTE' : 'On-demand'}</span><br><button class="btn-xs ghost" onclick="event.stopPropagation();loadDeepForSym('${esc(c.sym)}')">Load Opt</button>`;
-    const costCell = m.charges
-      ? `<b>${fmtRs(m.premUsed)}</b> <span class="muted">prem</span><br><span class="org">Cost ₹${Math.round(m.charges.total)}</span> · SL ${fmtRs(m.slLoss)}`
-      : `<span class="muted">Score ${c.fnoScore}/100</span><br><span class="muted">${esc(c.setup)}</span>`;
+    const m = c.naked, o = c.opt, pct = c.stockPct ?? 0, open = APP.expandedNaked.has(c.sym);
+    const rowCls = (m.verdict === 'EXECUTE NOW' || m.verdict === 'EXECUTE SMALL') ? 'row-exec' : (m.verdict === 'WAIT / HOLD' ? 'row-hold' : '');
+    const contract = o?.kiteBuy || (c.sym + ' JAN ATM');
+    const niceName = o?.strikeLabel || `${c.sym} ATM ${c.dir==='LONG'?'CE':'PE'}`;
+    const optLtpHtml = o?.nakedReady
+      ? `<div class="opt-big">₹${o.qBuy.ltp.toFixed(2)}</div>${feedBadge(o.fBuy.status, o.fBuy.ageSec)}`
+      : `<div class="opt-big muted">--</div><button class="btn-xs primary" onclick="event.stopPropagation();loadDeepForSym('${esc(c.sym)}')">Load Opt</button>`;
+    const tgtHtml = o?.nakedReady
+      ? `<div class="mono"><span class="up"><b>T1 ₹${o.gttBuyT1}</b> / T2 ₹${o.gttBuyT2}</span><br><span class="dn"><b>GTT SL ₹${o.gttBuySlTrigger}</b> (Lim ₹${o.gttBuySlLimit})</span></div><div class="muted mono" style="margin-top:4px;">Spot SL ₹${c.stopLevel ?? '—'} / Tgt ₹${c.target1 ?? '—'}</div>`
+      : `<div class="mono muted">Opt T1/SL: Syncing...</div><div class="mono" style="margin-top:4px;">Spot SL <span class="dn">₹${c.stopLevel ?? '—'}</span><br>Spot Tgt <span class="up">₹${c.target1 ?? '—'}</span></div>`;
+    const execSub = m.verdict === 'EXECUTE NOW' || m.verdict === 'EXECUTE SMALL'
+      ? `<b>${m.execLots} LOT${m.execLots>1?'S':''}</b> (${o ? m.execLots*o.lotSize : '—'} qty) • ${o?.sessionsDte || '—'}d DTE<br>Prem ${fmtRs(m.premUsed)} • 2026 Cost ₹${m.charges ? Math.round(m.charges.total) : '—'}`
+      : (m.failed.length ? `Pending: ${esc(m.failed.slice(0,3).join(', '))}` : `Watch Trigger ₹${c.frozenLevel ?? '—'}`);
+
     let det = '';
     if (open) {
       const gChips = GATES.map(g => `<span class="g-chip ${m.gates[g]?'g-ok':'g-fail'}">${m.gates[g]?'✓':'✗'} ${g}</span>`).join('');
@@ -1746,171 +1834,247 @@ function renderNakedTab() {
       const news = APP.newsCache.get(c.sym);
       det = `<tr class="detail-row"><td colspan="6">
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:5px;">
-          <b>${esc(c.sym)} Naked 1-Leg Breakdown</b>
+          <b>${esc(c.sym)} Full Breakdown</b>
           <div style="display:flex;gap:5px;">
-            ${o?.nakedReady ? `<button class="btn-xs success" onclick="event.stopPropagation();copyNakedGtt('${esc(c.sym)}')">📋 Copy Kite GTT OCO</button>` : ''}
             <button class="btn-xs primary" onclick="event.stopPropagation();loadDeepForSym('${esc(c.sym)}')">Refresh Chart &amp; Opt</button>
             <button class="btn-xs ghost" onclick="event.stopPropagation();fetchNewsForSym('${esc(c.sym)}')">Check News</button>
           </div>
         </div>
-        ${o?.nakedReady ? `<div class="mono" style="font-size:11px;margin-bottom:5px;"><b>2-Order 2026 Cost:</b> ₹${m.charges.total} (Brok ₹40 · STT 0.15% ₹${m.charges.stt} · NSE ₹${m.charges.exchTxn} · Stamp ₹${m.charges.stamp} · GST ₹${m.charges.gst}) · Breakeven +₹${m.charges.breakevenPts}/pt · Net T1 <span class="up">${fmtRs(m.netT1)}</span></div>` : ''}
-        <div style="font-size:11px;"><b>12 Gates:</b><div class="gate-grid">${gChips}</div></div>
-        <div style="font-size:11px;margin-top:4px;"><b>5 Checks (${m.passed}/5):</b><div class="gate-grid">${cChips}</div></div>
+        ${o?.nakedReady ? `<div class="mono" style="font-size:11px;margin-bottom:4px;"><b>2026 Cost (2 Orders):</b> ₹${m.charges.total} (Brok ₹40 · STT ₹${m.charges.stt} · NSE ₹${m.charges.exchTxn} · GST ₹${m.charges.gst}) · Net T1 Profit <span class="up">${fmtRs(m.netT1)}</span> · Max SL Loss <span class="dn">${fmtRs(m.slLoss)}</span></div>` : ''}
+        <div class="gate-grid">${gChips}</div>
+        <div class="gate-grid" style="margin-top:4px;">${cChips}</div>
         ${news ? `<div style="margin-top:5px;font-size:11px;">${news.length ? news.map(n=>`• ${esc(n.title)}`).join('<br>') : 'No headlines.'}</div>` : ''}
       </td></tr>`;
     }
-    return `<tr onclick="toggleNaked('${esc(c.sym)}')" style="cursor:pointer;">
-      <td><b>${esc(c.sym)}</b> <span class="muted">${esc(c.sector)}</span> ${!c.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}<br><button class="copy-btn" onclick="event.stopPropagation();copyCode('${esc(contract)}')">📋 ${esc(contract)}</button></td>
-      <td class="mono"><b>₹${c.q.ltp.toFixed(2)}</b><br><span class="${pct>=0?'up':'dn'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span></td>
-      <td class="mono">Ent: <b>${c.frozenLevel?'₹'+c.frozenLevel:'—'}</b> · <span class="dn">SL: ${c.stopLevel?'₹'+c.stopLevel:'—'}</span><br><span class="up">T1: ${c.target1?'₹'+c.target1:'—'} · T2: ${c.target2?'₹'+c.target2:'—'}</span></td>
-      <td class="mono">${gttCell}</td>
-      <td class="mono">${costCell}</td>
-      <td><span class="badge ${ta.badgeCls}">${esc(ta.label)}</span><br>${feedBadge(c.freshInfo.status, c.freshInfo.ageSec)} <span class="muted">${esc(ta.sub)}</span></td>
+
+    return `<tr class="${rowCls}" onclick="toggleNaked('${esc(c.sym)}')" style="cursor:pointer;">
+      <td class="col-code">
+        <div style="display:flex;gap:5px;align-items:center;margin-bottom:5px;">
+          <span class="${c.dir==='LONG'?'b-ce':'b-pe'}">${c.dir==='LONG'?'CE':'PE'}</span>
+          ${!c.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}
+        </div>
+        ${primePill(c.surety, c.setup, c.isCircuit)}
+        <div class="contract-name">${esc(niceName)}</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:5px;">
+          <button class="copy-green" onclick="event.stopPropagation();copyCode('${esc(contract)}')">📋 Copy</button>
+          <button class="track-btn" onclick="event.stopPropagation();quickTrackContract('${esc(contract)}','${esc(c.sym)}',${o?.qBuy?.ltp||0},${o?.lotSize||0})">+ Track</button>
+        </div>
+        <div class="muted mono">Lot ${o?.lotSize || '—'} • ${o?.sessionsDte ? o.sessionsDte+'d DTE' : esc(c.sector)}</div>
+      </td>
+      <td class="col-ltp">${optLtpHtml}</td>
+      <td class="col-surety">${suretyCell(c.surety)}</td>
+      <td class="col-exec">
+        ${execPillHtml(m.verdict, c.dir, c.isCircuit)}
+        <div class="mono muted" style="margin-top:6px;line-height:1.45;">${execSub}</div>
+      </td>
+      <td class="col-tgt">${tgtHtml}</td>
+      <td class="col-spot">
+        <div class="mono" style="font-size:13px;"><b>Spot ₹${c.q.ltp.toFixed(2)}</b> <span class="${pct>=0?'up':'dn'}">(${pct>=0?'+':''}${pct.toFixed(2)}%)</span></div>
+        <div class="muted" style="margin-top:4px;line-height:1.45;">${esc(c.thesis)}</div>
+      </td>
     </tr>` + det;
   }).join('') : '<tr><td colspan="6" class="muted">No stocks matching filter.</td></tr>';
+
   $('nakedMoreRow').style.display = (full.length > CONFIG.initialTableRows && !APP.showAllNaked) ? 'block' : 'none';
   $('btnShowAllNaked').textContent = `Show All ${full.length} F&O Stocks`;
 }
 
-/* --- TAB 2: HEDGED SPREADS RENDER --- */
+/* --- TAB 2: HEDGED SPREADS (CLASSIC 6-COLUMN TABLE!) --- */
 function renderHedgeTab() {
   const liveAll = APP.hedgeRanked.filter(c => c.q);
   $('cntHedgeExec').textContent = `${liveAll.filter(c => c.hedge.verdict === 'EXECUTE NOW' || c.hedge.verdict === 'EXECUTE SMALL').length} EXECUTE`;
   $('cntHedgeHold').textContent = `${liveAll.filter(c => c.hedge.verdict === 'WAIT / HOLD' || c.hedge.verdict === 'WAIT').length} WAIT/HOLD`;
-  $('cntHedgeAvoid').textContent = `${liveAll.filter(c => c.hedge.verdict === 'AVOID').length} AVOID`;
-
-  const pool = applyUniverseAndSearch(APP.hedgeRanked, null);
-  const top5 = pool.slice(0, 5);
-  $('top5HedgeContainer').innerHTML = top5.length ? top5.map((c, idx) => {
-    const m = c.hedge, o = c.opt, pct = c.stockPct ?? 0;
-    const ta = trafficAction(m, c.frozenLevel, `Max Risk ${fmtRs(m.maxLoss)}`);
-    const basketHtml = o && o.hedgeReady
-      ? `<div class="gtt-ticket">
-          <div class="gtt-head">
-            <div style="display:flex;gap:4px;flex-wrap:wrap;">
-              <button class="copy-btn" onclick="copyCode('${esc(o.kiteBuy)}')">1️⃣ BUY ${esc(o.kiteBuy)} ₹${o.qBuy.ltp.toFixed(1)}</button>
-              <button class="copy-btn" onclick="copyCode('${esc(o.kiteSell)}')">2️⃣ SELL ${esc(o.kiteSell)} ₹${o.qSell.ltp.toFixed(1)}</button>
-            </div>
-            <button class="btn-xs warn-btn" onclick="copyHedgeBasket('${esc(c.sym)}')">Copy Kite Basket</button>
-          </div>
-          <div class="gtt-grid">
-            <div class="gtt-box g-ent"><span>Net Debit</span><b>₹${o.netDebit}</b><br><span class="muted">Cap ₹${o.bracketHigh}</span></div>
-            <div class="gtt-box g-sl"><span>Spread SL</span><b class="dn">₹${o.spreadStop}</b><br><span class="muted">Spot SL ₹${c.stopLevel}</span></div>
-            <div class="gtt-box g-tgt"><span>Spread Target</span><b class="up">₹${o.spreadTarget}</b><br><span class="muted">Width ₹${o.width}</span></div>
-          </div>
-          <div class="cost-line">
-            <span><b>Lots (${(APP.capital/100000).toFixed(0)}L):</b> <b class="up">${m.execLots}L</b> (${m.execLots*o.lotSize}q) · <b>Cap:</b> ${fmtRs(m.capUsed)}</span>
-            <span><b>4-Ord Cost:</b> <b class="org">${m.charges?'₹'+Math.round(m.charges.total):'—'}</b> · <b>Net Tgt:</b> <b class="up">${fmtRs(m.netTgt)}</b></span>
-          </div>
-          <div class="basket-note"><b>Kite Basket Exit:</b> Square off <b>SELL leg (${esc(o.kiteSell)}) FIRST</b>, then close BUY leg — avoids margin penalty.</div>
-        </div>`
-      : `<div class="gtt-ticket" style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="muted">Tap to load both BUY &amp; SELL option legs + 4-order cost</span>
-          <button class="btn-xs primary" onclick="loadDeepForSym('${esc(c.sym)}')">Load Spread Legs</button>
-        </div>`;
-    return `<div class="pick-box ${ta.cardCls}">
-      <div class="cmd-strip ${ta.cmdCls}"><span>#${idx+1} ${esc(ta.label)}</span><span>${esc(ta.sub)}</span></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div><b style="font-size:14.5px;">${esc(c.sym)}</b> <span class="muted">${esc(c.sector)}</span> ${!c.isNifty50?'<span class="badge b-non50">NON-N50</span>':''} <span class="badge ${c.dir==='LONG'?'b-long':'b-short'}">${c.dir==='LONG'?'BULL CALL':'BEAR PUT'}</span></div>
-        <div class="mono"><b>₹${c.q.ltp.toFixed(2)}</b> <span class="${pct>=0?'up':'dn'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span> ${feedBadge(c.freshInfo.status, c.freshInfo.ageSec)}</div>
-      </div>
-      <div class="kv-4">
-        <div><span>Spot Ent</span><b>${c.frozenLevel?'₹'+c.frozenLevel:'—'}</b></div>
-        <div><span>Spot SL</span><b class="dn">${c.stopLevel?'₹'+c.stopLevel:'—'}</b></div>
-        <div><span>Spot T1</span><b class="up">${c.target1?'₹'+c.target1:'—'}</b></div>
-        <div><span>R:R (Spread)</span><b class="up">${m.rr}:1</b></div>
-      </div>
-      ${basketHtml}
-    </div>`;
-  }).join('') : '<div class="muted">Connect Worker to load hedged spreads.</div>';
 
   const full = applyUniverseAndSearch(APP.hedgeRanked, 'hedge');
-  $('hedgeTableCnt').textContent = String(full.length);
   $('hedgeTbody').innerHTML = full.slice(0, 60).map(c => {
-    const m = c.hedge, o = c.opt, pct = c.stockPct ?? 0, ta = trafficAction(m, c.frozenLevel, `Risk ${fmtRs(m.maxLoss)}`);
-    const open = APP.expandedHedge.has(c.sym);
-    const legCell = o?.hedgeReady
-      ? `<b>₹${o.netDebit}</b> (${m.execLots}L)<br><span class="dn">SL ₹${o.spreadStop}</span> · <span class="up">Tgt ₹${o.spreadTarget}</span>`
-      : `<button class="btn-xs ghost" onclick="event.stopPropagation();loadDeepForSym('${esc(c.sym)}')">Load Spread</button>`;
-    const costCell = m.charges ? `<b>${fmtRs(m.capUsed)}</b><br><span class="org">Cost ₹${Math.round(m.charges.total)}</span> · Net <span class="up">${fmtRs(m.netTgt)}</span>` : `<span class="muted">Score ${c.fnoScore}/100</span>`;
-    let det = '';
-    if (open) {
-      const gChips = GATES.map(g => `<span class="g-chip ${m.gates[g]?'g-ok':'g-fail'}">${m.gates[g]?'✓':'✗'} ${g}</span>`).join('');
-      det = `<tr class="detail-row"><td colspan="6">
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:5px;">
-          <b>${esc(c.sym)} 2-Leg Basket Details</b>
-          ${o?.hedgeReady ? `<button class="btn-xs warn-btn" onclick="event.stopPropagation();copyHedgeBasket('${esc(c.sym)}')">📋 Copy Kite Basket</button>` : ''}
-        </div>
-        ${o?.hedgeReady ? `<div class="mono" style="font-size:11px;margin-bottom:4px;">Row 1 BUY ${esc(o.kiteBuy)} (₹${o.qBuy.ltp.toFixed(1)}) → Row 2 SELL ${esc(o.kiteSell)} (₹${o.qSell.ltp.toFixed(1)}) · 4-Order Cost ₹${m.charges.total} (Brok ₹80 · STT ₹${m.charges.stt} · NSE ₹${m.charges.exchTxn} · GST ₹${m.charges.gst})</div>` : ''}
-        <div class="gate-grid">${gChips}</div>
-      </td></tr>`;
-    }
-    return `<tr onclick="toggleHedge('${esc(c.sym)}')" style="cursor:pointer;">
-      <td><b>${esc(c.sym)}</b> ${!c.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}<br><span class="muted mono">${o?.kiteBuy ? esc(o.kiteBuy)+' / '+esc(o.kiteSell) : esc(c.sector)}</span></td>
-      <td class="mono"><b>₹${c.q.ltp.toFixed(2)}</b><br><span class="${pct>=0?'up':'dn'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span></td>
-      <td class="mono">Ent: <b>${c.frozenLevel?'₹'+c.frozenLevel:'—'}</b> · <span class="dn">SL: ${c.stopLevel?'₹'+c.stopLevel:'—'}</span><br><span class="up">T1: ${c.target1?'₹'+c.target1:'—'} · T2: ${c.target2?'₹'+c.target2:'—'}</span></td>
-      <td class="mono">${legCell}</td>
-      <td class="mono">${costCell}</td>
-      <td><span class="badge ${ta.badgeCls}">${esc(ta.label)}</span><br>${feedBadge(c.freshInfo.status, c.freshInfo.ageSec)} <span class="muted">${esc(ta.sub)}</span></td>
-    </tr>` + det;
+    const m = c.hedge, o = c.opt, pct = c.stockPct ?? 0;
+    const rowCls = (m.verdict === 'EXECUTE NOW' || m.verdict === 'EXECUTE SMALL') ? 'row-exec' : (m.verdict === 'WAIT / HOLD' ? 'row-hold' : '');
+    const buyStr = o?.kiteBuy || (c.sym + ' ATM'), sellStr = o?.kiteSell || '';
+    const basketTxt = `ROW1 BUY ${buyStr} | ROW2 SELL ${sellStr}`;
+    const debitHtml = o?.hedgeReady
+      ? `<div class="opt-big">₹${o.netDebit}</div>${feedBadge(o.fBuy.status, o.fBuy.ageSec)}`
+      : `<div class="opt-big muted">--</div><button class="btn-xs primary" onclick="event.stopPropagation();loadDeepForSym('${esc(c.sym)}')">Load Legs</button>`;
+    const tgtHtml = o?.hedgeReady
+      ? `<div class="mono"><span class="up"><b>Tgt ₹${o.spreadTarget}</b> (Net ${fmtRs(m.netTgt)})</span><br><span class="dn"><b>Spread SL ₹${o.spreadStop}</b></span></div><div class="muted mono" style="margin-top:4px;">Spot SL ₹${c.stopLevel ?? '—'} · 4-Ord Cost ₹${m.charges ? Math.round(m.charges.total) : '—'}</div>`
+      : `<div class="mono muted">Spread SL/Tgt: Syncing...</div><div class="mono" style="margin-top:4px;">Spot SL ₹${c.stopLevel ?? '—'}</div>`;
+    return `<tr class="${rowCls}">
+      <td class="col-code">
+        <span class="${c.dir==='LONG'?'b-ce':'b-pe'}">${c.dir==='LONG'?'BULL CALL':'BEAR PUT'}</span>
+        ${primePill(c.surety, c.setup, c.isCircuit)}
+        <div class="contract-name">1️⃣ BUY ${esc(o?.strikeLabel || buyStr)}<br><span class="muted">2️⃣ SELL ${esc(o?.sellStrikeLabel || sellStr)}</span></div>
+        <button class="copy-green" onclick="copyCode('${esc(basketTxt)}')">📋 Copy Basket</button>
+      </td>
+      <td class="col-ltp">${debitHtml}</td>
+      <td class="col-surety">${suretyCell(c.surety)}</td>
+      <td class="col-exec">
+        ${execPillHtml(m.verdict, c.dir, c.isCircuit)}
+        <div class="mono muted" style="margin-top:6px;">${m.execLots}L (${o?m.execLots*o.lotSize:'—'}q) • Cap ${fmtRs(m.capUsed)}<br>Exit SELL leg FIRST!</div>
+      </td>
+      <td class="col-tgt">${tgtHtml}</td>
+      <td class="col-spot">
+        <div class="mono"><b>Spot ₹${c.q.ltp.toFixed(2)}</b> <span class="${pct>=0?'up':'dn'}">(${pct>=0?'+':''}${pct.toFixed(2)}%)</span></div>
+        <div class="muted" style="margin-top:4px;">${esc(c.thesis)}</div>
+      </td>
+    </tr>`;
   }).join('') || '<tr><td colspan="6" class="muted">No hedged setups loaded.</td></tr>';
 }
 
-/* --- TABS 3, 4, 5: BTST F&O, CASH INTRADAY, BTST CASH --- */
-function renderOtherStrategyTabs() {
+/* --- TAB 3: BTST F&O (CLASSIC IMAGE-3 6-COL TABLE WITH EXACT STRIKE & +TRACK!) --- */
+function renderBtstFnoTab() {
   const vixBlk = APP.regime.vix !== null && APP.regime.vix > CONFIG.vixBtstBlock;
-
-  // Tab 3: BTST F&O
-  $('btstFnoWinBadge').textContent = isBtstWindow() ? 'BTST F&O WINDOW OPEN' : 'Window: 15:00–15:20 IST';
+  $('btstFnoWinBadge').textContent = isBtstWindow() ? 'BTST F&O WINDOW OPEN' : 'Window: 14:45–15:29 IST';
   $('btstFnoGuardBox').innerHTML = vixBlk ? `<div class="banner danger">🔴 AVOID OVERNIGHT F&amp;O — India VIX ${APP.regime.vix.toFixed(2)} &gt; 18.</div>` : '';
+
   const bfPool = APP.btstFnoResults.filter(x => (APP.uniFilter === 'ALL' || (APP.uniFilter === 'NON50' ? !x.isNifty50 : x.isNifty50)) && (!APP.search || x.sym.includes(APP.search)));
-  $('btstFnoTbody').innerHTML = bfPool.slice(0, 30).map(b => {
-    const bCls = b.signal === 'EXECUTE NOW' ? 'b-exec' : b.signal === 'WAIT / HOLD' ? 'b-hold' : 'b-avoid';
-    const optTxt = b.opt?.kiteBuy
-      ? (b.mode === 'HEDGED SPREAD' ? `BUY ${esc(b.opt.kiteBuy)}<br>SELL ${esc(b.opt.kiteSell)} (${b.lots}L)` : `BUY ${esc(b.opt.kiteBuy)} (${b.lots}L)`)
-      : `<button class="btn-xs ghost" onclick="loadDeepForSym('${esc(b.sym)}')">Load Opt</button>`;
-    return `<tr>
-      <td><b>${esc(b.sym)}</b> ${!b.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}<br><span class="badge ${b.mode==='HEDGED SPREAD'?'b-wait':'b-long'}">${b.mode}</span></td>
-      <td class="mono">₹${b.ltp.toFixed(2)} <span class="${b.pct>=0?'up':'dn'}">(${b.pct>=0?'+':''}${b.pct.toFixed(2)}%)</span><br><span class="muted">Close Str: ${b.dirPos}%</span></td>
-      <td class="mono"><b>${b.bfScore}/100</b></td>
-      <td class="mono">${optTxt}</td>
-      <td class="mono"><span class="dn">Spot SL ₹${b.spotSl ?? '—'}</span><br><span class="up">T1 ₹${b.t1 ?? '—'} / T2 ₹${b.t2 ?? '—'}</span></td>
-      <td><span class="badge ${bCls}">${b.signal}</span><br><span class="muted">Exit 09:20–09:45 AM if gap fails</span></td>
+  $('tBtstFnoCnt').textContent = String(bfPool.filter(x => x.signal === 'EXECUTE NOW' || x.signal === 'WAIT / HOLD').length);
+  $('cntBtstFnoExec').textContent = `${bfPool.filter(x => x.signal === 'EXECUTE NOW').length} EXECUTE`;
+  $('cntBtstFnoHold').textContent = `${bfPool.filter(x => x.signal === 'WAIT / HOLD').length} WAIT/HOLD`;
+
+  $('btstFnoTbody').innerHTML = bfPool.slice(0, 40).map((b, idx) => {
+    const o = b.opt, isHedge = b.mode === 'HEDGED SPREAD';
+    const rowCls = b.signal === 'EXECUTE NOW' ? 'row-exec' : (b.signal === 'WAIT / HOLD' ? 'row-hold' : '');
+    const contract = o?.kiteBuy || (b.sym + ' JAN ATM');
+    const niceName = o?.strikeLabel || `${b.sym} JAN ATM ${b.dir==='LONG'?'CE':'PE'}`;
+    const optLtpHtml = o?.nakedReady
+      ? `<div class="opt-big">₹${o.qBuy.ltp.toFixed(2)}</div>${feedBadge(o.fBuy.status, o.fBuy.ageSec)}`
+      : `<div class="opt-big muted">--</div><button class="btn-xs primary" onclick="loadDeepForSym('${esc(b.sym)}')">Load Opt</button>`;
+    const tgtHtml = o?.nakedReady
+      ? `<div class="mono"><span class="up"><b>T1 ₹${o.gttBuyT1}</b> / T2 ₹${o.gttBuyT2}</span><br><span class="dn"><b>GTT SL ₹${o.gttBuySlTrigger}</b></span></div><div class="muted mono" style="margin-top:4px;">Spot SL ₹${b.spotSl ?? '—'} / Tgt ₹${b.t1 ?? '—'}</div>`
+      : `<div class="mono muted">Opt T1/SL: Tap Load Opt</div><div class="mono" style="margin-top:4px;">Spot SL <span class="dn">₹${b.spotSl ?? '—'}</span> / Tgt <span class="up">₹${b.t1 ?? '—'}</span></div>`;
+
+    return `<tr class="${rowCls}">
+      <td class="col-code">
+        <div style="display:flex;gap:5px;align-items:center;margin-bottom:5px;">
+          <span class="${b.dir==='LONG'?'b-ce':'b-pe'}">${b.dir==='LONG'?'CE':'PE'}</span>
+          <span class="badge ${isHedge?'b-wait':'b-live'}">${b.mode}</span>
+          ${!b.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}
+        </div>
+        ${primePill(b.bfScore, 'BTST', b.isCircuit)}
+        <div class="contract-name">${esc(niceName)}</div>
+        ${isHedge && o?.sellStrikeLabel ? `<div class="muted mono" style="margin-bottom:4px;">Hedge SELL: ${esc(o.sellStrikeLabel)}</div>` : ''}
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:5px;">
+          <button class="copy-green" onclick="copyCode('${esc(contract)}')">📋 Copy</button>
+          <button class="track-btn" onclick="quickTrackContract('${esc(contract)}','${esc(b.sym)}',${o?.qBuy?.ltp||0},${o?.lotSize||0})">+ Track</button>
+        </div>
+        <div class="muted mono">Lot ${o?.lotSize || '—'} • ${o?.sessionsDte || '—'}d DTE</div>
+      </td>
+      <td class="col-ltp">${optLtpHtml}</td>
+      <td class="col-surety">${suretyCell(b.bfScore)}</td>
+      <td class="col-exec">
+        ${execPillHtml(b.signal, b.dir, b.isCircuit)}
+        <div class="mono muted" style="margin-top:6px;">#${idx+1} BTST • <b>${b.lots > 0 ? b.lots + ' LOT(S)' : '1 LOT MAX'}</b><br>Close Str ${b.dirPos}% • Exit 09:20–09:45 if weak</div>
+      </td>
+      <td class="col-tgt">${tgtHtml}</td>
+      <td class="col-spot">
+        <div class="mono" style="font-size:13px;"><b>Spot ₹${b.ltp.toFixed(2)}</b> <span class="${b.pct>=0?'up':'dn'}">(${b.pct>=0?'+':''}${b.pct.toFixed(2)}%)</span></div>
+        <div class="muted" style="margin-top:4px;line-height:1.45;">${esc(b.thesis)}</div>
+      </td>
     </tr>`;
   }).join('') || '<tr><td colspan="6" class="muted">Connect Worker to score BTST F&amp;O.</td></tr>';
+}
 
-  // Tab 4: Cash Intraday
+/* --- TAB 4: MY ACTIVE F&O & GTT TRACKER (SYNCED LIVE!) --- */
+function renderMyPortTab() {
+  let totCap = 0, totPnl = 0, unprotectedCount = 0;
+  const rowsHtml = APP.trackedPositions.map(tp => {
+    const rec = resolveTrackedContract(tp.code);
+    const qOpt = rec ? APP.quotes.get(rec.token) : null;
+    const fOpt = quoteFreshness(qOpt, true);
+    const eq = APP.master?.eqBySym?.[tp.sym];
+    const qSpot = eq ? APP.quotes.get(eq.token) : null;
+    const ltp = qOpt?.ltp ?? tp.lastLtp ?? tp.avg;
+    if (qOpt?.ltp) tp.lastLtp = qOpt.ltp;
+
+    const avg = tp.avg > 0 ? tp.avg : ltp;
+    const cap = avg * tp.qty;
+    const pnl = (ltp - avg) * tp.qty;
+    const pct = avg > 0 ? ((ltp - avg) / avg) * 100 : 0;
+    totCap += cap; totPnl += pnl;
+
+    // Auto-calculate dip-safe SL & optimistic +35-40% Target if user added a brand-new contract
+    const recSl = tp.recSl || roundTick(ltp * 0.74);
+    const recSlLim = tp.recSlLim || roundTick(recSl * 0.975);
+    const recTgt = tp.recTgt || roundTick(Math.max(avg * 1.38, ltp * 1.35));
+    const slPnl = (recSl - avg) * tp.qty;
+    const tgtPnl = (recTgt - avg) * tp.qty;
+
+    const gttGap = tp.qty - (tp.curGttQty || 0);
+    if (gttGap > 0) unprotectedCount++;
+    const gttStatusHtml = gttGap === tp.qty
+      ? `<div class="exec-pill ep-avoid">⚠ NO GTT SET</div><div class="muted mono" style="margin-top:5px;">All ${tp.qty} qty unprotected!</div>`
+      : gttGap > 0
+        ? `<div class="exec-pill ep-avoid">⚠ ${gttGap}/${tp.qty} UNPROTECTED</div><div class="muted mono" style="margin-top:5px;">Active GTT: ${tp.curGttQty} qty<br>SL ₹${tp.curSl} / Tgt ₹${tp.curTgt}</div>`
+        : `<div class="exec-pill ep-exec">✓ GTT ACTIVE (${tp.curGttQty}/${tp.qty})</div><div class="muted mono" style="margin-top:5px;">Current: SL ₹${tp.curSl} / Tgt ₹${tp.curTgt}</div>`;
+
+    const copyGttTxt = `KITE GTT OCO | ${tp.code} | SELL Qty ${tp.qty} | SL Trig ₹${recSl} / Lim ₹${recSlLim} | Target ₹${recTgt}`;
+
+    return `<tr class="${gttGap > 0 ? 'row-hold' : 'row-exec'}">
+      <td class="col-code">
+        <span class="${tp.type==='PE'?'b-pe':'b-ce'}">${tp.type || 'CE'}</span>
+        <div class="contract-name">${esc(tp.code)}</div>
+        <div class="mono muted">Qty <b>${tp.qty}</b> • Avg <b>₹${avg.toFixed(2)}</b><br>Capital ${fmtRs(cap)}</div>
+        <div style="display:flex;gap:5px;margin-top:6px;">
+          <button class="copy-green" onclick="copyCode('${esc(tp.code)}')">📋 Code</button>
+          <button class="btn-xs danger" onclick="removeTracked('${esc(tp.code)}')">Remove</button>
+        </div>
+      </td>
+      <td class="col-ltp">
+        <div class="opt-big">${ltp > 0 ? '₹' + ltp.toFixed(2) : '--'}</div>
+        <div class="mono ${pnl>=0?'up':'dn'}" style="font-weight:900;font-size:13px;">${pnl>=0?'+':''}${fmtRs(pnl)} (${pct>=0?'+':''}${pct.toFixed(1)}%)</div>
+        <div style="margin-top:4px;">${qOpt ? feedBadge(fOpt.status, fOpt.ageSec) : '<span class="ref-box">Connect for Live LTP</span>'}</div>
+      </td>
+      <td class="col-exec">${gttStatusHtml}</td>
+      <td class="col-tgt">
+        <div class="mono">
+          <span class="dn"><b>SL Trig ₹${recSl}</b> (Lim ₹${recSlLim})</span><br>
+          <span class="muted">At SL: ${fmtRs(slPnl)}</span><br>
+          <span class="up"><b>Target ₹${recTgt}</b> (+${avg>0?(((recTgt-avg)/avg)*100).toFixed(0):'35'}%)</span><br>
+          <span class="up">At Tgt: +${fmtRs(tgtPnl)}</span>
+        </div>
+        <button class="btn-xs primary" style="margin-top:5px;" onclick="copyCode('${esc(copyGttTxt)}')">📋 Copy GTT</button>
+      </td>
+      <td class="col-spot">
+        <div class="mono">${qSpot ? `<b>Spot ₹${qSpot.ltp.toFixed(2)}</b>` : `<b>${esc(tp.sym)}</b>`}</div>
+        <div class="muted" style="margin-top:4px;line-height:1.45;">${esc(tp.note || 'Monitor morning 09:15–09:30 dip; trail SL to cost once option gains +20%.')}</div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  $('myPortTbody').innerHTML = rowsHtml || '<tr><td colspan="5" class="muted">No contracts tracked. Paste a code above or tap + Track on any scanner row.</td></tr>';
+  $('myPortSummary').innerHTML = `Deployed: ${fmtRs(totCap)} · Live P&amp;L: <span class="${totPnl>=0?'up':'dn'}">${totPnl>=0?'+':''}${fmtRs(totPnl)}</span>`;
+  $('myPortAlertBox').innerHTML = unprotectedCount > 0
+    ? `<div class="banner danger"><b>⚠ GTT Protection Alert:</b> ${unprotectedCount} open position(s) have missing or partial GTT coverage. Place/update Kite OCO GTTs before 09:15 AM!</div>`
+    : `<div class="banner info"><b>✓ All Tracked Positions Covered:</b> Every active contract has full GTT protection.</div>`;
+}
+
+function renderCashTabs() {
+  const vixBlk = APP.regime.vix !== null && APP.regime.vix > CONFIG.vixBtstBlock;
   const ciPool = APP.cashIntraResults.filter(x => (APP.uniFilter === 'ALL' || (APP.uniFilter === 'NON50' ? !x.isNifty50 : x.isNifty50)) && (!APP.search || x.sym.includes(APP.search)));
   $('cntCashExec').textContent = `${ciPool.filter(x => x.cSignal === 'EXECUTE NOW').length} EXECUTE`;
   $('cntCashHold').textContent = `${ciPool.filter(x => x.cSignal === 'WAIT / HOLD').length} WAIT/HOLD`;
   $('cashIntraTbody').innerHTML = ciPool.slice(0, 40).map(c => {
-    const bCls = c.cSignal === 'EXECUTE NOW' ? 'b-exec' : c.cSignal === 'WAIT / HOLD' ? 'b-hold' : 'b-avoid';
     const pct = c.stockPct ?? 0;
-    return `<tr>
-      <td><b>${esc(c.sym)}</b> <span class="muted">${esc(c.sector)}</span> ${!c.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}<br><span class="badge ${c.dir==='LONG'?'b-long':'b-short'}">${c.dir==='LONG'?'BUY CASH':'SHORT MIS'}</span></td>
+    return `<tr class="${c.cSignal==='EXECUTE NOW'?'row-exec':''}">
+      <td><b>${esc(c.sym)}</b> <span class="muted">${esc(c.sector)}</span> ${!c.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}<br><span class="${c.dir==='LONG'?'b-ce':'b-pe'}">${c.dir==='LONG'?'BUY CASH':'SHORT MIS'}</span></td>
       <td class="mono"><b>₹${c.q.ltp.toFixed(2)}</b><br><span class="${pct>=0?'up':'dn'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span></td>
+      <td>${suretyCell(c.surety)}</td>
+      <td>${execPillHtml(c.cSignal, c.dir, c.isCircuit)}</td>
       <td class="mono">Ent <b>₹${c.frozenLevel ?? '—'}</b> · <span class="dn">SL ₹${c.stopLevel ?? '—'}</span><br><span class="up">T1 ₹${c.target1 ?? '—'} · T2 ₹${c.target2 ?? '—'}</span></td>
-      <td class="mono"><b>${c.cQty} shares</b><br><span class="muted">Val ${fmtRs(c.cVal)} · T1 +${fmtRs(c.cNetT1)}</span></td>
-      <td class="mono"><b>${c.fnoScore}/100</b><br><span class="muted">${esc(c.setup)} (${c.state})</span></td>
-      <td><span class="badge ${bCls}">${c.cSignal}</span><br>${feedBadge(c.freshInfo.status, c.freshInfo.ageSec)}</td>
+      <td class="mono"><b>${c.cQty} shares</b><br><span class="muted">Val ${fmtRs(c.cVal)}</span></td>
     </tr>`;
   }).join('') || '<tr><td colspan="6" class="muted">Connect Worker to scan Cash Intraday.</td></tr>';
 
-  // Tab 5: BTST Cash
-  $('btstWindowBadge').textContent = isBtstWindow() ? 'BTST CASH WINDOW OPEN' : 'Window: 15:00–15:20 IST';
+  $('btstWindowBadge').textContent = isBtstWindow() ? 'BTST CASH WINDOW OPEN' : 'Window: 14:45–15:29 IST';
   $('btstGuardBox').innerHTML = vixBlk ? `<div class="banner danger">🔴 AVOID OVERNIGHT BTST — India VIX ${APP.regime.vix.toFixed(2)} &gt; 18.</div>` : '';
   const bcPool = APP.btstCashResults.filter(x => (APP.uniFilter === 'ALL' || (APP.uniFilter === 'NON50' ? !x.isNifty50 : x.isNifty50)) && (!APP.search || x.sym.includes(APP.search)));
-  $('btstTbody').innerHTML = bcPool.slice(0, 30).map(b => {
-    const bCls = b.signal === 'EXECUTE NOW' ? 'b-exec' : b.signal === 'WAIT / HOLD' ? 'b-hold' : 'b-avoid';
-    return `<tr>
-      <td><b>${esc(b.sym)}</b> <span class="muted">${esc(b.sector)}</span> ${!b.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}</td>
-      <td class="mono">₹${b.ltp.toFixed(2)} <span class="${b.pct>=0?'up':'dn'}">(${b.pct>=0?'+':''}${b.pct.toFixed(2)}%)</span></td>
-      <td class="mono"><b>${b.btstScore}/100</b></td>
-      <td class="mono">${b.closePos}%</td>
-      <td class="mono"><b>${b.qty} qty</b> · <span class="dn">SL ₹${b.stop}</span> · <span class="up">T1 ₹${b.t1} / T2 ₹${b.t2}</span></td>
-      <td><span class="badge ${bCls}">${b.signal}</span> <span class="muted">${esc(b.gapNote)}</span></td>
-    </tr>`;
-  }).join('') || '<tr><td colspan="6" class="muted">Connect Worker to score BTST Cash.</td></tr>';
+  $('btstTbody').innerHTML = bcPool.slice(0, 30).map(b => `<tr>
+    <td><b>${esc(b.sym)}</b> <span class="muted">${esc(b.sector)}</span> ${!b.isNifty50?'<span class="badge b-non50">NON-N50</span>':''}</td>
+    <td class="mono"><b>₹${b.ltp.toFixed(2)}</b><br><span class="${b.pct>=0?'up':'dn'}">${b.pct>=0?'+':''}${b.pct.toFixed(2)}%</span></td>
+    <td>${suretyCell(b.btstScore)}</td>
+    <td>${execPillHtml(b.signal, 'LONG', b.isCircuit)}</td>
+    <td class="mono"><b>${b.qty} qty</b> · <span class="dn">SL ₹${b.stop}</span><br><span class="up">T1 ₹${b.t1} / T2 ₹${b.t2}</span></td>
+    <td class="muted">${esc(b.gapNote)}</td>
+  </tr>`).join('') || '<tr><td colspan="6" class="muted">Connect Worker to score BTST Cash.</td></tr>';
 }
 
 function updateCostCalcUI() {
@@ -1918,60 +2082,48 @@ function updateCostCalcUI() {
   const bIn = Math.max(0, +$('ccBuyIn').value || 0), bOut = Math.max(0, +$('ccBuyOut').value || 0);
   const sIn = legs === 2 ? Math.max(0, +$('ccSellIn').value || 0) : 0, sOut = legs === 2 ? Math.max(0, +$('ccSellOut').value || 0) : 0;
   const chg = calcOptionCharges({ buyTurnover: (bIn + sOut) * qty, sellTurnover: (bOut + sIn) * qty, orders: legs === 2 ? 4 : 2, qty });
-  const gross = ((bOut - bIn) + (sIn - sOut)) * qty, net = gross - chg.total, netCap = Math.max(0, (bIn - sIn) * qty);
-  $('ccResultBox').innerHTML = `
-    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-      <span><b>Gross P&amp;L:</b> <span class="${gross>=0?'up':'dn'}">${fmtRs(gross)}</span></span>
-      <span><b>Total 2026 Charges:</b> <b class="org">₹${chg.total.toFixed(2)}</b> (+₹${chg.breakevenPts}/pt BE)</span>
-      <span><b>Net P&amp;L:</b> <b class="${net>=0?'up':'dn'}">${fmtRs(net)}</b></span>
-    </div>
-    <div class="muted">Brokerage (${legs===2?4:2}×₹20): ₹${chg.brokerage} · STT (0.15% Sell): ₹${chg.stt} · NSE Txn (0.03553%): ₹${chg.exchTxn} · SEBI: ₹${chg.sebi} · Stamp (0.003% Buy): ₹${chg.stamp} · GST (18%): ₹${chg.gst} · Deployed: ${fmtRs(netCap)}</div>`;
+  const gross = ((bOut - bIn) + (sIn - sOut)) * qty, net = gross - chg.total;
+  $('ccResultBox').innerHTML = `Gross: <b class="${gross>=0?'up':'dn'}">${fmtRs(gross)}</b> · 2026 Charges: <b class="org">₹${chg.total.toFixed(2)}</b> (+₹${chg.breakevenPts}/pt BE) · Net: <b class="${net>=0?'up':'dn'}">${fmtRs(net)}</b><br><span class="muted">Brok ₹${chg.brokerage} · STT 0.15% ₹${chg.stt} · NSE ₹${chg.exchTxn} · Stamp ₹${chg.stamp} · GST ₹${chg.gst}</span>`;
 }
 
 function renderAll() {
   updateHeaderMetrics();
   renderNakedTab();
   renderHedgeTab();
-  renderOtherStrategyTabs();
+  renderBtstFnoTab();
+  renderMyPortTab();
+  renderCashTabs();
   updateCostCalcUI();
-  $('journalTbody').innerHTML = [...APP.journal].reverse().slice(0, 40).map(r => `<tr><td class="mono">${esc(r.date)}</td><td><b>${esc(r.sym)}</b></td><td>${esc(r.setup)}</td><td class="mono">${r.lots}</td><td class="mono org">${r.charges ? '₹'+Math.round(r.charges) : '—'}</td><td class="mono" style="color:${r.netPnl>=0?'#34d399':'#f87171'}">${fmtRs(r.netPnl)}</td><td class="mono">${(+r.rMultiple).toFixed(2)}R</td></tr>`).join('') || '<tr><td colspan="7" class="muted">No trades logged yet.</td></tr>';
+  $('journalTbody').innerHTML = [...APP.journal].reverse().slice(0, 40).map(r => `<tr><td class="mono">${esc(r.date)}</td><td><b>${esc(r.sym)}</b></td><td>${esc(r.setup)}</td><td class="mono">${r.lots}</td><td class="mono org">${r.charges?'₹'+Math.round(r.charges):'—'}</td><td class="mono" style="color:${r.netPnl>=0?'#34d399':'#f87171'}">${fmtRs(r.netPnl)}</td><td class="mono">${(+r.rMultiple).toFixed(2)}R</td></tr>`).join('') || '<tr><td colspan="7" class="muted">No trades logged yet.</td></tr>';
   $('eventsList').innerHTML = APP.events.map(ev => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);"><span><b>${esc(ev.sym)}</b> [${esc(ev.type)}] ${esc(ev.date)} — ${esc(ev.note)}</span><button class="btn-xs danger" onclick="deleteEvent('${ev.id}')">Del</button></div>`).join('') || '<div class="muted">No events.</div>';
 }
 
 async function runLlmWatchlist() {
-  const top = APP.nakedRanked.filter(c => c.q && c.frozenLevel).slice(0, 8);
+  const top = APP.nakedRanked.filter(c => c.q && c.frozenLevel && !c.isCircuit).slice(0, 8);
   if (!top.length) { $('llmStatus').textContent = 'Load live quotes first.'; return; }
   $('llmStatus').textContent = 'Synthesizing top ≤8...';
   try {
     const gc = evaluateGlobalCues();
     const raw = await workerFetch('/api/llm', { method: 'POST', body: JSON.stringify({ messages: [
-      { role: 'system', content: 'Fortress NSE analyst. Re-rank provided candidates by conviction 1-5 and note whether Naked Buying or Hedged Spread fits best. ONLY use numbers in input. Strict JSON only.' },
-      { role: 'user', content: JSON.stringify({ regime: APP.regime.state, vix: APP.regime.vix, globalCues: gc.summary, candidates: top.map(c => ({ sym: c.sym, dir: c.dir, score: c.fnoScore, ltp: c.q.ltp, trigger: c.frozenLevel, sl: c.stopLevel, t1: c.target1 })) }) }
+      { role: 'system', content: 'Fortress NSE analyst. Re-rank provided candidates by conviction 1-5. ONLY use numbers in input. Strict JSON only.' },
+      { role: 'user', content: JSON.stringify({ regime: APP.regime.state, vix: APP.regime.vix, globalCues: gc.summary, candidates: top.map(c => ({ sym: c.sym, dir: c.dir, surety: c.surety, ltp: c.q.ltp, trigger: c.frozenLevel, sl: c.stopLevel, t1: c.target1 })) }) }
     ] }) }, 500);
     $('llmStatus').textContent = 'AI updated.';
     $('llmWatchlistContainer').innerHTML = `<pre class="mono muted" style="white-space:pre-wrap;">${esc(raw)}</pre>`;
-  } catch (e) { $('llmStatus').textContent = 'LLM unavailable, using scanner rank only (' + e.message + ').'; }
+  } catch (e) { $('llmStatus').textContent = 'LLM unavailable (' + e.message + ').'; }
 }
 
 async function refreshPositionsAndHoldings() {
   try {
     const [pos, hold] = await Promise.all([workerFetch('/api/positions', { method: 'GET' }, 350), workerFetch('/api/holdings', { method: 'GET' }, 350)]);
     APP.positions = Array.isArray(pos) ? pos : []; APP.holdings = Array.isArray(hold) ? hold : [];
-    const mtm = APP.positions.reduce((s, p) => s + (+p.pnl || 0), 0);
-    $('pOpenCount').textContent = APP.positions.filter(p => p.exchange === 'NFO' && +p.netqty !== 0).length + ' legs';
-    $('pTotalMtm').textContent = fmtRs(mtm);
-    const maxRiskRs = APP.capital * (APP.riskPct / 100);
-    $('positionsContainer').innerHTML = APP.positions.length ? `<div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>LTP</th><th>P&amp;L</th><th>Status</th></tr></thead><tbody>` + APP.positions.map(p => {
-      const pnl = +p.pnl || 0;
-      const stBadge = +p.netqty === 0 ? '<span class="badge b-nodata">CLOSED</span>' : pnl <= -maxRiskRs ? '<span class="badge b-avoid">EXIT / SL HIT</span>' : '<span class="badge b-hold">HOLD · WATCH GTT</span>';
-      return `<tr><td><b>${esc(p.tradingsymbol)}</b></td><td class="mono">${esc(p.netqty)}</td><td class="mono">${(+p.avgnetprice||0).toFixed(2)}</td><td class="mono">${(+p.ltp||0).toFixed(2)}</td><td class="mono ${pnl>=0?'up':'dn'}">${fmtRs(pnl)}</td><td>${stBadge}</td></tr>`;
-    }).join('') + '</tbody></table></div>' : '<div class="muted">No open positions.</div>';
-    $('holdingsContainer').innerHTML = APP.holdings.length ? `<div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>LTP</th><th>P&amp;L</th></tr></thead><tbody>` + APP.holdings.map(h => `<tr><td><b>${esc(h.tradingsymbol)}</b></td><td class="mono">${esc(h.quantity)}</td><td class="mono">${(+h.averageprice||0).toFixed(2)}</td><td class="mono">${(+h.ltp||0).toFixed(2)}</td><td class="mono">${fmtRs(+h.profitandloss)}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="muted">No CNC holdings.</div>';
-    scoreAllModes(); renderAll();
+    $('positionsContainer').innerHTML = APP.positions.length ? `<div class="table-wrap"><table class="classic-tbl"><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>LTP</th><th>P&amp;L</th></tr></thead><tbody>` + APP.positions.map(p => `<tr><td><b>${esc(p.tradingsymbol)}</b></td><td class="mono">${esc(p.netqty)}</td><td class="mono">${(+p.avgnetprice||0).toFixed(2)}</td><td class="mono">${(+p.ltp||0).toFixed(2)}</td><td class="mono">${fmtRs(+p.pnl)}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="muted">No open Angel One positions.</div>';
+    $('holdingsContainer').innerHTML = APP.holdings.length ? `<div class="table-wrap"><table class="classic-tbl"><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>LTP</th><th>P&amp;L</th></tr></thead><tbody>` + APP.holdings.map(h => `<tr><td><b>${esc(h.tradingsymbol)}</b></td><td class="mono">${esc(h.quantity)}</td><td class="mono">${(+h.averageprice||0).toFixed(2)}</td><td class="mono">${(+h.ltp||0).toFixed(2)}</td><td class="mono">${fmtRs(+h.profitandloss)}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="muted">No Angel One CNC holdings.</div>';
+    scoreAllModes(false); renderAll();
   } catch (e) { $('positionsContainer').innerHTML = `<div class="banner danger">${esc(e.message)}</div>`; }
 }
 
-window.deleteEvent = async id => { APP.events = APP.events.filter(e => e.id !== id); try { await dbPut('state', { key: 'events', list: APP.events }); } catch {} scoreAllModes(); renderAll(); };
+window.deleteEvent = async id => { APP.events = APP.events.filter(e => e.id !== id); try { await dbPut('state', { key: 'events', list: APP.events }); } catch {} scoreAllModes(false); renderAll(); };
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && APP.master && APP.workerUrl && APP.appPass) {
@@ -1981,12 +2133,8 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => { updateHeaderMetrics(); }, 1000);
 
 function persistCapitalPrefs() {
-  try { localStorage.setItem('fortress_cap_prefs', JSON.stringify({ capital: APP.capital, riskPct: APP.riskPct })); } catch {}
+  try { localStorage.setItem('fortress_cap_prefs', JSON.stringify({ capital: APP.capital, riskPct: APP.riskPct, signalMode: APP.signalMode })); } catch {}
   $('jRisk').value = String(Math.round(APP.capital * (APP.riskPct / 100)));
-  document.querySelectorAll('.pill[data-risk]').forEach(p => {
-    const r = +p.dataset.risk;
-    p.textContent = `${r}% (${fmtRs(APP.capital * (r / 100)).replace(',000','k')})`;
-  });
 }
 
 function bindUI() {
@@ -1995,15 +2143,28 @@ function bindUI() {
     document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
     btn.classList.add('active'); $(btn.dataset.tab).classList.add('active');
   });
-  $('inCapLakhs').oninput = e => { APP.capital = Math.round(Math.max(1, Math.min(500, +e.target.value || 10)) * 100000); persistCapitalPrefs(); scoreAllModes(); renderAll(); };
+  $('btnLockOrder').onclick = () => {
+    APP.sortLocked = !APP.sortLocked;
+    $('btnLockOrder').textContent = APP.sortLocked ? '🔒 Stable: ON' : '🔓 Auto-Sort';
+    $('btnLockOrder').className = APP.sortLocked ? 'btn-xs success' : 'btn-xs warn-btn';
+    showToast(APP.sortLocked ? 'List order stabilized (Execute pinned first)' : 'Live auto-sorting enabled');
+  };
+  $('btnResortNow').onclick = () => { scoreAllModes(true); renderAll(); showToast('List re-sorted cleanly!'); };
+
+  $('inCapLakhs').oninput = e => { APP.capital = Math.round(Math.max(1, Math.min(500, +e.target.value || 10)) * 100000); persistCapitalPrefs(); scoreAllModes(false); renderAll(); };
   document.querySelectorAll('.pill[data-risk]').forEach(p => p.onclick = () => {
     document.querySelectorAll('.pill[data-risk]').forEach(x => x.classList.remove('active-green'));
-    p.classList.add('active-green'); APP.riskPct = +p.dataset.risk || 1.0; persistCapitalPrefs(); scoreAllModes(); renderAll();
+    p.classList.add('active-green'); APP.riskPct = +p.dataset.risk || 1.0; persistCapitalPrefs(); scoreAllModes(false); renderAll();
+  });
+  document.querySelectorAll('.pill[data-smode]').forEach(p => p.onclick = () => {
+    document.querySelectorAll('.pill[data-smode]').forEach(x => x.classList.remove('active-green'));
+    p.classList.add('active-green'); APP.signalMode = p.dataset.smode; persistCapitalPrefs(); scoreAllModes(true); renderAll();
+    showToast(`Signal Mode: ${APP.signalMode}`);
   });
   document.querySelectorAll('.pill[data-dir]').forEach(p => p.onclick = () => {
     document.querySelectorAll('.pill[data-dir]').forEach(x => x.classList.remove('active', 'active-green', 'active-red'));
     APP.dirMode = p.dataset.dir; p.classList.add(APP.dirMode === 'LONG' ? 'active-green' : APP.dirMode === 'SHORT' ? 'active-red' : 'active');
-    scoreAllModes(); renderAll();
+    scoreAllModes(true); renderAll();
   });
   document.querySelectorAll('.pill[data-uni]').forEach(p => p.onclick = () => {
     document.querySelectorAll('.pill[data-uni]').forEach(x => x.classList.remove('active'));
@@ -2014,10 +2175,44 @@ function bindUI() {
     APP.filter = p.dataset.flt; p.classList.add(APP.filter === 'exec' ? 'active-green' : APP.filter === 'hold' ? 'active-orange' : APP.filter === 'avoid' ? 'active-red' : 'active');
     APP.showAllNaked = false; renderNakedTab(); renderHedgeTab();
   });
+
+  $('btnAddTracked').onclick = async () => {
+    const raw = $('mpCode').value.trim().toUpperCase().replace(/\s+/g, '');
+    if (!raw) { showToast('Paste a contract code first!'); return; }
+    const rec = resolveTrackedContract(raw);
+    const qty = Math.max(1, +$('mpQty').value || rec?.lotsize || 1);
+    const q = rec ? APP.quotes.get(rec.token) : null;
+    const avg = +$('mpAvg').value || q?.ltp || 0;
+    const curSl = $('mpCurSl').value !== '' ? +$('mpCurSl').value : null;
+    const curTgt = $('mpCurTgt').value !== '' ? +$('mpCurTgt').value : null;
+    const idx = APP.trackedPositions.findIndex(x => x.code === raw);
+    const entryObj = {
+      code: raw, sym: rec?.name || raw.replace(/\d.*/, ''), strike: rec?.strike || null,
+      type: rec?.type || (raw.endsWith('PE') ? 'PE' : 'CE'), qty, avg,
+      curGttQty: (curSl || curTgt) ? qty : 0, curSl, curTgt,
+      recSl: avg > 0 ? roundTick(avg * 0.74) : null, recSlLim: avg > 0 ? roundTick(avg * 0.72) : null,
+      recTgt: avg > 0 ? roundTick(avg * 1.38) : null,
+      note: rec ? 'Live NFO token matched from Scrip Master.' : 'Saved — tap Sync Live Quotes after Master loads.'
+    };
+    if (idx >= 0) APP.trackedPositions[idx] = entryObj; else APP.trackedPositions.unshift(entryObj);
+    await saveTrackedPositions();
+    $('mpCode').value = ''; $('mpQty').value = ''; $('mpAvg').value = ''; $('mpCurSl').value = ''; $('mpCurTgt').value = '';
+    renderMyPortTab();
+    if (APP.master) await syncTrackedPortfolioQuotes();
+  };
+  $('btnResetKiteSeed').onclick = async () => {
+    APP.trackedPositions = JSON.parse(JSON.stringify(DEFAULT_KITE_SEED));
+    await saveTrackedPositions();
+    renderMyPortTab();
+    if (APP.master) await syncTrackedPortfolioQuotes();
+    showToast('Reloaded your 4 Dec-24 Kite positions!');
+  };
+  $('btnSyncMyPort').onclick = () => syncTrackedPortfolioQuotes().catch(e => showBanner(e.message, 'danger'));
+
   ['ccMode','ccQty','ccBuyIn','ccBuyOut','ccSellIn','ccSellOut'].forEach(id => { $(id).oninput = updateCostCalcUI; });
   $('btnShowAllNaked').onclick = () => { APP.showAllNaked = true; renderNakedTab(); };
+  $('btnLoadBtstOpts').onclick = () => loadTopBtstOptions().catch(e => showBanner(e.message, 'danger'));
   $('fnoSearch').oninput = e => { APP.search = e.target.value.trim().toUpperCase(); APP.showAllNaked = Boolean(APP.search); renderAll(); };
-  $('btnGuide').onclick = () => $('guideBox').classList.toggle('open');
   $('btnSettings').onclick = () => $('connectModal').classList.add('open');
   $('btnCloseModal').onclick = () => $('connectModal').classList.remove('open');
   $('btnWake').onclick = async () => {
@@ -2039,17 +2234,17 @@ function bindUI() {
   };
   $('btnSaveCues').onclick = async () => {
     APP.cues = { key: 'global_cues', ts: Date.now(), gift: $('cueGift').value, us: $('cueUs').value, crude: $('cueCrude').value, inr: $('cueInr').value };
-    try { await dbPut('state', APP.cues); } catch {} scoreAllModes(); renderAll(); showToast('Global Cues applied!');
+    try { await dbPut('state', APP.cues); } catch {} scoreAllModes(false); renderAll(); showToast('Global Cues applied!');
   };
   $('btnClearCues').onclick = async () => {
     APP.cues = { key: 'global_cues', ts: 0 };
     $('cueGift').value = ''; $('cueUs').value = 'NEUTRAL'; $('cueCrude').value = ''; $('cueInr').value = '';
-    try { await dbPut('state', APP.cues); } catch {} scoreAllModes(); renderAll(); showToast('Global Cues reset');
+    try { await dbPut('state', APP.cues); } catch {} scoreAllModes(false); renderAll(); showToast('Global Cues reset');
   };
   $('btnAddEvent').onclick = async () => {
     const sym = $('evSym').value.trim().toUpperCase(), date = $('evDate').value; if (!sym || !date) return;
     APP.events.push({ id: String(Date.now()), sym, date, type: $('evType').value, note: $('evNote').value });
-    try { await dbPut('state', { key: 'events', list: APP.events }); } catch {} scoreAllModes(); renderAll();
+    try { await dbPut('state', { key: 'events', list: APP.events }); } catch {} scoreAllModes(false); renderAll();
   };
   $('btnLogTrade').onclick = async () => {
     const sym = $('jSym').value.trim().toUpperCase(), gross = +$('jGross').value, risk = Math.max(1, +$('jRisk').value || 10000);
@@ -2059,8 +2254,8 @@ function bindUI() {
     const chg = calcOptionCharges({ buyTurnover: buyT, sellTurnover: sellT, orders: legs === 2 ? 4 : 2, qty: lotsN });
     const netPnl = Math.round(gross - chg.total);
     const row = { date: nowIstParts().isoDate, sym, setup: $('jSetup').value, lots: lotsN, charges: Math.round(chg.total), netPnl, rMultiple: +(netPnl / risk).toFixed(2) };
-    try { await dbPut('journal', row); } catch {} APP.journal.push(row); scoreAllModes(); renderAll();
-    showToast(`Logged ${sym} (Charges ₹${Math.round(chg.total)}, Net ${fmtRs(netPnl)})`);
+    try { await dbPut('journal', row); } catch {} APP.journal.push(row); scoreAllModes(false); renderAll();
+    showToast(`Logged ${sym} (Net ${fmtRs(netPnl)})`);
   };
   $('btnExportCsv').onclick = () => {
     const cols = ['date','sym','setup','lots','charges','netPnl','rMultiple'];
@@ -2087,20 +2282,23 @@ async function boot() {
     APP.workerUrl = localStorage.getItem('fortress_worker_url') || ''; $('inWorkerUrl').value = APP.workerUrl;
     const sp = sessionStorage.getItem('fortress_session_pass'); if (sp) { APP.appPass = sp; $('inAppPass').value = sp; }
     const cp = JSON.parse(localStorage.getItem('fortress_cap_prefs') || 'null');
-    if (cp && cp.capital >= 100000) { APP.capital = cp.capital; APP.riskPct = cp.riskPct || 1.0; }
+    if (cp && cp.capital >= 100000) { APP.capital = cp.capital; APP.riskPct = cp.riskPct || 1.0; if (cp.signalMode) APP.signalMode = cp.signalMode; }
     $('inCapLakhs').value = String(APP.capital / 100000);
-    document.querySelectorAll('.pill[data-risk]').forEach(p => { p.classList.toggle('active-green', +p.dataset.risk === APP.riskPct); });
+    document.querySelectorAll('.pill[data-risk]').forEach(p => p.classList.toggle('active-green', +p.dataset.risk === APP.riskPct));
+    document.querySelectorAll('.pill[data-smode]').forEach(p => p.classList.toggle('active-green', p.dataset.smode === APP.signalMode));
     persistCapitalPrefs();
   } catch {}
   try {
     APP.journal = await dbGetAll('journal');
     const ev = await dbGet('state', 'events'); if (ev?.list) APP.events = ev.list;
+    const tp = await dbGet('state', 'tracked_positions_v127');
+    APP.trackedPositions = (tp?.list && tp.list.length) ? tp.list : JSON.parse(JSON.stringify(DEFAULT_KITE_SEED));
     const gc = await dbGet('state', 'global_cues');
     if (gc) { APP.cues = gc; $('cueGift').value = gc.gift ?? ''; $('cueUs').value = gc.us || 'NEUTRAL'; $('cueCrude').value = gc.crude ?? ''; $('cueInr').value = gc.inr ?? ''; }
     const fr = await dbGet('state', 'frozen_levels'); if (fr && fr.date === nowIstParts().isoDate) APP.frozen = fr;
-    const cm = await dbGet('master', 'daily_master_v123');
+    const cm = await dbGet('master', 'daily_master_v127');
     if (cm && cm.date === nowIstParts().isoDate && Array.isArray(cm.universe)) { APP.master = cm; APP.universe = cm.universe; }
-  } catch {}
+  } catch { APP.trackedPositions = JSON.parse(JSON.stringify(DEFAULT_KITE_SEED)); }
   renderAll();
   if (!APP.workerUrl || !APP.appPass) $('connectModal').classList.add('open');
   else syncInitialData().catch(e => showBanner(e.message, 'danger'));
