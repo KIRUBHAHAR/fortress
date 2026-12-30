@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+.angel_scripmaster_cache.json
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/

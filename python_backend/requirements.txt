@@ -1,0 +1,5 @@
+# Core Bridge V3 uses Python 3.9+ standard library only for REST + ThreadingHTTPServer.
+# Optional packages for WebSocket 2.0 streaming:
+smartapi-python>=1.4.8
+websocket-client>=1.6.0
+pyotp>=2.9.0

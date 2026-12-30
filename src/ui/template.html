@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Fortress v13.0 — Read-only NSE/NFO live trading terminal with Angel One SmartAPI, Top 3 Picks, T-1 Pre-Breakout Coil Scanner, Stock Futures, Options Payoff Lab, and ASTRA+Omni advisory guardrails." />
+  <title>Fortress v13.0 — NSE/NFO Top-3 Picks, Futures, Options &amp; Cash Terminal</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111722' stroke='%2310b981' stroke-width='2'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%2310b981'%3EF%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <!-- INLINE_CSS -->
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">F</div>
+        <div>
+          <h1 class="brand-name">FORTRESS <span id="verLabel" class="dim mono" style="font-weight:500;font-size:11.5px;">v13.0</span></h1>
+          <div id="istClock" class="brand-sub mono">IST Clock</div>
+        </div>
+      </div>
+
+      <div class="telemetry-strip">
+        <span id="feedBadge" class="badge b-info">DEMO</span>
+        <div class="stat-chip"><span class="lbl">Nifty</span><strong id="hdrNifty" class="mono">—</strong><span id="hdrNiftyPct" class="mono">—</span></div>
+        <div class="stat-chip"><span class="lbl">VIX</span><strong id="hdrVix" class="mono">—</strong></div>
+        <span id="hdrRegime" class="badge b-warn">WAIT</span>
+        <div class="stat-chip"><span class="lbl">NSE Exp</span><strong id="hdrExpiry" class="mono sky">25JAN27</strong></div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnPushWatchlist" class="btn-xs btn-ok" title="Sync Top 3 picks to Cloudflare Worker Cron for 24/7 screen-off Telegram alerts">Sync 24/7 Alerts</button>
+        <button id="btnSettings" class="btn-xs primary">Connect Live</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div id="topBanner" class="banner demo"></div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="tab-top3">1. Top 3 Picks</button>
+      <button class="tab-btn" data-tab="tab-chart">2. Chart &amp; Payoff Lab</button>
+      <button class="tab-btn" data-tab="tab-coils">3. T-1 Coils &amp; Traps</button>
+      <button class="tab-btn" data-tab="tab-scanners">4. F&amp;O · Futures · Cash</button>
+      <button class="tab-btn" data-tab="tab-portfolio">5. Fresh Portfolio &amp; Risk</button>
+      <button class="tab-btn" data-tab="tab-agent">6. ASTRA + Omni Agent</button>
+    </nav>
+
+    <div class="toolbar" style="justify-content:flex-end;margin-top:-4px;margin-bottom:12px;">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <select id="selCapital" aria-label="Portfolio Capital">
+          <option value="100000">Capital: ₹1L</option>
+          <option value="250000">Capital: ₹2.5L</option>
+          <option value="500000">Capital: ₹5L</option>
+          <option value="1000000" selected>Capital: ₹10L</option>
+          <option value="2500000">Capital: ₹25L</option>
+        </select>
+        <select id="selRisk" aria-label="Risk Per Trade">
+          <option value="0.5">Risk: 0.5%</option>
+          <option value="1" selected>Risk: 1.0%</option>
+          <option value="1.5">Risk: 1.5%</option>
+          <option value="2">Risk: 2.0%</option>
+        </select>
+        <select id="selDir" aria-label="Direction Mode">
+          <option value="AUTO" selected>Dir: Auto</option>
+          <option value="LONG">Dir: Long</option>
+          <option value="SHORT">Dir: Short</option>
+        </select>
+        <select id="selSignalMode" aria-label="Signal Filter Strictness">
+          <option value="BALANCED" selected>Mode: Balanced</option>
+          <option value="STRICT">Mode: Strict</option>
+          <option value="AGGRESSIVE">Mode: Aggressive</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- TAB 1: TOP 3 PICKS -->
+    <section id="tab-top3" class="pane active">
+      <div class="kpi-row">
+        <div class="kpi"><div class="k-lbl">Fresh Capital</div><div id="kCap" class="k-val">—</div><div id="kCapSub" class="k-sub">—</div></div>
+        <div class="kpi"><div class="k-lbl">Risk Budget / Trade</div><div id="kRisk" class="k-val amber">—</div><div id="kRiskSub" class="k-sub">—</div></div>
+        <div class="kpi"><div class="k-lbl">Top Picks Active</div><div id="kExec" class="k-val up">—</div><div id="kExecSub" class="k-sub">—</div></div>
+        <div class="kpi"><div class="k-lbl">Traps Filtered</div><div id="kTraps" class="k-val dn">—</div><div id="kTrapsSub" class="k-sub">—</div></div>
+      </div>
+
+      <div id="top3Grid" class="picks-grid"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="omniCompareTitle" class="panel-title">Vehicle Comparison (Omni-Style)</h2>
+          <span class="badge b-neutral">Max 3 Picks · 1 Per Sector · Read-Only</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Vehicle</th><th>Contract</th><th class="num">Capital / Margin</th><th class="num">SL Risk</th><th class="num">T1 Gain</th><th class="num">Breakeven</th><th class="num">R:R</th><th>Theta</th><th>Fit Note</th>
+              </tr>
+            </thead>
+            <tbody id="omniCompareBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CHART & PAYOFF LAB -->
+    <section id="tab-chart" class="pane">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <select id="chartSymSelect" aria-label="Select Chart Symbol"></select>
+              <div class="seg-group">
+                <button class="seg-btn active" data-tf="5m">5m</button>
+                <button class="seg-btn" data-tf="15m">15m</button>
+                <button class="seg-btn" data-tf="1D">1D</button>
+              </div>
+            </div>
+            <div id="chartMeta" style="font-size:12px;"></div>
+          </div>
+          <div class="chart-box">
+            <div id="chartReadout" class="chart-readout"></div>
+            <div id="candleChart"></div>
+            <div id="oscChart" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h2 class="panel-title">Expiry Payoff Curve (Naked vs Spread)</h2></div>
+            <div id="payoffChart"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2 class="panel-title">Omni Vehicle Sizing</h2></div>
+            <div id="chartVehicleSummary"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2 class="panel-title">T-1 Coil &amp; Trap Check</h2></div>
+            <div id="chartCoilBox"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: T-1 COILS & TRAPS -->
+    <section id="tab-coils" class="pane">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">T-1 Pre-Breakout Coil Scanner (Spot Setups a Day Before)</h2>
+          <span class="badge b-ok">NR2/NR4/NR7 · VCP Volume Dry-Up · Connors RSI(2)+IBS</span>
+        </div>
+        <p class="muted" style="margin:0 0 10px;font-size:12px;">
+          Honest quant reality: no tool can predict an impossible single-day +18,000% spike. What <strong>is</strong> detectable a day early is tight volatility contraction (NR4/NR7), institutional volume dry-up (VCP), 52W-high tightness, and oversold flush bounces.
+        </p>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th><th class="num">LTP ₹</th><th class="num">%</th><th>Coil Pattern</th><th class="num">Score</th><th class="num">Range %</th><th class="num">Vol Ratio</th><th class="num">RSI2 / IBS</th><th class="num">From High</th><th>Primary Signal</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="coilsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Anomaly &amp; Hype Trap Radar (Real Case Studies)</h2>
+          <span class="badge b-warn">Anti-FOMO &amp; Illiquid-Tick Shield</span>
+        </div>
+        <div id="caseStudiesGrid" class="case-grid" style="margin-bottom:12px;"></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Flagged Symbol</th><th class="num">LTP ₹</th><th class="num">Day %</th><th>Triggered Risk Flags</th><th>Action</th></tr></thead>
+            <tbody id="liveTrapsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: FULL SCANNERS -->
+    <section id="tab-scanners" class="pane">
+      <div class="panel">
+        <div class="toolbar" style="justify-content:space-between;">
+          <div class="seg-group">
+            <button class="seg-btn active" data-scmode="naked">Options Naked</button>
+            <button class="seg-btn" data-scmode="spread">Hedged Spreads</button>
+            <button class="seg-btn" data-scmode="future">Stock Futures (FUTSTK)</button>
+            <button class="seg-btn" data-scmode="cash">Cash Swing</button>
+            <button class="seg-btn" data-scmode="btst">BTST</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input id="scannerSearch" placeholder="Search symbol / sector..." />
+            <select id="scannerFilter">
+              <option value="ALL">All Stocks</option>
+              <option value="EXEC">Execute / Ready</option>
+              <option value="NIFTY50">Nifty 50 Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead id="scannerHead"></thead>
+            <tbody id="scannerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: FRESH PORTFOLIO & RISK -->
+    <section id="tab-portfolio" class="pane">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Fresh Portfolio — Simulated / Paper Position Tracker</h2>
+          <div style="display:flex;gap:7px;align-items:center;">
+            <span id="walletBadge" class="badge b-warn">WALLET: UNKNOWN (≠ ₹0)</span>
+            <button id="btnResetPaper" class="btn-xs btn-bad">Reset Fresh (0)</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Symbol</th><th>Contract</th><th class="num">Qty</th><th class="num">Entry ₹</th><th class="num">LTP ₹</th><th class="num">SL / T1</th><th class="num">MTM ₹</th><th></th></tr></thead>
+            <tbody id="paperPosBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="equal-col">
+        <div class="panel">
+          <div class="panel-head"><h2 class="panel-title">FY 2026–27 Charges Calculator (Options · Futures · Cash)</h2></div>
+          <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px;">
+            <div class="field"><label>Instrument</label>
+              <select id="ccMode">
+                <option value="OPT">Options (0.15% Sell STT)</option>
+                <option value="FUT">Futures (0.05% Sell STT)</option>
+                <option value="CNC">Cash Delivery (0.10% STT)</option>
+                <option value="MIS">Cash Intraday (0.025% Sell STT)</option>
+              </select>
+            </div>
+            <div class="field"><label>Quantity</label><input id="ccQty" type="number" value="100" /></div>
+            <div class="field"><label>Buy Price ₹</label><input id="ccBuy" type="number" step="0.05" value="100" /></div>
+            <div class="field"><label>Sell Price ₹</label><input id="ccSell" type="number" step="0.05" value="130" /></div>
+          </div>
+          <div id="ccOut" class="agent-box"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Closed Trade Journal</h2>
+            <button id="btnExportJournal" class="btn-xs">Export CSV</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Sym</th><th>Mode</th><th class="num">Qty</th><th class="num">Chg ₹</th><th class="num">Net ₹</th></tr></thead>
+              <tbody id="journalBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: ASTRA + OMNI AGENT -->
+    <section id="tab-agent" class="pane">
+      <div class="equal-col">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Deterministic Quant Brief (ASTRA Pattern)</h2>
+            <span class="badge b-ok">Zero Hallucinations</span>
+          </div>
+          <div id="agentLocalOut" class="agent-box"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">LLM Proposal + Code-Disposes Gate</h2>
+            <button id="btnRunAgentLlm" class="btn-xs primary">Run AI Review</button>
+          </div>
+          <div id="agentLlmOut" class="agent-box muted">
+            Optional: Connect your Cloudflare Worker with <code>HF_TOKEN</code> (free Qwen2.5-72B) or <code>OPENAI_API_KEY</code>. Every AI suggestion is strictly re-validated by hard risk, sector, DTE &amp; anti-chase code gates before display.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">24/7 Screen-Off Architecture (Zero-Cost Cloudflare Cron + Python Bridge)</h2>
+          <span class="badge b-info">Read-Only Safety</span>
+        </div>
+        <div class="equal-col">
+          <div class="agent-box">
+            <strong>Option A — Free Cloudflare Worker Cron (<code>worker.js</code> + <code>wrangler.toml</code>)</strong>
+            <ul class="list-clean">
+              <li>Runs every 1 min during NSE hours (<code>09:15–15:30 IST</code>, Mon–Fri) even when phone screen is off.</li>
+              <li>Click <strong>Sync 24/7 Alerts</strong> in header to store Top 3 picks &amp; SL/T1 triggers in Workers KV (<code>SESSION</code>).</li>
+              <li>Add optional Secrets <code>TELEGRAM_BOT_TOKEN</code> &amp; <code>TELEGRAM_CHAT_ID</code> for instant mobile push alerts (15-min dedup cooldown).</li>
+            </ul>
+          </div>
+          <div class="agent-box">
+            <strong>Option B — Local / Render Python Bridge (<code>python_backend/bridge_v3.py</code>)</strong>
+            <ul class="list-clean">
+              <li>Streams sub-second Angel One SmartWebSocket V2 ticks with holiday-aware 2026–2027 expiry resolver (<code>25JAN27</code> fixed!).</li>
+              <li>All credentials stay strictly in <code>.env</code> / encrypted Secrets — zero secrets in GitHub or HTML.</li>
+              <li>Strictly advisory (human-in-the-loop): zero auto order execution routes.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span><strong>Fortress v13.0</strong> · Read-Only · Zero Order Routes · Exact Jan 2027 Expiry: <span class="mono">25JAN27</span> (Mon, adjusted for Tue 26 Jan Republic Day)</span>
+      <span>For educational &amp; advisory analysis only. Always verify live quotes &amp; GTTs on your broker before placing orders.</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="connectModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Connect Private Cloudflare Worker</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px;">
+        Zero Angel One MPIN/TOTP/API secrets are ever entered in this browser. Your encrypted keys stay exclusively inside Cloudflare Worker Secrets. Enter your <code>APP_PASS</code> once per device to auto-connect every time.
+      </p>
+      <div class="field" style="margin-bottom:9px;">
+        <label>Cloudflare Worker URL</label>
+        <input id="inWorkerUrl" placeholder="https://fortress-bridge.kirubhahar-k.workers.dev" />
+      </div>
+      <div class="field" style="margin-bottom:9px;">
+        <label>App Passphrase (X-App-Pass)</label>
+        <input id="inAppPass" type="password" placeholder="Your APP_PASS secret" autocomplete="current-password" />
+      </div>
+      <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-2);margin-bottom:12px;">
+        <input id="chkRememberPass" type="checkbox" checked /> Remember on this device (auto-connect whenever I open this page)
+      </label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button id="btnSaveConnect" class="primary" style="flex:1;">Connect &amp; Stream Live</button>
+        <button id="btnForgetAuth" class="btn-bad" title="Clear saved APP_PASS from this device">Forget</button>
+        <button id="btnUseDemo">Demo</button>
+        <button id="btnCloseModal">Close</button>
+      </div>
+      <div id="connectStatus" class="mono muted" style="margin-top:10px;font-size:11.5px;line-height:1.45;"></div>
+    </div>
+  </div>
+
+  <!-- INLINE_JS -->
+</body>
+</html>

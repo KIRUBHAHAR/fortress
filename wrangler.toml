@@ -1,0 +1,17 @@
+name = "fortress-bridge"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOW_ORIGIN = "https://kirubhahar.github.io"
+LLM_PROVIDER = "hf"
+
+# Bind your existing KV namespace ID in Cloudflare Dashboard or replace placeholder below
+# [[kv_namespaces]]
+# binding = "SESSION"
+# id = "YOUR_FORTRESS_SESSION_KV_ID"
+
+# 24/7 screen-off monitoring during NSE hours (09:15–15:30 IST = 03:45–10:00 UTC, Mon–Fri)
+# Inside worker.js, scheduled() strictly gates on isMarketOpen() IST + NSE holiday list.
+[triggers]
+crons = ["* 3-10 * * 1-5"]

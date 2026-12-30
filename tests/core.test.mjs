@@ -1,0 +1,141 @@
+/**
+ * Fortress v13.0 — Automated Core & Bug-Fix Test Suite (node --test)
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  formatAngelOptionSymbol,
+  formatKiteMonthlyCode,
+  getNseMonthlyExpiry,
+  tradingSessionsUntil
+} from '../src/core/calendar.js';
+import { calcEquityCharges, calcFutureCharges, calcOptionCharges } from '../src/core/charges.js';
+import { calcPctChange, detectPreBreakoutCoil, normalizeQuote } from '../src/core/indicators.js';
+import { computeSpreadInfo, indexScripMaster } from '../src/core/angelOne.js';
+import { evaluateRegime, scanUniverse } from '../src/core/scanner.js';
+import { buildLocalAgentBrief, validateLlmProposals } from '../src/core/agent.js';
+import { buildDemoDataset } from '../src/core/demoData.js';
+import { compactMasterRows } from '../worker.js';
+
+test('Jan 2027 NSE monthly expiry resolves to Monday 25JAN27 (Republic Day adjusted), NOT 27JAN27', () => {
+  const jan27 = getNseMonthlyExpiry(2027, 0);
+  assert.equal(jan27.isoDate, '2027-01-25');
+  assert.equal(jan27.angelExp, '25JAN27');
+  assert.equal(jan27.kitePrefix, '27JAN');
+  assert.equal(formatAngelOptionSymbol('DIVISLAB', jan27.scripExp, 13100, 'CE'), 'DIVISLAB25JAN2713100CE');
+  assert.equal(formatKiteMonthlyCode('DIVISLAB', jan27.scripExp, 13100, 'CE'), 'DIVISLAB27JAN13100CE');
+});
+
+test('tradingSessionsUntil excludes today after 15:30 IST close', () => {
+  // Dec 30, 2026 15:35 IST = 10:05 UTC
+  const afterClose = Date.UTC(2026, 11, 30, 10, 5, 0);
+  // Dec 30, 2026 10:00 IST = 04:30 UTC
+  const duringMkt = Date.UTC(2026, 11, 30, 4, 30, 0);
+  const sAfter = tradingSessionsUntil('25JAN2027', afterClose);
+  const sDuring = tradingSessionsUntil('25JAN2027', duringMkt);
+  assert.equal(sDuring - sAfter, 1);
+  assert.ok(sAfter >= 15);
+});
+
+test('normalizeQuote & calcPctChange coerce Angel One numeric strings safely', () => {
+  const q = normalizeQuote({
+    symbolToken: 99926000,
+    ltp: '25407.55',
+    close: '25280.00',
+    percentChange: '0.50',
+    tradeVolume: '123456',
+    depth: { buy: [{ price: '25400' }], sell: [{ price: '25410' }] }
+  });
+  assert.equal(q.ltp, 25407.55);
+  assert.equal(q.hasDepth, true);
+  assert.equal(calcPctChange(q), 0.5);
+});
+
+test('computeSpreadInfo does NOT mask missing bid/ask depth as 0% spread', () => {
+  const q = normalizeQuote({ symbolToken: '1', ltp: '42.50', depth: { buy: [], sell: [] } });
+  const sp = computeSpreadInfo(q);
+  assert.equal(sp.hasDepth, false);
+  assert.equal(sp.spreadPct, null);
+});
+
+test('indexScripMaster indexes EQ + FUTSTK + OPTSTK cleanly and compactMasterRows shrinks universe', () => {
+  const raw = [
+    { exch_seg: 'NSE', symbol: 'INFY-EQ', name: 'INFY', token: '1594' },
+    { exch_seg: 'NSE', symbol: 'OTHER-EQ', name: 'OTHER', token: '9999' },
+    { exch_seg: 'NFO', symbol: 'INFY25JAN27FUT', name: 'INFY', expiry: '25JAN2027', lotsize: '400', instrumenttype: 'FUTSTK', token: '50001' },
+    { exch_seg: 'NFO', symbol: 'INFY25JAN271500CE', name: 'INFY', expiry: '25JAN2027', strike: '150000', lotsize: '400', instrumenttype: 'OPTSTK', token: '60001' },
+    { exch_seg: 'NFO', symbol: 'INFY25JAN271520CE', name: 'INFY', expiry: '25JAN2027', strike: '152000', lotsize: '400', instrumenttype: 'OPTSTK', token: '60002' },
+    { exch_seg: 'NFO', symbol: 'INFY25JAN271500PE', name: 'INFY', expiry: '25JAN2027', strike: '150000', lotsize: '400', instrumenttype: 'OPTSTK', token: '60003' },
+    { exch_seg: 'NFO', symbol: 'INFY25JAN271520PE', name: 'INFY', expiry: '25JAN2027', strike: '152000', lotsize: '400', instrumenttype: 'OPTSTK', token: '60004' }
+  ];
+  const compact = compactMasterRows(raw);
+  assert.equal(compact.some(r => r.symbol === 'OTHER-EQ'), false);
+  const idx = indexScripMaster(compact, Date.UTC(2026, 11, 30, 5, 0, 0), 10);
+  assert.equal(idx.universe.length, 1);
+  assert.equal(idx.futBySym.INFY.symbol, 'INFY25JAN27FUT');
+  assert.equal(idx.nfoBySym.INFY.length, 4);
+});
+
+test('FY 2026–27 charge calculators enforce 0.15% option sell STT and 0.05% futures sell STT', () => {
+  const opt = calcOptionCharges({ buyTurnover: 100000, sellTurnover: 100000, orders: 2, qty: 100 });
+  assert.equal(opt.stt, 150);
+  const fut = calcFutureCharges({ buyTurnover: 1000000, sellTurnover: 1000000, orders: 2, qty: 500 });
+  assert.equal(fut.stt, 500);
+  const eq = calcEquityCharges({ buyTurnover: 100000, sellTurnover: 100000, delivery: true, qty: 100 });
+  assert.equal(eq.brokerage, 0);
+  assert.equal(eq.stt, 200);
+});
+
+test('detectPreBreakoutCoil flags NR7 + VCP dry-up contraction accurately', () => {
+  const candles = [
+    { o: 100, h: 108, l: 96, c: 102, v: 2000000 },
+    { o: 102, h: 109, l: 98, c: 103, v: 1900000 },
+    { o: 103, h: 108, l: 99, c: 104, v: 1800000 },
+    { o: 104, h: 108, l: 100, c: 104, v: 1700000 },
+    { o: 104, h: 107, l: 101, c: 104.5, v: 1600000 },
+    { o: 104.5, h: 106.5, l: 102, c: 104.2, v: 1500000 },
+    { o: 104.2, h: 104.9, l: 103.6, c: 104.4, v: 700000 }
+  ];
+  const res = detectPreBreakoutCoil(candles);
+  assert.equal(res.isNr7, true);
+  assert.equal(res.volDryUp, true);
+  assert.equal(res.pattern, 'NR7_VCP_COIL');
+  assert.ok(res.coilScore >= 75);
+});
+
+test('Full scanUniverse caps Top Picks at 3, enforces sector diversification, and flags CUPID trap', () => {
+  const demo = buildDemoDataset();
+  const regime = evaluateRegime({
+    niftyQuote: demo.niftyQuote,
+    vixQuote: demo.vixQuote,
+    nifty15m: demo.nifty15m,
+    niftyFut5m: demo.niftyFut5m,
+    niftyFetchedAt: Date.now()
+  });
+  const scan = scanUniverse({
+    ...demo,
+    regime,
+    capital: 1000000,
+    riskPct: 1.0
+  });
+  assert.ok(scan.top3.length > 0 && scan.top3.length <= 3);
+  const sectors = new Set(scan.top3.map(x => x.sector));
+  assert.equal(sectors.size, scan.top3.length, 'Top 3 picks must be sector-diversified');
+  assert.ok(scan.traps.some(t => t.sym === 'CUPID'), 'CUPID -21.4% crash must be caught by Trap Radar');
+
+  const brief = buildLocalAgentBrief(scan, regime);
+  assert.ok(brief.picks.length <= 3);
+
+  // LLM validator rejects duplicate sectors & circuit traps
+  const validated = validateLlmProposals({
+    headline: 'Test',
+    picks: [
+      { sym: scan.top3[0].sym, vehicle: 'OPTION', thesis: 'ok', riskNote: 'sl' },
+      { sym: 'CUPID', vehicle: 'OPTION', thesis: 'bad', riskNote: 'none' }
+    ]
+  }, scan);
+  assert.equal(validated.accepted.length, 1);
+  assert.equal(validated.rejected.length, 1);
+  assert.equal(validated.rejected[0].sym, 'CUPID');
+});
