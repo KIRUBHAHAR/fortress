@@ -218,3 +218,26 @@ test('Reverse-test: smart auto CE/PE switches accurately across Nifty UP, DOWN, 
   assert.equal(upScan.items.find(x => x.sym === 'HINDALCO').optSide, 'CE');
   assert.equal(upScan.items.find(x => x.sym === 'BEL').optSide, 'CE');
 });
+
+test('Reverse-test: BSE zero-space Kite format, spaces, NFO prefix, and BSC typo all resolve cleanly', () => {
+  const demo = buildDemoDataset();
+  const jan27 = getNseMonthlyExpiry(2027, 0);
+  const bseKite = formatKiteMonthlyCode('BSE', jan27.scripExp, 4100, 'CE');
+  assert.equal(bseKite, 'BSE27JAN4100CE');
+  assert.equal(/\s/.test(bseKite), false, 'Kite code must have ZERO spaces so BSE never matches BFO SENSEX/BANKEX');
+
+  assert.equal(resolveUserQuery('BSE 27 JAN 4100CE', demo).contract.symbol, 'BSE25JAN274100CE');
+  assert.equal(resolveUserQuery('BSE27JAN4100CE', demo).contract.symbol, 'BSE25JAN274100CE');
+  assert.equal(resolveUserQuery('NFO:BSE27JAN4100CE', demo).contract.symbol, 'BSE25JAN274100CE');
+
+  const bscExact = resolveUserQuery('BSC', demo);
+  assert.equal(bscExact.sym, 'BSE');
+  assert.ok(bscExact.note && bscExact.note.includes('BSE Ltd'));
+
+  const bscOpt = resolveUserQuery('BSC 4100 CE', demo);
+  assert.equal(bscOpt.sym, 'BSE');
+  assert.equal(bscOpt.contract.symbol, 'BSE25JAN274100CE');
+
+  const bseDemo = demo.universe.find(u => u.sym === 'BSE');
+  assert.equal(bseDemo.lotSize, 200);
+});

@@ -321,7 +321,15 @@ input:focus, select:focus { border-color: var(--info); }
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
+  gap: 5px 8px;
+}
+.opt-sym-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 190px;
 }
 .opt-sym {
   font-family: var(--font-mono);
@@ -330,10 +338,31 @@ input:focus, select:focus { border-color: var(--info); }
   color: #e0f2fe;
   word-break: break-all;
 }
+button.copy-inline {
+  padding: 2px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  min-height: 22px;
+  line-height: 1.2;
+  vertical-align: middle;
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+button.copy-inline:hover {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: rgba(16, 185, 129, 0.75);
+}
+button.copy-inline.copied {
+  background: #059669;
+  color: #f8fafc;
+  border-color: #10b981;
+}
 .opt-ltp-big {
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 700;
+  flex-shrink: 0;
 }
 .opt-meta-line {
   font-family: var(--font-mono);

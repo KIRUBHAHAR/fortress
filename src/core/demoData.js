@@ -92,7 +92,7 @@ export function buildDemoDataset() {
     { sym: 'BEL', sector: 'DEFENCE', ltp: 428.5, pct: 1.68, lot: 2850, step: 5, optLtp: 13.8, profile: 'vcp', seed: 66 },
     { sym: 'LT', sector: 'INFRA', ltp: 3748, pct: 1.24, lot: 150, step: 20, optLtp: 98.5, profile: 'strong', seed: 77 },
     { sym: 'TCS', sector: 'IT', ltp: 4082, pct: -0.95, lot: 175, step: 20, optLtp: 84.0, profile: 'flush', seed: 88 },
-    { sym: 'BSE', sector: 'CAPMKT', ltp: 4325, pct: 1.72, lot: 125, step: 50, optLtp: 142.0, profile: 'nr7', seed: 99 },
+    { sym: 'BSE', sector: 'CAPMKT', ltp: 3966, pct: -6.30, lot: 200, step: 50, optLtp: 140.6, profile: 'flush', seed: 99 },
     { sym: 'HINDALCO', sector: 'METAL', ltp: 917.65, pct: 4.87, lot: 700, step: 10, optLtp: 24.70, profile: 'strong', seed: 105 },
     { sym: 'KEI', sector: 'CAPGOODS', ltp: 4218.0, pct: 1.54, lot: 175, step: 50, optLtp: 132.50, profile: 'vcp', seed: 108 },
     { sym: 'SBIN', sector: 'BANK', ltp: 1126, pct: 0.94, lot: 750, step: 10, optLtp: 27.6, profile: 'vcp', seed: 110 },

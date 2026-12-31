@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Fortress v13.2 — Live Angel One SmartAPI NSE/NFO terminal: Auto CE/PE switching, 1-tap Copy strikes, Top 5 Execute, Futures, F&O Hedge, BTST F&O, Cash & BTST Cash, and persistent 10+ pinned portfolio." />
-  <title>Fortress v13.2 — F&amp;O, Futures, Hedge, BTST &amp; Cash Terminal</title>
+  <meta name="description" content="Fortress v13.3 — Live Angel One SmartAPI NSE/NFO terminal: inline Copy buttons next to every strike, exact zero-space Kite codes (BSE NFO safe), Auto CE/PE switching, Top 5 Execute, Futures, F&O Hedge, BTST, and Cash." />
+  <title>Fortress v13.3 — F&amp;O, Futures, Hedge, BTST &amp; Cash Terminal</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111722' stroke='%2310b981' stroke-width='2'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%2310b981'%3EF%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,7 +17,7 @@
       <div class="brand-row">
         <div class="brand-mark">F</div>
         <div>
-          <h1 class="brand-title">FORTRESS <span id="verLabel" class="dim mono" style="font-size:10.5px;font-weight:500;">v13.2</span></h1>
+          <h1 class="brand-title">FORTRESS <span id="verLabel" class="dim mono" style="font-size:10.5px;font-weight:500;">v13.3</span></h1>
           <div id="istClock" class="brand-sub mono">IST Clock</div>
         </div>
       </div>
@@ -53,7 +53,7 @@
     <!-- UNIVERSAL INSTANT STOCK / STRIKE CHECKER & PIN BAR (e.g. KEI, KEI 4200 CE, HINDALCO 920 CE) -->
     <section class="lookup-bar" aria-label="Check and pin any stock or option strike">
       <div class="lookup-row">
-        <input id="inpLookupCode" class="lookup-input mono" placeholder="Check / Pin ANY stock or strike: e.g. KEI, KEI 4200 CE, HINDALCO25JAN27920CE" />
+        <input id="inpLookupCode" class="lookup-input mono" placeholder="Check / Pin ANY stock or strike: e.g. KEI, BSE 4100 CE, HINDALCO25JAN27920CE" />
         <input id="inpLookupAvg" class="lookup-mini mono" type="number" step="0.05" placeholder="Avg ₹" title="Optional: your buy average price" />
         <input id="inpLookupQty" class="lookup-mini mono" type="number" step="1" placeholder="Qty" title="Optional: quantity / lot qty" />
         <select id="selLookupKind" aria-label="Instrument type for pin">
@@ -213,8 +213,8 @@
     </section>
 
     <footer class="foot">
-      <span><strong>Fortress v13.2</strong> · Read-Only · Auto CE/PE · 1-Tap Copy · Exact Expiry: <strong class="mono">25JAN27</strong> (Mon, Republic Day adjusted)</span>
-      <span>Every option price shows live Exchange Timestamp so you can verify directly against Angel One / Kite.</span>
+      <span><strong>Fortress v13.3</strong> · Read-Only · Inline Copy Next to Strike · Exact Zero-Space Kite Codes · Expiry: <strong class="mono">25JAN27</strong></span>
+      <span>Every option price shows live Exchange Timestamp. For <strong>BSE</strong>, paste zero-space code and pick <strong>NFO</strong> (not BFO).</span>
     </footer>
   </main>
 

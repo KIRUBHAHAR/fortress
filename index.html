@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Fortress v13.2 — Live Angel One SmartAPI NSE/NFO terminal: Auto CE/PE switching, 1-tap Copy strikes, Top 5 Execute, Futures, F&O Hedge, BTST F&O, Cash & BTST Cash, and persistent 10+ pinned portfolio." />
-  <title>Fortress v13.2 — F&amp;O, Futures, Hedge, BTST &amp; Cash Terminal</title>
+  <meta name="description" content="Fortress v13.3 — Live Angel One SmartAPI NSE/NFO terminal: inline Copy buttons next to every strike, exact zero-space Kite codes (BSE NFO safe), Auto CE/PE switching, Top 5 Execute, Futures, F&O Hedge, BTST, and Cash." />
+  <title>Fortress v13.3 — F&amp;O, Futures, Hedge, BTST &amp; Cash Terminal</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111722' stroke='%2310b981' stroke-width='2'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%2310b981'%3EF%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -333,7 +333,15 @@ input:focus, select:focus { border-color: var(--info); }
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
+  gap: 5px 8px;
+}
+.opt-sym-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 190px;
 }
 .opt-sym {
   font-family: var(--font-mono);
@@ -342,10 +350,31 @@ input:focus, select:focus { border-color: var(--info); }
   color: #e0f2fe;
   word-break: break-all;
 }
+button.copy-inline {
+  padding: 2px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  min-height: 22px;
+  line-height: 1.2;
+  vertical-align: middle;
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+button.copy-inline:hover {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: rgba(16, 185, 129, 0.75);
+}
+button.copy-inline.copied {
+  background: #059669;
+  color: #f8fafc;
+  border-color: #10b981;
+}
 .opt-ltp-big {
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 700;
+  flex-shrink: 0;
 }
 .opt-meta-line {
   font-family: var(--font-mono);
@@ -530,7 +559,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
       <div class="brand-row">
         <div class="brand-mark">F</div>
         <div>
-          <h1 class="brand-title">FORTRESS <span id="verLabel" class="dim mono" style="font-size:10.5px;font-weight:500;">v13.2</span></h1>
+          <h1 class="brand-title">FORTRESS <span id="verLabel" class="dim mono" style="font-size:10.5px;font-weight:500;">v13.3</span></h1>
           <div id="istClock" class="brand-sub mono">IST Clock</div>
         </div>
       </div>
@@ -566,7 +595,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
     <!-- UNIVERSAL INSTANT STOCK / STRIKE CHECKER & PIN BAR (e.g. KEI, KEI 4200 CE, HINDALCO 920 CE) -->
     <section class="lookup-bar" aria-label="Check and pin any stock or option strike">
       <div class="lookup-row">
-        <input id="inpLookupCode" class="lookup-input mono" placeholder="Check / Pin ANY stock or strike: e.g. KEI, KEI 4200 CE, HINDALCO25JAN27920CE" />
+        <input id="inpLookupCode" class="lookup-input mono" placeholder="Check / Pin ANY stock or strike: e.g. KEI, BSE 4100 CE, HINDALCO25JAN27920CE" />
         <input id="inpLookupAvg" class="lookup-mini mono" type="number" step="0.05" placeholder="Avg ₹" title="Optional: your buy average price" />
         <input id="inpLookupQty" class="lookup-mini mono" type="number" step="1" placeholder="Qty" title="Optional: quantity / lot qty" />
         <select id="selLookupKind" aria-label="Instrument type for pin">
@@ -726,8 +755,8 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
     </section>
 
     <footer class="foot">
-      <span><strong>Fortress v13.2</strong> · Read-Only · Auto CE/PE · 1-Tap Copy · Exact Expiry: <strong class="mono">25JAN27</strong> (Mon, Republic Day adjusted)</span>
-      <span>Every option price shows live Exchange Timestamp so you can verify directly against Angel One / Kite.</span>
+      <span><strong>Fortress v13.3</strong> · Read-Only · Inline Copy Next to Strike · Exact Zero-Space Kite Codes · Expiry: <strong class="mono">25JAN27</strong></span>
+      <span>Every option price shows live Exchange Timestamp. For <strong>BSE</strong>, paste zero-space code and pick <strong>NFO</strong> (not BFO).</span>
     </footer>
   </main>
 
@@ -796,7 +825,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
  * Fortress v13.0 — Core Configuration, FY 2026–27 Charges & Universe Metadata
  * Strictly read-only & freeware. Zero secrets or hardcoded credentials.
  */
-const APP_VERSION = '13.2.0';
+const APP_VERSION = '13.3.0';
 const CHARGES_FY2627 = Object.freeze({
   brokeragePerOrder: 20,
   sttOptionSellPct: 0.0015,     // 0.15% on option sell turnover (FY 2026–27)
@@ -2367,26 +2396,36 @@ function scanUniverse({
  * - "KEI27JAN4200CE" (Zerodha Kite YYMMM)
  */
 function resolveUserQuery(rawQuery, master) {
-  const clean = String(rawQuery || '').toUpperCase().replace(/\s+/g, '');
+  let clean = String(rawQuery || '').toUpperCase().replace(/\s+/g, '');
   if (!clean || !master) return null;
+
+  // Strip optional exchange prefix pasted from Kite / TradingView (e.g. "NFO:BSE27JAN4100CE")
+  clean = clean.replace(/^(?:NFO|NSE|BFO|BSE):/, '');
+
+  // Friendly typo alias: "BSC" / "BSC 4100 CE" -> "BSE"
+  let aliasNote = null;
+  if (/^BSC(?![A-Z])/.test(clean) && master.eqBySym?.BSE && !master.eqBySym?.BSC) {
+    clean = 'BSE' + clean.slice(3);
+    aliasNote = 'Matched "BSC" → BSE Ltd (NFO)';
+  }
 
   // 1. Exact Kite / Angel symbol match in kiteIndex
   if (master.kiteIndex?.[clean]) {
     const c = master.kiteIndex[clean];
-    return { sym: c.name, kind: 'OPTION', contract: c, query: clean };
+    return { sym: c.name, kind: 'OPTION', contract: c, query: clean, ...(aliasNote ? { note: aliasNote } : {}) };
   }
 
-  // 2. Exact equity symbol match (e.g. "KEI", "HINDALCO")
+  // 2. Exact equity symbol match (e.g. "KEI", "HINDALCO", "BSE")
   const baseEq = clean.replace(/-EQ$/, '');
   if (master.eqBySym?.[baseEq]) {
-    return { sym: baseEq, kind: 'STOCK', contract: null, query: baseEq };
+    return { sym: baseEq, kind: 'STOCK', contract: null, query: baseEq, ...(aliasNote ? { note: aliasNote } : {}) };
   }
 
   // 3. Exact Future contract match (e.g. "KEI25JAN27FUT")
   for (const sym of Object.keys(master.futBySym || {})) {
     const f = master.futBySym[sym];
     if (String(f.symbol || '').toUpperCase() === clean) {
-      return { sym, kind: 'FUTURE', contract: f, query: clean };
+      return { sym, kind: 'FUTURE', contract: f, query: clean, ...(aliasNote ? { note: aliasNote } : {}) };
     }
   }
 
@@ -2400,13 +2439,16 @@ function resolveUserQuery(rawQuery, master) {
     const strike = Number(stkStr);
     const list = master.nfoBySym?.[symRaw] || [];
     const hit = list.find(c => c.type === optType && Math.abs(c.strike - strike) < 0.01);
-    if (hit) return { sym: symRaw, kind: 'OPTION', contract: hit, query: clean };
-    if (master.eqBySym?.[symRaw]) return { sym: symRaw, kind: 'STOCK', contract: null, query: symRaw, note: `Strike ${strike} ${optType} not in active expiry — showing ${symRaw} ATM` };
+    if (hit) return { sym: symRaw, kind: 'OPTION', contract: hit, query: clean, ...(aliasNote ? { note: aliasNote } : {}) };
+    if (master.eqBySym?.[symRaw]) {
+      const note = `Strike ${strike} ${optType} not in active expiry — showing ${symRaw} ATM`;
+      return { sym: symRaw, kind: 'STOCK', contract: null, query: symRaw, note: aliasNote ? `${aliasNote}; ${note}` : note };
+    }
   }
 
   // 5. Prefix match fallback on equity symbol (only if unique or first exact prefix)
   const hitSym = Object.keys(master.eqBySym || {}).sort().find(s => s.startsWith(baseEq));
-  if (hitSym) return { sym: hitSym, kind: 'STOCK', contract: null, query: hitSym };
+  if (hitSym) return { sym: hitSym, kind: 'STOCK', contract: null, query: hitSym, ...(aliasNote ? { note: aliasNote } : {}) };
 
   return null;
 }
@@ -2859,7 +2901,7 @@ function buildDemoDataset() {
     { sym: 'BEL', sector: 'DEFENCE', ltp: 428.5, pct: 1.68, lot: 2850, step: 5, optLtp: 13.8, profile: 'vcp', seed: 66 },
     { sym: 'LT', sector: 'INFRA', ltp: 3748, pct: 1.24, lot: 150, step: 20, optLtp: 98.5, profile: 'strong', seed: 77 },
     { sym: 'TCS', sector: 'IT', ltp: 4082, pct: -0.95, lot: 175, step: 20, optLtp: 84.0, profile: 'flush', seed: 88 },
-    { sym: 'BSE', sector: 'CAPMKT', ltp: 4325, pct: 1.72, lot: 125, step: 50, optLtp: 142.0, profile: 'nr7', seed: 99 },
+    { sym: 'BSE', sector: 'CAPMKT', ltp: 3966, pct: -6.30, lot: 200, step: 50, optLtp: 140.6, profile: 'flush', seed: 99 },
     { sym: 'HINDALCO', sector: 'METAL', ltp: 917.65, pct: 4.87, lot: 700, step: 10, optLtp: 24.70, profile: 'strong', seed: 105 },
     { sym: 'KEI', sector: 'CAPGOODS', ltp: 4218.0, pct: 1.54, lot: 175, step: 50, optLtp: 132.50, profile: 'vcp', seed: 108 },
     { sym: 'SBIN', sector: 'BANK', ltp: 1126, pct: 0.94, lot: 750, step: 10, optLtp: 27.6, profile: 'vcp', seed: 110 },
@@ -3361,15 +3403,27 @@ function fallbackCopy(txt, label) {
   }
 }
 
-function copyText(txt, label = 'Code') {
+function copyText(txt, label = 'Code', btn = null) {
   const clean = String(txt || '').trim();
   if (!clean) return;
+  const flash = () => {
+    if (!btn) return;
+    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+    btn.classList.add('copied');
+    btn.innerHTML = '✓ Copied';
+    clearTimeout(btn._copyT);
+    btn._copyT = setTimeout(() => {
+      btn.classList.remove('copied');
+      if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+    }, 1500);
+  };
   if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(clean)
-      .then(() => toast(`Copied ${label}: ${clean}`))
-      .catch(() => fallbackCopy(clean, label));
+      .then(() => { flash(); toast(`Copied ${label}: ${clean}`); })
+      .catch(() => { fallbackCopy(clean, label); flash(); });
   } else {
     fallbackCopy(clean, label);
+    flash();
   }
 }
 
@@ -3722,12 +3776,16 @@ async function pinFromInput() {
   const kind = selKind !== 'AUTO' ? selKind : (res.kind === 'STOCK' ? 'OPTION' : res.kind);
 
   const contract = res.contract || null;
+  const zeroSpaceKite = contract?.strike && contract?.type
+    ? `${res.sym}27JAN${contract.strike}${contract.type}`
+    : (contract?.symbol || res.sym);
   const pinObj = {
     id: `${res.sym}_${kind}_${contract?.symbol || 'ATM'}`,
     sym: res.sym,
     kind,
     contractToken: contract?.token || null,
     contractSymbol: contract?.symbol || null,
+    kiteCode: zeroSpaceKite,
     strike: contract?.strike || null,
     optType: contract?.type || null,
     avgEntry: Number.isFinite(avgVal) && avgVal > 0 ? avgVal : null,
@@ -3739,9 +3797,10 @@ async function pinFromInput() {
   else STATE.pinned.unshift(pinObj);
   savePinned();
 
+  const bseTip = res.sym === 'BSE' ? ' In Kite, paste zero-space code & pick NFO (not BFO!).' : '';
   $('lookupMsg').textContent = res.note
-    ? `Pinned ${res.sym} (${res.note}). Fetching live quotes...`
-    : `Pinned ${pinObj.contractSymbol || pinObj.sym} (${pinObj.kind}). Locked — will NOT vanish on live ticks!`;
+    ? `Pinned ${res.sym} (${res.note}).${bseTip}`
+    : `Pinned ${pinObj.contractSymbol || pinObj.sym} (${pinObj.kind}). Locked — will NOT vanish on live ticks!${bseTip}`;
   $('inpLookupCode').value = '';
   $('inpLookupAvg').value = '';
   $('inpLookupQty').value = '';
@@ -3905,9 +3964,10 @@ function renderPinnedSection() {
               ${strat ? `<span class="badge b-${strat.actionTone}">${esc(strat.action)}</span>` : '<span class="badge b-warn">SYNCING</span>'}
             </div>
             <div class="pick-sym">${esc(pin.sym)} <span class="mono dim" style="font-size:11.5px;">${fmtPrice(spotLtp)}</span></div>
-            <div class="pick-sub mono" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="pick-sub mono" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
               <span>${esc(displayCode)}</span>
-              <button class="btn-xs" data-copy="${esc(copyCode)}" data-lbl="Kite">📋 Copy</button>
+              <button class="btn-xs btn-ok copy-inline" data-copy="${esc(String(copyCode || '').replace(/\s+/g, ''))}" data-lbl="Kite" title="Copy exact zero-space Kite code">📋 Copy</button>
+              ${pin.sym === 'BSE' ? `<span class="badge b-warn" title="In Kite search, select NFO (stock option), NOT BFO (Sensex/Bankex)">Pick NFO</span>` : ''}
               ${spotPct !== null ? `<span>Spot <span class="${spotPct >= 0 ? 'up' : 'dn'}">${fmtPct(spotPct)}</span></span>` : ''}
             </div>
           </div>
@@ -3920,6 +3980,7 @@ function renderPinnedSection() {
         <div class="opt-verify-box">
           <div class="opt-meta-line">
             ${feedMiniBadge(feedStatus, feedTime)}
+            <span>Kite: <strong>${esc(String(copyCode || '').replace(/\s+/g, ''))}</strong></span>
             ${bidAskStr ? `<span>${esc(bidAskStr)}</span>` : ''}
             <span>Qty: <strong>${lotSize}</strong></span>
           </div>
@@ -3947,7 +4008,7 @@ function renderPinnedSection() {
 
   if (snapshotDirty) savePinned();
 
-  grid.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy, b.dataset.lbl));
+  grid.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy, b.dataset.lbl, b));
   grid.querySelectorAll('[data-pin-save]').forEach(b => b.onclick = () => {
     const id = b.dataset.pinSave;
     const pin = STATE.pinned.find(p => p.id === id);
@@ -4003,11 +4064,16 @@ function renderTop5Tab() {
 
           <div class="opt-verify-box">
             <div class="opt-verify-head">
-              <span class="opt-sym">${esc(hasOpt ? `${opt.strike} ${opt.optType} · ${opt.angelBuy}` : (opt?.angelBuy || `${p.sym} OPT`))}</span>
+              <div class="opt-sym-wrap">
+                <span class="opt-sym">${esc(hasOpt ? `${opt.strike} ${opt.optType} · ${opt.angelBuy}` : (opt?.angelBuy || `${p.sym} OPT`))}</span>
+                ${opt ? `<button class="btn-xs btn-ok copy-inline" data-copy="${esc(opt.kiteBuy)}" data-lbl="Kite" title="Copy exact zero-space Zerodha Kite symbol">📋 Copy</button>` : ''}
+                ${p.sym === 'BSE' ? `<span class="badge b-warn">Pick NFO</span>` : ''}
+              </div>
               <span class="opt-ltp-big ${hasOpt ? (opt.optPct >= 0 ? 'up' : 'dn') : 'amber'}">${hasOpt ? fmtPrice(opt.ltp) : 'Sync Opt'}</span>
             </div>
             <div class="opt-meta-line">
               ${hasOpt ? feedMiniBadge(opt.feedStatus, opt.exchFeedTime) : '<span class="badge b-warn">NO OPT QUOTE</span>'}
+              ${opt ? `<span>Kite: <strong>${esc(opt.kiteBuy)}</strong></span>` : ''}
               ${bidAsk ? `<span>${esc(bidAsk)}</span>` : ''}
               ${hasOpt ? `<span>Lots: <strong>${p.nakedLots}</strong> (${fmtRs(p.nakedPremUsed)})</span>` : ''}
             </div>
@@ -4039,7 +4105,7 @@ function renderTop5Tab() {
     }).join('');
   }
 
-  // Full F&O table (always populated, with 1-tap Copy on every row!)
+  // Full F&O table (always populated, with unmistakable inline Copy on every row!)
   const list = getOrderedItems(STATE.scan?.items || []);
   $('allFnoCount').textContent = `${list.length} stocks`;
   $('allFnoBody').innerHTML = list.slice(0, 80).map(x => `
@@ -4047,7 +4113,7 @@ function renderTop5Tab() {
       <td><strong>${esc(x.sym)}</strong> ${sideBadge(x.dir, x.dirReason)}</td>
       <td class="num">${fmtPrice(x.ltp)}</td>
       <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
-      <td class="mono">${esc(x.opt?.angelBuy || '—')} ${x.opt ? `<button class="btn-xs" data-copy="${esc(x.opt.kiteBuy)}" data-lbl="Kite">📋</button>` : ''}</td>
+      <td class="mono">${esc(x.opt?.angelBuy || '—')} ${x.opt ? `<button class="btn-xs btn-ok copy-inline" data-copy="${esc(x.opt.kiteBuy)}" data-lbl="Kite" title="Copy exact zero-space Kite code">📋 Copy</button>` : ''}${x.sym === 'BSE' ? ' <span class="badge b-warn">NFO</span>' : ''}</td>
       <td class="num"><strong>${x.opt?.nakedReady ? fmtPrice(x.opt.ltp) : '—'}</strong></td>
       <td class="mono">${x.opt?.nakedReady ? `<span class="dn">${x.opt.slTrigger}</span> / <span class="up">${x.opt.t1}</span> / <span class="up">${x.opt.t2}</span>` : '—'}</td>
       <td>${x.opt?.nakedReady ? feedMiniBadge(x.opt.feedStatus, x.opt.exchFeedTime) : `<button class="btn-xs" data-sync-one="${esc(x.sym)}">Sync Opt</button>`}</td>
@@ -4067,7 +4133,7 @@ function renderFuturesTab() {
     return `
       <tr>
         <td><strong>${esc(x.sym)}</strong> ${sideBadge(x.dir, x.dirReason)}</td>
-        <td class="mono">${esc(f.symbol)} <button class="btn-xs" data-copy="${esc(f.symbol)}" data-lbl="Fut">📋</button></td>
+        <td class="mono">${esc(f.symbol)} <button class="btn-xs btn-ok copy-inline" data-copy="${esc(f.symbol)}" data-lbl="Fut">📋 Copy</button></td>
         <td class="num"><strong>${fmtPrice(f.ltp)}</strong></td>
         <td>${f.hasLiveFut ? feedMiniBadge(f.feedStatus, f.exchFeedTime) : '<span class="badge b-warn">SPOT REF</span>'}</td>
         <td class="num">${fmtPct(f.basisPct)}</td>
@@ -4090,12 +4156,11 @@ function renderHedgeTab() {
 
   $('hedgeBody').innerHTML = list.length ? list.map(x => {
     const o = x.opt;
-    const copyPair = `${o.kiteBuy} / ${o.kiteSell}`;
     return `
       <tr>
         <td><strong>${esc(x.sym)}</strong> ${sideBadge(x.dir, x.dirReason)}</td>
         <td class="num">${fmtPrice(x.ltp)}</td>
-        <td class="mono">${esc(o.label)} / ${esc(o.sellLabel)} <button class="btn-xs" data-copy="${esc(copyPair)}" data-lbl="Spread">📋</button></td>
+        <td class="mono">${esc(o.label)} <button class="btn-xs btn-ok copy-inline" data-copy="${esc(o.kiteBuy)}" data-lbl="Buy Leg">📋</button> / ${esc(o.sellLabel)} <button class="btn-xs copy-inline" data-copy="${esc(o.kiteSell)}" data-lbl="Sell Leg">📋</button></td>
         <td class="mono">${o.nakedReady ? fmtPrice(o.ltp) : '—'} / ${o.sellLtp ? fmtPrice(o.sellLtp) : '—'}</td>
         <td class="num"><strong>${o.hedgeReady ? fmtPrice(o.netDebit) : `<button class="btn-xs" data-sync-one="${esc(x.sym)}">Sync</button>`}</strong></td>
         <td class="num up">${o.hedgeReady ? fmtPrice(o.maxProfitPerUnit) : '—'}</td>
@@ -4132,7 +4197,7 @@ function renderBtstFnoTab() {
         <td class="num">${fmtPrice(x.ltp)}</td>
         <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
         <td class="num">${x.closePos}%</td>
-        <td class="mono">${esc(contract)} <button class="btn-xs" data-copy="${esc(copyStr)}" data-lbl="BTST">📋</button></td>
+        <td class="mono">${esc(contract)} <button class="btn-xs btn-ok copy-inline" data-copy="${esc(copyStr)}" data-lbl="BTST">📋 Copy</button></td>
         <td class="num"><strong>${ltp}</strong></td>
         <td class="mono">${lvl}</td>
         <td class="num"><strong>${x.btstScore}</strong></td>
@@ -4153,7 +4218,7 @@ function renderCashTab() {
     $('cashHead').innerHTML = '<tr><th>Symbol</th><th>Sector</th><th class="num">LTP ₹</th><th class="num">%</th><th class="num">Close Pos</th><th>Coil</th><th class="num">Qty</th><th class="num">SL</th><th class="num">T1</th><th class="num">T2</th><th class="num">Score</th><th>Verdict</th><th></th></tr>';
     $('cashBody').innerHTML = list.slice(0, 120).map(x => `
       <tr>
-        <td><strong>${esc(x.sym)}</strong></td>
+        <td><strong>${esc(x.sym)}</strong> <button class="btn-xs copy-inline" data-copy="${esc(x.sym)}" data-lbl="Sym">📋</button></td>
         <td class="muted">${esc(x.sector)}</td>
         <td class="num"><strong>${fmtPrice(x.ltp)}</strong></td>
         <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
@@ -4171,7 +4236,7 @@ function renderCashTab() {
     $('cashHead').innerHTML = '<tr><th>Symbol</th><th>Sector</th><th class="num">LTP ₹</th><th class="num">%</th><th class="num">Alpha</th><th class="num">Trigger</th><th class="num">SL</th><th class="num">T1</th><th class="num">T2</th><th class="num">Qty</th><th class="num">Capital</th><th>Verdict</th><th></th></tr>';
     $('cashBody').innerHTML = list.slice(0, 120).map(x => `
       <tr>
-        <td><strong>${esc(x.sym)}</strong></td>
+        <td><strong>${esc(x.sym)}</strong> <button class="btn-xs copy-inline" data-copy="${esc(x.sym)}" data-lbl="Sym">📋</button></td>
         <td class="muted">${esc(x.sector)}</td>
         <td class="num"><strong>${fmtPrice(x.ltp)}</strong></td>
         <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
@@ -4191,7 +4256,7 @@ function renderCashTab() {
 
 function bindCardAndRowActions(root) {
   if (!root) return;
-  root.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy, b.dataset.lbl));
+  root.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy, b.dataset.lbl, b));
   root.querySelectorAll('[data-chart]').forEach(b => b.onclick = () => openChartModal(b.dataset.chart));
   root.querySelectorAll('[data-pin-quick]').forEach(b => b.onclick = () => pinSymbolQuick(b.dataset.pinQuick, 'OPTION'));
   root.querySelectorAll('[data-pin-fut]').forEach(b => b.onclick = () => pinSymbolQuick(b.dataset.pinFut, 'FUTURE'));
@@ -4210,7 +4275,8 @@ function renderChartModal() {
   if (!item) return;
   const candles = STATE.chartTf === '5m' ? item.c5 : STATE.chartTf === '15m' ? item.c15 : item.cDay;
   $('chartModalTitle').textContent = `${item.sym} — ${STATE.chartTf} Chart`;
-  $('chartModalMeta').innerHTML = `Spot <strong>${fmtPrice(item.ltp)}</strong> <span class="${item.pct >= 0 ? 'up' : 'dn'}">${fmtPct(item.pct)}</span> · VWAP <span class="sky">${fmtPrice(item.plan.vwap)}</span> · RSI(14) <strong>${item.plan.rsi14}</strong> ${item.opt?.nakedReady ? `· Opt <strong>${esc(item.opt.angelBuy)} @ ${fmtPrice(item.opt.ltp)}</strong>` : ''}`;
+  $('chartModalMeta').innerHTML = `Spot <strong>${fmtPrice(item.ltp)}</strong> <span class="${item.pct >= 0 ? 'up' : 'dn'}">${fmtPct(item.pct)}</span> · VWAP <span class="sky">${fmtPrice(item.plan.vwap)}</span> · RSI(14) <strong>${item.plan.rsi14}</strong> ${item.opt?.nakedReady ? `· Opt <strong>${esc(item.opt.angelBuy)} @ ${fmtPrice(item.opt.ltp)}</strong> <button class="btn-xs btn-ok copy-inline" data-copy="${esc(item.opt.kiteBuy)}" data-lbl="Kite">📋 Copy</button>` : ''}`;
+  $('chartModalMeta').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy, b.dataset.lbl, b));
   renderCandlestickChart($('candleChart'), $('chartReadout'), candles, item.plan, STATE.chartTf);
   renderOscillatorChart($('oscChart'), candles);
   renderPayoffChart($('payoffChart'), item);

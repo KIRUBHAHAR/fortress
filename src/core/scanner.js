@@ -639,26 +639,36 @@ export function scanUniverse({
  * - "KEI27JAN4200CE" (Zerodha Kite YYMMM)
  */
 export function resolveUserQuery(rawQuery, master) {
-  const clean = String(rawQuery || '').toUpperCase().replace(/\s+/g, '');
+  let clean = String(rawQuery || '').toUpperCase().replace(/\s+/g, '');
   if (!clean || !master) return null;
+
+  // Strip optional exchange prefix pasted from Kite / TradingView (e.g. "NFO:BSE27JAN4100CE")
+  clean = clean.replace(/^(?:NFO|NSE|BFO|BSE):/, '');
+
+  // Friendly typo alias: "BSC" / "BSC 4100 CE" -> "BSE"
+  let aliasNote = null;
+  if (/^BSC(?![A-Z])/.test(clean) && master.eqBySym?.BSE && !master.eqBySym?.BSC) {
+    clean = 'BSE' + clean.slice(3);
+    aliasNote = 'Matched "BSC" → BSE Ltd (NFO)';
+  }
 
   // 1. Exact Kite / Angel symbol match in kiteIndex
   if (master.kiteIndex?.[clean]) {
     const c = master.kiteIndex[clean];
-    return { sym: c.name, kind: 'OPTION', contract: c, query: clean };
+    return { sym: c.name, kind: 'OPTION', contract: c, query: clean, ...(aliasNote ? { note: aliasNote } : {}) };
   }
 
-  // 2. Exact equity symbol match (e.g. "KEI", "HINDALCO")
+  // 2. Exact equity symbol match (e.g. "KEI", "HINDALCO", "BSE")
   const baseEq = clean.replace(/-EQ$/, '');
   if (master.eqBySym?.[baseEq]) {
-    return { sym: baseEq, kind: 'STOCK', contract: null, query: baseEq };
+    return { sym: baseEq, kind: 'STOCK', contract: null, query: baseEq, ...(aliasNote ? { note: aliasNote } : {}) };
   }
 
   // 3. Exact Future contract match (e.g. "KEI25JAN27FUT")
   for (const sym of Object.keys(master.futBySym || {})) {
     const f = master.futBySym[sym];
     if (String(f.symbol || '').toUpperCase() === clean) {
-      return { sym, kind: 'FUTURE', contract: f, query: clean };
+      return { sym, kind: 'FUTURE', contract: f, query: clean, ...(aliasNote ? { note: aliasNote } : {}) };
     }
   }
 
@@ -672,13 +682,16 @@ export function resolveUserQuery(rawQuery, master) {
     const strike = Number(stkStr);
     const list = master.nfoBySym?.[symRaw] || [];
     const hit = list.find(c => c.type === optType && Math.abs(c.strike - strike) < 0.01);
-    if (hit) return { sym: symRaw, kind: 'OPTION', contract: hit, query: clean };
-    if (master.eqBySym?.[symRaw]) return { sym: symRaw, kind: 'STOCK', contract: null, query: symRaw, note: `Strike ${strike} ${optType} not in active expiry — showing ${symRaw} ATM` };
+    if (hit) return { sym: symRaw, kind: 'OPTION', contract: hit, query: clean, ...(aliasNote ? { note: aliasNote } : {}) };
+    if (master.eqBySym?.[symRaw]) {
+      const note = `Strike ${strike} ${optType} not in active expiry — showing ${symRaw} ATM`;
+      return { sym: symRaw, kind: 'STOCK', contract: null, query: symRaw, note: aliasNote ? `${aliasNote}; ${note}` : note };
+    }
   }
 
   // 5. Prefix match fallback on equity symbol (only if unique or first exact prefix)
   const hitSym = Object.keys(master.eqBySym || {}).sort().find(s => s.startsWith(baseEq));
-  if (hitSym) return { sym: hitSym, kind: 'STOCK', contract: null, query: hitSym };
+  if (hitSym) return { sym: hitSym, kind: 'STOCK', contract: null, query: hitSym, ...(aliasNote ? { note: aliasNote } : {}) };
 
   return null;
 }
