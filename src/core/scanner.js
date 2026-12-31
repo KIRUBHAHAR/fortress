@@ -360,10 +360,39 @@ export function scanUniverse({
     const rng = Math.max(0.01, hi - lo);
     const closePos = Math.round(((q.ltp - lo) / rng) * 100);
 
-    // Direction per stock: allow auto-hedge short if stock is strongly weak in AUTO mode
-    const stockDir = dirMode === 'AUTO'
-      ? (regime.state === 'DOWN' ? 'SHORT' : (alpha <= -2.5 && closePos <= 25 ? 'SHORT' : 'LONG'))
-      : effDir;
+    const atp = toNum(q.avgPrice, 0) > 0 ? toNum(q.avgPrice) : (hi + lo) / 2;
+    const aboveVwap = q.ltp >= atp;
+    // Smart auto CE / PE switching driven by BOTH Nifty regime and individual stock behavior
+    let stockDir = effDir;
+    let dirReason = dirMode === 'LONG' ? 'Manual CE' : dirMode === 'SHORT' ? 'Manual PE' : '';
+    if (dirMode === 'AUTO') {
+      if (regime.state === 'UP') {
+        if (stockPct <= -1.0 && closePos <= 30 && alpha <= -1.5 && !aboveVwap) {
+          stockDir = 'SHORT';
+          dirReason = 'Nifty UP · Weak Breakdown';
+        } else {
+          stockDir = 'LONG';
+          dirReason = alpha >= 0.5 ? 'Nifty UP · RS Leader' : 'Nifty UP · Trend';
+        }
+      } else if (regime.state === 'DOWN') {
+        if (stockPct >= 1.2 && closePos >= 70 && alpha >= 1.5 && aboveVwap) {
+          stockDir = 'LONG';
+          dirReason = 'Nifty DOWN · Strong Outlier';
+        } else {
+          stockDir = 'SHORT';
+          dirReason = alpha <= -0.5 ? 'Nifty DOWN · Breakdown' : 'Nifty DOWN · Trend';
+        }
+      } else {
+        // RANGE / WAIT: let each stock's own structure pick CE vs PE
+        if ((stockPct <= -0.20 && !aboveVwap) || (closePos <= 38 && !aboveVwap)) {
+          stockDir = 'SHORT';
+          dirReason = 'Range · Weak < VWAP';
+        } else {
+          stockDir = 'LONG';
+          dirReason = aboveVwap ? 'Range · Strong ≥ VWAP' : 'Range · Neutral CE';
+        }
+      }
+    }
 
     const plan = computeSpotPlan(sym, q, stockDir, c5, c15, cDay, q.fiftyTwoWeekHigh, nowMs);
     const coil = detectPreBreakoutCoil(cDay, { high52w: q.fiftyTwoWeekHigh });
@@ -501,6 +530,8 @@ export function scanUniverse({
       sector,
       isNifty50: NIFTY50_SET.has(sym),
       dir: stockDir,
+      dirReason,
+      optSide: stockDir === 'LONG' ? 'CE' : 'PE',
       ltp: q.ltp,
       open: q.open,
       high: hi,

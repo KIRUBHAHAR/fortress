@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Fortress v13.1 — Live Angel One SmartAPI NSE/NFO terminal: Top 5 Execute, Futures, F&O Hedge, BTST F&O, Cash & BTST Cash, plus Pin/Track any stock or option strike (e.g. KEI)." />
-  <title>Fortress v13.1 — F&amp;O, Futures, Hedge, BTST &amp; Cash Terminal</title>
+  <meta name="description" content="Fortress v13.2 — Live Angel One SmartAPI NSE/NFO terminal: Auto CE/PE switching, 1-tap Copy strikes, Top 5 Execute, Futures, F&O Hedge, BTST F&O, Cash & BTST Cash, and persistent 10+ pinned portfolio." />
+  <title>Fortress v13.2 — F&amp;O, Futures, Hedge, BTST &amp; Cash Terminal</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111722' stroke='%2310b981' stroke-width='2'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%2310b981'%3EF%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,7 +17,7 @@
       <div class="brand-row">
         <div class="brand-mark">F</div>
         <div>
-          <h1 class="brand-title">FORTRESS <span id="verLabel" class="dim mono" style="font-size:10.5px;font-weight:500;">v13.1</span></h1>
+          <h1 class="brand-title">FORTRESS <span id="verLabel" class="dim mono" style="font-size:10.5px;font-weight:500;">v13.2</span></h1>
           <div id="istClock" class="brand-sub mono">IST Clock</div>
         </div>
       </div>
@@ -67,7 +67,7 @@
       <div id="lookupMsg" class="dim mono" style="font-size:10.5px;"></div>
     </section>
 
-    <!-- COMPACT CAPITAL / RISK / MODE BAR -->
+    <!-- COMPACT CAPITAL / RISK / MODE BAR (Smart Auto CE/PE driven by Nifty + Stock) -->
     <div class="controls-row">
       <div class="controls-group">
         <select id="selCapital" aria-label="Capital">
@@ -83,11 +83,6 @@
           <option value="1.5">Risk: 1.5%</option>
           <option value="2">Risk: 2%</option>
         </select>
-        <select id="selDir" aria-label="Direction">
-          <option value="AUTO" selected>Dir: Auto</option>
-          <option value="LONG">Long (CE)</option>
-          <option value="SHORT">Short (PE)</option>
-        </select>
         <select id="selSignalMode" aria-label="Filter Strictness">
           <option value="BALANCED" selected>Balanced</option>
           <option value="STRICT">Strict</option>
@@ -95,7 +90,7 @@
         </select>
       </div>
       <div class="controls-group">
-        <input id="globalSearch" placeholder="Filter table..." style="width:130px;" />
+        <span class="badge b-info" title="Automatically selects CE or PE from Nifty regime + stock VWAP/Alpha">Auto CE / PE</span>
         <button id="btnPushWatchlist" class="btn-xs btn-ok" title="Sync Top 5 & Pinned to 24/7 Worker Cron alerts">24/7 Alerts</button>
       </div>
     </div>
@@ -218,7 +213,7 @@
     </section>
 
     <footer class="foot">
-      <span><strong>Fortress v13.1</strong> · Read-Only · Zero Order Routes · Exact Jan 2027 Expiry: <strong class="mono">25JAN27</strong> (Mon, Republic Day adjusted)</span>
+      <span><strong>Fortress v13.2</strong> · Read-Only · Auto CE/PE · 1-Tap Copy · Exact Expiry: <strong class="mono">25JAN27</strong> (Mon, Republic Day adjusted)</span>
       <span>Every option price shows live Exchange Timestamp so you can verify directly against Angel One / Kite.</span>
     </footer>
   </main>

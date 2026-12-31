@@ -182,3 +182,39 @@ test('Reverse-test: computePositionStrategy handles ALL KEI option & cash/future
   const sFut = computePositionStrategy({ avgEntry: 4200, liveLtp: 4250, qty: 175, kind: 'FUTURE', dir: 'LONG' });
   assert.ok(sFut.hardSl < 4200 && sFut.t1 > 4200 && sFut.t2 > sFut.t1);
 });
+
+test('Reverse-test: smart auto CE/PE switches accurately across Nifty UP, DOWN, and RANGE regimes', () => {
+  const demo = buildDemoDataset();
+  // RANGE regime: strong HINDALCO (+4.87%) -> CE, weak TCS (-0.95%) -> PE
+  const rangeScan = scanUniverse({
+    ...demo,
+    regime: { state: 'RANGE', niftyPct: 0.05, vix: 13.5, vixJumpPct: 0, niftyFresh: { status: 'DEMO' } },
+    dirMode: 'AUTO'
+  });
+  const hindRange = rangeScan.items.find(x => x.sym === 'HINDALCO');
+  const tcsRange = rangeScan.items.find(x => x.sym === 'TCS');
+  assert.equal(hindRange.optSide, 'CE');
+  assert.equal(tcsRange.optSide, 'PE');
+
+  // DOWN regime: falling stocks -> PE, strong outlier HINDALCO (+4.87%) -> CE
+  const downScan = scanUniverse({
+    ...demo,
+    regime: { state: 'DOWN', niftyPct: -1.1, vix: 15.0, vixJumpPct: 2, niftyFresh: { status: 'DEMO' } },
+    dirMode: 'AUTO'
+  });
+  const bajDown = downScan.items.find(x => x.sym === 'BAJFINANCE');
+  const hindDown = downScan.items.find(x => x.sym === 'HINDALCO');
+  assert.equal(bajDown.optSide, 'PE');
+  assert.equal(hindDown.optSide, 'CE');
+  assert.ok(bajDown.dirReason.includes('Nifty DOWN'));
+  assert.ok(hindDown.dirReason.includes('Outlier'));
+
+  // UP regime: rising stocks -> CE
+  const upScan = scanUniverse({
+    ...demo,
+    regime: { state: 'UP', niftyPct: 0.9, vix: 12.8, vixJumpPct: -2, niftyFresh: { status: 'DEMO' } },
+    dirMode: 'AUTO'
+  });
+  assert.equal(upScan.items.find(x => x.sym === 'HINDALCO').optSide, 'CE');
+  assert.equal(upScan.items.find(x => x.sym === 'BEL').optSide, 'CE');
+});

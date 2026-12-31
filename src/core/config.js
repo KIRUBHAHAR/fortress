@@ -3,7 +3,7 @@
  * Strictly read-only & freeware. Zero secrets or hardcoded credentials.
  */
 
-export const APP_VERSION = '13.1.0';
+export const APP_VERSION = '13.2.0';
 
 export const CHARGES_FY2627 = Object.freeze({
   brokeragePerOrder: 20,
