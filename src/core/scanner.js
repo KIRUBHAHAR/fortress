@@ -217,11 +217,15 @@ export function buildOptionPackage(sym, spot, direction, spotPlan, nfoContracts 
   const dSpotSl = Math.abs(spot - (spotPlan.sl || spot * 0.985));
   const dSpotT1 = Math.abs((spotPlan.t1 || spot * 1.025) - spot);
   const dSpotT2 = Math.abs((spotPlan.t2 || spot * 1.04) - spot);
-  // Dynamic SL: bounded between -18% and -25% of option premium, anchored to chart ATR delta (~0.50 ATM)
-  const slTrigger = roundTick(Math.max(entry * 0.75, Math.min(entry * 0.82, entry - dSpotSl * 0.5)));
-  const slLimit = roundTick(Math.max(0.05, slTrigger - Math.max(0.25, slTrigger * 0.015)));
-  const t1 = roundTick(Math.max(entry * 1.30, entry + dSpotT1 * 0.55));
-  const t2 = roundTick(Math.max(entry * 1.55, entry + dSpotT2 * 0.55));
+
+  // Guaranteed Option SL/T1/T2 invariants (NEVER produces tight/inverted 30.5 -> 31.5 targets!)
+  const slTrigger = roundTick(Math.max(0.05, Math.min(entry * 0.82, Math.max(entry * 0.72, entry - dSpotSl * 0.50))));
+  const slLimit = roundTick(Math.max(0.05, Math.min(slTrigger - 0.05, slTrigger - Math.max(0.20, slTrigger * 0.02))));
+  const t1 = roundTick(Math.max(entry * 1.25, entry + dSpotT1 * 0.55));
+  const t2 = roundTick(Math.max(t1 * 1.18, entry * 1.50, entry + dSpotT2 * 0.60));
+  const slPct = Number((((slTrigger - entry) / Math.max(0.05, entry)) * 100).toFixed(1));
+  const t1Pct = Number((((t1 - entry) / Math.max(0.05, entry)) * 100).toFixed(1));
+  const t2Pct = Number((((t2 - entry) / Math.max(0.05, entry)) * 100).toFixed(1));
   const nakedRR = (entry - slLimit) > 0 ? Number(((t1 - entry) / (entry - slLimit)).toFixed(2)) : 0;
 
   // Liquidity gate strictly requires real bid/ask depth when live!
@@ -238,9 +242,13 @@ export function buildOptionPackage(sym, spot, direction, spotPlan, nfoContracts 
   let spreadSl = null;
   let spreadBreakeven = null;
   let worstSpreadPct = buySpread.spreadPct;
+  let sellLtp = null;
+  let sellFeedTime = null;
 
   if (fSell.status !== 'NO DATA') {
     const sellSpread = computeSpreadInfo(qSell);
+    sellLtp = qSell.ltp;
+    sellFeedTime = qSell.exchFeedTime || null;
     if (sellSpread.hasDepth && buySpread.hasDepth) {
       worstSpreadPct = Math.max(buySpread.spreadPct, sellSpread.spreadPct);
     }
@@ -251,12 +259,23 @@ export function buildOptionPackage(sym, spot, direction, spotPlan, nfoContracts 
     spreadSl = roundTick(Math.max(0.05, netDebit * 0.65));
     spreadBreakeven = Number((direction === 'LONG' ? buyLeg.strike + netDebit : buyLeg.strike - netDebit).toFixed(2));
     const sellSpreadOk = sellSpread.hasDepth ? sellSpread.spreadPct <= CONFIG.maxBidAskSpreadPct : (fSell.status === 'DEMO' || fSell.status === 'EOD');
-    hedgeLiquid = nakedLiquid && sellSpreadOk && maxProfitPerUnit > netDebit * 0.6;
+    hedgeLiquid = nakedLiquid && sellSpreadOk && maxProfitPerUnit > netDebit * 0.5;
     hedgeReady = true;
   }
 
   return {
     buyLeg, sellLeg, qBuy, qSell, fBuy, fSell, angelBuy, kiteBuy, kiteSell,
+    strike: buyLeg.strike,
+    optType: buyLeg.type,
+    expiry: buyLeg.expiry,
+    sellStrike: sellLeg.strike,
+    sellLtp,
+    sellFeedTime,
+    bid: buySpread.bid,
+    ask: buySpread.ask,
+    exchFeedTime: qBuy.exchFeedTime || null,
+    feedStatus: fBuy.status,
+    feedAgeSec: fBuy.ageSec,
     label: formatShortStrike(buyLeg.name, buyLeg.expiry, buyLeg.strike, buyLeg.type),
     sellLabel: formatShortStrike(sellLeg.name, sellLeg.expiry, sellLeg.strike, sellLeg.type),
     lotSize: buyLeg.lotsize,
@@ -275,6 +294,9 @@ export function buildOptionPackage(sym, spot, direction, spotPlan, nfoContracts 
     slLimit,
     t1,
     t2,
+    slPct,
+    t1Pct,
+    t2Pct,
     nakedRR,
     hedgeReady,
     hedgeLiquid,
@@ -350,22 +372,34 @@ export function scanUniverse({
     // Stock Future (FUTSTK)
     const futMeta = futBySym[sym] || null;
     const qFut = futMeta ? quotesMap.get(futMeta.token) : null;
+    const futFresh = qFut ? quoteFreshness(qFut, fetchedAtMap.get(futMeta.token) || 0, false, nowMs) : { status: 'NO DATA', ageSec: Infinity };
     let future = null;
     if (futMeta) {
-      const futLtp = qFut?.ltp || q.ltp;
+      const hasLiveFut = Boolean(qFut && futFresh.status !== 'NO DATA');
+      const futLtp = hasLiveFut ? qFut.ltp : q.ltp;
       const futLot = futMeta.lotsize || opt?.lotSize || 1;
       const futRiskPts = Math.max(0.5, Math.abs(q.ltp - plan.sl));
       const futRiskRs = Math.round(futRiskPts * futLot + calcFutureCharges({ buyTurnover: futLtp * futLot, sellTurnover: (futLtp - futRiskPts) * futLot, qty: futLot }).total);
       const futNotional = Math.round(futLtp * futLot);
       const futEstMargin = Math.round(futNotional * 0.21); // Approx NRML margin ~21%
+      const futSl = roundTick(stockDir === 'LONG' ? futLtp - futRiskPts : futLtp + futRiskPts);
+      const futT1 = roundTick(stockDir === 'LONG' ? futLtp + futRiskPts * 1.65 : futLtp - futRiskPts * 1.65);
+      const futT2 = roundTick(stockDir === 'LONG' ? futLtp + futRiskPts * 2.65 : futLtp - futRiskPts * 2.65);
       future = {
+        token: futMeta.token,
         symbol: futMeta.symbol,
         expiry: futMeta.expiry,
         sessionsDte: futMeta.sessions,
         ltp: futLtp,
+        hasLiveFut,
+        exchFeedTime: qFut?.exchFeedTime || null,
+        feedStatus: futFresh.status,
         basisPct: Number((((futLtp - q.ltp) / q.ltp) * 100).toFixed(2)),
         lotSize: futLot,
         oi: qFut?.opnInterest || 0,
+        futSl,
+        futT1,
+        futT2,
         notional: futNotional,
         estMargin: futEstMargin,
         riskPerLotRs: futRiskRs,
@@ -506,19 +540,32 @@ export function scanUniverse({
     });
   }
 
-  // Rank Top 3 Picks (strictly non-correlated: max 1 per sector, non-avoid, sorted by surety!)
+  // Rank Top 5 Execute Picks (prefer distinct sectors first, max 2 per sector, sorted strictly by Verdict + Surety)
   const vRank = { 'EXECUTE NOW': 0, 'EXECUTE SMALL': 1, 'WAIT / HOLD': 2, WAIT: 3, AVOID: 4 };
   const rankedAll = [...items].sort((a, b) => vRank[a.verdict] - vRank[b.verdict] || b.surety - a.surety);
 
-  const top3 = [];
-  const usedSectors = new Set();
+  const top5 = [];
+  const sectorCounts = new Map();
+  // Pass 1: strictly 1 per sector
   for (const it of rankedAll) {
-    if (top3.length >= CONFIG.maxActivePicks) break;
-    if (it.verdict === 'AVOID' || it.isCircuit || it.trapFlags.length > 0 && it.plan.isChased) continue;
-    if (usedSectors.has(it.sector)) continue;
-    usedSectors.add(it.sector);
-    top3.push(it);
+    if (top5.length >= CONFIG.maxActivePicks) break;
+    if (it.verdict === 'AVOID' || it.isCircuit || (it.plan.isChased && it.trapFlags.length > 0)) continue;
+    if (sectorCounts.has(it.sector)) continue;
+    sectorCounts.set(it.sector, 1);
+    top5.push(it);
   }
+  // Pass 2: allow up to maxPerSector (2) to fill 5 slots cleanly if fewer than 5 sectors cleared
+  if (top5.length < CONFIG.maxActivePicks) {
+    for (const it of rankedAll) {
+      if (top5.length >= CONFIG.maxActivePicks) break;
+      if (top5.includes(it) || it.verdict === 'AVOID' || it.isCircuit || it.plan.isChased) continue;
+      const cnt = sectorCounts.get(it.sector) || 0;
+      if (cnt >= CONFIG.maxPerSector) continue;
+      sectorCounts.set(it.sector, cnt + 1);
+      top5.push(it);
+    }
+  }
+  const top3 = top5.slice(0, 3);
 
   const coils = [...items]
     .filter(x => !x.isCircuit && !x.plan.isChased)
@@ -526,10 +573,11 @@ export function scanUniverse({
 
   const traps = items.filter(x => x.trapFlags.length > 0 || x.isCircuit || x.opt?.anomalyTick || x.plan.isChased);
 
-  const btstList = [...items].sort((a, b) => (a.isCircuit - b.isCircuit) || b.btstScore - a.btstScore);
+  const btstList = [...items].sort((a, b) => (a.isCircuit - b.isCircuit) || b.btstScore - a.btstScore || b.surety - a.surety);
 
   return {
     items: rankedAll,
+    top5,
     top3,
     coils,
     traps,
@@ -548,5 +596,170 @@ export function scanUniverse({
       mktOpen,
       btstWin
     }
+  };
+}
+
+/**
+ * Resolves ANY user query into an underlying stock + optional exact option contract.
+ * Supports:
+ * - "KEI" / "HINDALCO"
+ * - "KEI 4200 CE" / "KEI4200CE"
+ * - "KEI25JAN274200CE" (Angel exact DDMMMYY)
+ * - "KEI27JAN4200CE" (Zerodha Kite YYMMM)
+ */
+export function resolveUserQuery(rawQuery, master) {
+  const clean = String(rawQuery || '').toUpperCase().replace(/\s+/g, '');
+  if (!clean || !master) return null;
+
+  // 1. Exact Kite / Angel symbol match in kiteIndex
+  if (master.kiteIndex?.[clean]) {
+    const c = master.kiteIndex[clean];
+    return { sym: c.name, kind: 'OPTION', contract: c, query: clean };
+  }
+
+  // 2. Exact equity symbol match (e.g. "KEI", "HINDALCO")
+  const baseEq = clean.replace(/-EQ$/, '');
+  if (master.eqBySym?.[baseEq]) {
+    return { sym: baseEq, kind: 'STOCK', contract: null, query: baseEq };
+  }
+
+  // 3. Exact Future contract match (e.g. "KEI25JAN27FUT")
+  for (const sym of Object.keys(master.futBySym || {})) {
+    const f = master.futBySym[sym];
+    if (String(f.symbol || '').toUpperCase() === clean) {
+      return { sym, kind: 'FUTURE', contract: f, query: clean };
+    }
+  }
+
+  // 4a. With explicit month: "KEI25JAN274200CE", "KEI27JAN4200CE", "KEIJAN4200CE"
+  // 4b. Without month: "KEI4200CE", "HINDALCO920CE"
+  const mWithMon = clean.match(/^([A-Z][A-Z0-9&-]*?)(?:\d{2})?(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(?:\d{2})?(\d+(?:\.\d+)?)(CE|PE)$/);
+  const mNoMon = !mWithMon ? clean.match(/^([A-Z][A-Z&-]*?)(\d+(?:\.\d+)?)(CE|PE)$/) : null;
+  const m = mWithMon || mNoMon;
+  if (m) {
+    const [, symRaw, stkStr, optType] = m;
+    const strike = Number(stkStr);
+    const list = master.nfoBySym?.[symRaw] || [];
+    const hit = list.find(c => c.type === optType && Math.abs(c.strike - strike) < 0.01);
+    if (hit) return { sym: symRaw, kind: 'OPTION', contract: hit, query: clean };
+    if (master.eqBySym?.[symRaw]) return { sym: symRaw, kind: 'STOCK', contract: null, query: symRaw, note: `Strike ${strike} ${optType} not in active expiry — showing ${symRaw} ATM` };
+  }
+
+  // 5. Prefix match fallback on equity symbol (only if unique or first exact prefix)
+  const hitSym = Object.keys(master.eqBySym || {}).sort().find(s => s.startsWith(baseEq));
+  if (hitSym) return { sym: hitSym, kind: 'STOCK', contract: null, query: hitSym };
+
+  return null;
+}
+
+/**
+ * Computes crystal-clear SL / Trail SL / T1 / T2 / Action Verdict for ANY pinned or held position (e.g. KEI).
+ * Guarantees: slLimit < slTrigger < entryRef < t1 < t2 (strictly ordered for LONGs; mirrored for SHORT futures/cash).
+ */
+export function computePositionStrategy({
+  avgEntry = null,
+  liveLtp,
+  qty = 1,
+  kind = 'OPTION', // 'OPTION' | 'FUTURE' | 'CASH'
+  dir = 'LONG',
+  spotPlan = null
+}) {
+  const ltp = toNum(liveLtp);
+  if (!Number.isFinite(ltp) || ltp <= 0) return null;
+  const hasAvg = Number.isFinite(toNum(avgEntry)) && toNum(avgEntry) > 0;
+  const basis = hasAvg ? toNum(avgEntry) : ltp;
+  const isShortNonOpt = dir === 'SHORT' && kind !== 'OPTION';
+
+  const pnlPts = hasAvg ? (isShortNonOpt ? basis - ltp : ltp - basis) : 0;
+  const pnlPct = hasAvg ? Number(((pnlPts / basis) * 100).toFixed(2)) : 0;
+  const pnlRs = hasAvg ? Math.round(pnlPts * Math.max(1, toNum(qty, 1))) : 0;
+
+  let hardSl, trailSl, t1, t2, slTrigger, slLimit, action, actionTone, note;
+
+  if (kind === 'OPTION') {
+    hardSl = roundTick(Math.max(0.05, basis * 0.78)); // -22% hard SL
+    t1 = roundTick(basis * 1.30);                     // +30% Book 50%
+    t2 = roundTick(basis * 1.55);                     // +55% Ride runner
+
+    if (hasAvg && pnlPct >= 50) {
+      trailSl = roundTick(basis * 1.30);
+      action = 'BOOK / TRAIL +30%';
+      actionTone = 'ok';
+      note = 'Winner past +50%! Lock +30% profit with trailing GTT SL and ride remaining qty to T2+.';
+    } else if (hasAvg && pnlPct >= 30) {
+      trailSl = roundTick(basis * 1.02);
+      action = 'BOOK 50% & TRAIL COST';
+      actionTone = 'ok';
+      note = 'T1 (+30%) reached! Book half now and move GTT SL on remaining 50% to breakeven/cost.';
+    } else if (hasAvg && pnlPct >= 15) {
+      trailSl = roundTick(Math.max(hardSl, basis * 0.92));
+      action = 'HOLD & TIGHTEN SL';
+      actionTone = 'info';
+      note = `Up +${pnlPct}% — tighten GTT SL to ₹${trailSl} to protect capital while waiting for T1 (₹${t1}).`;
+    } else if (hasAvg && ltp <= hardSl) {
+      trailSl = hardSl;
+      action = 'EXIT — SL BREACHED';
+      actionTone = 'bad';
+      note = `LTP ₹${ltp} is at/below hard -22% SL (₹${hardSl}). Do NOT average down losers.`;
+    } else if (hasAvg && ltp <= basis * 0.85) {
+      trailSl = hardSl;
+      action = 'CAUTION — NEAR SL';
+      actionTone = 'warn';
+      note = `Within 7% of hard SL (₹${hardSl}). Keep GTT OCO active; zero averaging down.`;
+    } else {
+      trailSl = hardSl;
+      action = hasAvg ? 'HOLD WITH GTT SL' : 'READY — SET GTT SL';
+      actionTone = 'info';
+      note = hasAvg
+        ? `Keep GTT SL ₹${hardSl} (-22%), T1 ₹${t1} (+30%), T2 ₹${t2} (+55%).`
+        : `Fresh entry ref ₹${basis}: set hard SL ₹${hardSl} (-22%), T1 ₹${t1} (+30%), T2 ₹${t2} (+55%).`;
+    }
+    slTrigger = trailSl;
+    slLimit = roundTick(Math.max(0.05, Math.min(slTrigger - 0.05, slTrigger * 0.98)));
+  } else {
+    // CASH or FUTURE
+    const pctSl = kind === 'FUTURE' ? 0.018 : 0.030;
+    const spotDist = spotPlan?.sl ? Math.abs(basis - spotPlan.sl) : basis * pctSl;
+    const riskUnit = Math.max(basis * 0.01, Math.min(basis * 0.045, spotDist));
+    hardSl = roundTick(isShortNonOpt ? basis + riskUnit : basis - riskUnit);
+    t1 = roundTick(isShortNonOpt ? basis - riskUnit * 1.65 : basis + riskUnit * 1.65);
+    t2 = roundTick(isShortNonOpt ? basis - riskUnit * 2.65 : basis + riskUnit * 2.65);
+
+    if (hasAvg && pnlPct >= 5) {
+      trailSl = roundTick(isShortNonOpt ? basis * 0.98 : basis * 1.02);
+      action = 'TRAIL PROFIT (+2% LOCK)';
+      actionTone = 'ok';
+      note = 'Strong trend move — trail SL to lock +2% profit while riding toward T2.';
+    } else if (hasAvg && ((isShortNonOpt && ltp >= hardSl) || (!isShortNonOpt && ltp <= hardSl))) {
+      trailSl = hardSl;
+      action = 'EXIT — SL BREACHED';
+      actionTone = 'bad';
+      note = `Stop-loss ₹${hardSl} hit. Protect capital and exit cleanly.`;
+    } else {
+      trailSl = hardSl;
+      action = hasAvg ? 'HOLD WITH SL' : 'ENTRY PLAN READY';
+      actionTone = 'info';
+      note = `${kind} ref ₹${basis}: SL ₹${hardSl}, T1 ₹${t1}, T2 ₹${t2}.`;
+    }
+    slTrigger = trailSl;
+    slLimit = roundTick(isShortNonOpt ? slTrigger * 1.005 : slTrigger * 0.995);
+  }
+
+  return {
+    basis,
+    ltp,
+    hasAvg,
+    pnlPts: Number(pnlPts.toFixed(2)),
+    pnlPct,
+    pnlRs,
+    hardSl,
+    trailSl,
+    slTrigger,
+    slLimit,
+    t1,
+    t2,
+    action,
+    actionTone,
+    note
   };
 }

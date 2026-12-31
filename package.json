@@ -1,6 +1,6 @@
 {
   "name": "fortress-trading-terminal",
-  "version": "13.0.0",
+  "version": "13.1.0",
   "private": true,
   "type": "module",
   "description": "Read-only NSE/NFO live trading terminal with Angel One SmartAPI, Top-3 Picks, T-1 Pre-Breakout Coils, Stock Futures, Options Payoff Lab, and ASTRA+Omni advisory guardrails.",

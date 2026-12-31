@@ -1,14 +1,17 @@
 /**
- * Fortress v13.0 — ASTRA + Omni Interactive Dashboard Controller
- * Fresh-portfolio default (0 open positions), max 3 sector-diversified picks,
- * live Angel One SmartAPI via private read-only Cloudflare Worker (or clearly marked DEMO preview).
+ * Fortress v13.1 — Clean 5-Tab Live Trading Controller
+ * Features:
+ * - Exact 5 tabs: 1. Top 5 F&O | 2. Futures | 3. F&O Hedge | 4. BTST F&O | 5. Cash & BTST
+ * - Order Lock ON by default (cards/rows NEVER jump or vanish every tick!)
+ * - Universal Check & Pin bar for ANY stock or option strike (e.g. KEI, KEI 4200 CE)
+ * - Option-First SL/T1/T2 cards with live Bid/Ask & Exchange Feed Time for broker verification
+ * - Sequential candle fetching with 15-min daily cache (fixes BHEL/PATANJALI INSUFFICIENT_DATA)
+ * - Persistent device APP_PASS + #pass= one-tap bookmark + clear 401/CORS diagnostics
  */
-import { APP_VERSION, CONFIG, REAL_CASE_STUDIES } from '../core/config.js';
+import { APP_VERSION, CONFIG } from '../core/config.js';
 import { getActiveNseMonthlyExpiry, getMarketPhase, isMarketOpen, nowIstParts } from '../core/calendar.js';
-import { calcEquityCharges, calcFutureCharges, calcOptionCharges } from '../core/charges.js';
 import { FortressApiClient, indexScripMaster } from '../core/angelOne.js';
-import { evaluateRegime, scanUniverse } from '../core/scanner.js';
-import { buildLocalAgentBrief, buildLlmPromptPayload, buildVehicleComparison, validateLlmProposals } from '../core/agent.js';
+import { computePositionStrategy, evaluateRegime, resolveUserQuery, scanUniverse } from '../core/scanner.js';
 import { buildDemoDataset } from '../core/demoData.js';
 import { renderCandlestickChart, renderOscillatorChart, renderPayoffChart } from './charts.js';
 
@@ -18,9 +21,8 @@ const STORAGE_KEYS = {
   workerUrl: 'fortress_worker_url',
   devicePass: 'fortress_device_pass',
   sessionPass: 'fortress_session_pass',
-  prefs: 'fortress_v13_prefs',
-  paper: 'fortress_v13_paper_positions',
-  journal: 'fortress_v13_journal'
+  prefs: 'fortress_v131_prefs',
+  pinned: 'fortress_v131_pinned'
 };
 
 const api = new FortressApiClient();
@@ -33,33 +35,32 @@ const STATE = {
   riskPct: CONFIG.defaultRiskPct,
   dirMode: 'AUTO',
   signalMode: 'BALANCED',
-  activeTab: 'tab-top3',
-  scannerMode: 'naked',
-  scannerSearch: '',
-  scannerFilter: 'ALL',
-  chartSym: 'DIVISLAB',
-  chartTf: '5m',
+  activeTab: 'tab-top5',
+  cashMode: 'btst',
+  search: '',
+  orderLocked: true,       // Default ON: nothing jumps or vanishes!
+  lockedTop5: [],          // Frozen top 5 symbol list
+  lockedAll: [],           // Frozen full table order
+  pinned: [],              // [{ id, sym, kind, contractSymbol, strike, optType, avgEntry, qty }]
   master: null,
   quotesMap: new Map(),
   fetchedAtMap: new Map(),
   candles5mMap: new Map(),
   candles15mMap: new Map(),
   candlesDayMap: new Map(),
+  dailyCandleAt: new Map(), // 15-min TTL cache per symbol
   niftyQuote: null,
   vixQuote: null,
   nifty15m: [],
   niftyFut5m: [],
   regime: null,
   scan: null,
-  wallet: { state: 'UNKNOWN', cash: null }, // ASTRA rule: Unknown != ₹0
-  paperPositions: [], // Fresh portfolio: starts empty!
-  journal: [],
-  llmResult: null,
+  chartSym: 'HINDALCO',
+  chartTf: '5m',
   polling: false,
   pollTimer: null,
   lastCandleSync: 0,
-  lastSyncMsg: '',
-  workerHealth: null
+  lastSyncMsg: ''
 };
 
 const $ = id => document.getElementById(id);
@@ -67,6 +68,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const fmtRs = n => Number.isFinite(n) ? `₹${Math.round(n).toLocaleString('en-IN')}` : '—';
 const fmtPrice = n => Number.isFinite(n) ? `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—';
 const fmtPct = n => Number.isFinite(n) ? `${n >= 0 ? '+' : ''}${Number(n).toFixed(2)}%` : '—';
+const fmtTimeOnly = ts => {
+  if (!ts) return '—';
+  const m = String(ts).match(/(\d{2}:\d{2}:\d{2})/);
+  return m ? `${m[1]} IST` : String(ts).slice(-8);
+};
 
 function toast(msg) {
   const el = $('toast');
@@ -74,7 +80,7 @@ function toast(msg) {
   el.textContent = msg;
   el.style.display = 'block';
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => { el.style.display = 'none'; }, 2100);
+  toast._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
 }
 
 function copyText(txt, label) {
@@ -87,8 +93,6 @@ function copyText(txt, label) {
 
 function loadLocalPrefs() {
   try {
-    // Support private one-tap bookmark URL: https://kirubhahar.github.io/fortress/#pass=YOUR_APP_PASS
-    // Hash fragments are NEVER sent to GitHub servers; immediately scrub from URL bar after saving.
     if (window.location.hash && window.location.hash.length > 1) {
       const hp = new URLSearchParams(window.location.hash.slice(1));
       const hashUrl = hp.get('url');
@@ -106,10 +110,8 @@ function loadLocalPrefs() {
       if (p.dirMode) STATE.dirMode = p.dirMode;
       if (p.signalMode) STATE.signalMode = p.signalMode;
     }
-    const paper = JSON.parse(localStorage.getItem(STORAGE_KEYS.paper) || 'null');
-    if (Array.isArray(paper)) STATE.paperPositions = paper;
-    const jr = JSON.parse(localStorage.getItem(STORAGE_KEYS.journal) || 'null');
-    if (Array.isArray(jr)) STATE.journal = jr;
+    const pinned = JSON.parse(localStorage.getItem(STORAGE_KEYS.pinned) || 'null');
+    if (Array.isArray(pinned)) STATE.pinned = pinned;
   } catch {}
 }
 
@@ -124,12 +126,8 @@ function savePrefs() {
   } catch {}
 }
 
-function savePaper() {
-  try { localStorage.setItem(STORAGE_KEYS.paper, JSON.stringify(STATE.paperPositions)); } catch {}
-}
-
-function saveJournal() {
-  try { localStorage.setItem(STORAGE_KEYS.journal, JSON.stringify(STATE.journal)); } catch {}
+function savePinned() {
+  try { localStorage.setItem(STORAGE_KEYS.pinned, JSON.stringify(STATE.pinned)); } catch {}
 }
 
 function loadDemoMode() {
@@ -139,6 +137,7 @@ function loadDemoMode() {
     eqBySym: demo.eqBySym,
     futBySym: demo.futBySym,
     nfoBySym: demo.nfoBySym,
+    kiteIndex: demo.kiteIndex,
     universe: demo.universe,
     niftySpotToken: demo.niftySpotToken,
     vixToken: demo.vixToken
@@ -152,17 +151,11 @@ function loadDemoMode() {
   STATE.vixQuote = demo.vixQuote;
   STATE.nifty15m = demo.nifty15m;
   STATE.niftyFut5m = demo.niftyFut5m;
-  STATE.wallet = { state: 'UNKNOWN', cash: null };
-  recompute();
+  recompute(true);
   renderAll();
 }
 
-function getDailyLossesCount() {
-  const today = nowIstParts().isoDate;
-  return STATE.journal.filter(t => t.date === today && (Number(t.netPnl) || 0) < 0).length;
-}
-
-function recompute() {
+function recompute(forceResort = false) {
   if (!STATE.master) return;
   STATE.regime = evaluateRegime({
     niftyQuote: STATE.niftyQuote,
@@ -185,12 +178,30 @@ function recompute() {
     capital: STATE.capital,
     riskPct: STATE.riskPct,
     dirMode: STATE.dirMode,
-    signalMode: STATE.signalMode,
-    dailyLosses: getDailyLossesCount()
+    signalMode: STATE.signalMode
   });
-  if (STATE.scan.items.length && !STATE.scan.items.some(x => x.sym === STATE.chartSym)) {
-    STATE.chartSym = STATE.scan.top3[0]?.sym || STATE.scan.items[0].sym;
+
+  // Freeze Top 5 & Table order when Order Lock is ON so cards NEVER jump or vanish every tick!
+  if (forceResort || !STATE.orderLocked || !STATE.lockedTop5.length) {
+    STATE.lockedTop5 = STATE.scan.top5.map(x => x.sym);
+    STATE.lockedAll = STATE.scan.items.map(x => x.sym);
   }
+}
+
+function getOrderedTop5() {
+  if (!STATE.scan) return [];
+  const bySym = new Map(STATE.scan.items.map(x => [x.sym, x]));
+  if (STATE.orderLocked && STATE.lockedTop5.length) {
+    const frozen = STATE.lockedTop5.map(s => bySym.get(s)).filter(Boolean);
+    if (frozen.length) return frozen;
+  }
+  return STATE.scan.top5;
+}
+
+function getOrderedItems(baseList) {
+  if (!STATE.orderLocked || !STATE.lockedAll.length) return baseList;
+  const idx = new Map(STATE.lockedAll.map((s, i) => [s, i]));
+  return [...baseList].sort((a, b) => (idx.get(a.sym) ?? 9999) - (idx.get(b.sym) ?? 9999));
 }
 
 function explainConnectError(err) {
@@ -200,14 +211,81 @@ function explainConnectError(err) {
   }
   if (/failed to fetch|networkerror|load failed/i.test(msg)) {
     if (window.location.protocol === 'file:') {
-      return 'CORS blocked (opened from local file://): A local file sends Origin "null". Open https://kirubhahar.github.io/fortress/ instead so Cloudflare ALLOW_ORIGIN matches.';
+      return 'CORS blocked (local file://): Open https://kirubhahar.github.io/fortress/ instead so Cloudflare ALLOW_ORIGIN matches.';
     }
-    return 'Network/CORS blocked: Verify Worker URL and ensure Cloudflare ALLOW_ORIGIN is exactly "https://kirubhahar.github.io" (lowercase, no trailing slash, no /fortress).';
+    return 'Network/CORS blocked: Verify Worker URL & Cloudflare ALLOW_ORIGIN = "https://kirubhahar.github.io".';
   }
   if (/login paused|login failed/i.test(msg)) {
-    return `Broker login error: ${msg}. Verify ANGEL_API_KEY, ANGEL_CLIENT, ANGEL_MPIN & ANGEL_TOTP_SECRET in Cloudflare Secrets (10-min cooldown after failed attempts).`;
+    return `Broker login error: ${msg}. Verify Angel One Secrets in Cloudflare (10-min cooldown after failed attempts).`;
   }
   return `Connection failed: ${msg}`;
+}
+
+async function fetchCandlesSequential(sym, needDaily = true) {
+  if (STATE.isDemo || !STATE.master) return;
+  const eq = STATE.master.eqBySym[sym];
+  if (!eq) return;
+  try {
+    const c5 = await api.fetchCandles('NSE', eq.token, 'FIVE_MINUTE', 3);
+    if (c5.length) STATE.candles5mMap.set(sym, c5);
+  } catch {}
+  try {
+    const c15 = await api.fetchCandles('NSE', eq.token, 'FIFTEEN_MINUTE', 7);
+    if (c15.length) STATE.candles15mMap.set(sym, c15);
+  } catch {}
+  const lastDay = STATE.dailyCandleAt.get(sym) || 0;
+  if (needDaily || !STATE.candlesDayMap.get(sym)?.length || Date.now() - lastDay > CONFIG.dailyCandleTtlMs) {
+    try {
+      const cDay = await api.fetchCandles('NSE', eq.token, 'ONE_DAY', 45);
+      if (cDay.length) {
+        STATE.candlesDayMap.set(sym, cDay);
+        STATE.dailyCandleAt.set(sym, Date.now());
+      }
+    } catch {}
+  }
+}
+
+async function fetchDerivativesForSymbols(syms, includeFut = true, includeOpt = true) {
+  if (STATE.isDemo || !STATE.master || !syms.length) return;
+  const nfoTokens = [];
+  if (STATE.master.niftyFut?.token) nfoTokens.push(STATE.master.niftyFut.token);
+
+  for (const sym of [...new Set(syms)]) {
+    if (includeFut && STATE.master.futBySym[sym]?.token) {
+      nfoTokens.push(STATE.master.futBySym[sym].token);
+    }
+    if (includeOpt) {
+      const q = STATE.quotesMap.get(STATE.master.eqBySym[sym]?.token);
+      const opts = STATE.master.nfoBySym[sym] || [];
+      if (q && opts.length >= 3) {
+        for (const t of ['CE', 'PE']) {
+          const typed = opts.filter(c => c.type === t).sort((a, b) => a.strike - b.strike);
+          if (typed.length < 3) continue;
+          let atm = 0, md = Infinity;
+          for (let i = 0; i < typed.length; i++) {
+            const d = Math.abs(typed[i].strike - q.ltp);
+            if (d < md) { md = d; atm = i; }
+          }
+          nfoTokens.push(typed[atm].token);
+          const otmIdx = t === 'CE' ? Math.min(typed.length - 1, atm + 2) : Math.max(0, atm - 2);
+          if (typed[otmIdx]) nfoTokens.push(typed[otmIdx].token);
+        }
+      }
+    }
+  }
+  // Always include pinned exact option/future tokens!
+  for (const pin of STATE.pinned) {
+    if (pin.contractToken) nfoTokens.push(pin.contractToken);
+    if (STATE.master.futBySym[pin.sym]?.token) nfoTokens.push(STATE.master.futBySym[pin.sym].token);
+  }
+  if (nfoTokens.length) {
+    const quotes = await api.fetchQuotes('NFO', nfoTokens);
+    const ts = Date.now();
+    for (const q of quotes) {
+      STATE.quotesMap.set(q.symbolToken, q);
+      STATE.fetchedAtMap.set(q.symbolToken, ts);
+    }
+  }
 }
 
 async function connectAndSyncLive() {
@@ -236,11 +314,9 @@ async function connectAndSyncLive() {
   $('connectStatus').textContent = 'Verifying Worker connection & APP_PASS...';
   try {
     try {
-      STATE.workerHealth = await api.health();
+      await api.health();
     } catch (healthErr) {
-      // Only ignore 404 from older v12.1 worker; surface 401/CORS errors immediately!
       if (!/404|route not found/i.test(String(healthErr?.message || ''))) throw healthErr;
-      STATE.workerHealth = null;
     }
     $('connectStatus').textContent = 'Loading ScripMaster (EQ + FUTSTK + OPTSTK)...';
     const rawMaster = await api.fetchMasterCompact();
@@ -251,16 +327,17 @@ async function connectAndSyncLive() {
     STATE.candles5mMap = new Map();
     STATE.candles15mMap = new Map();
     STATE.candlesDayMap = new Map();
+    STATE.dailyCandleAt = new Map();
     $('connectModal').classList.remove('open');
-    toast(`Connected! Indexed ${STATE.master.universe.length} F&O symbols (Futures + Options).`);
-    await runLiveCycle(true);
+    toast(`Connected! Indexed ${STATE.master.universe.length} F&O symbols.`);
+    await runLiveCycle(true, true);
     startLivePolling();
   } catch (err) {
     $('connectStatus').textContent = explainConnectError(err);
   }
 }
 
-async function runLiveCycle(forceCandles = false) {
+async function runLiveCycle(forceCandles = false, forceResort = false) {
   if (STATE.isDemo || !STATE.master || STATE.polling) return;
   STATE.polling = true;
   try {
@@ -279,80 +356,136 @@ async function runLiveCycle(forceCandles = false) {
     STATE.niftyQuote = STATE.quotesMap.get(STATE.master.niftySpotToken) || STATE.niftyQuote;
     STATE.vixQuote = STATE.quotesMap.get(STATE.master.vixToken) || STATE.vixQuote;
 
-    recompute();
+    recompute(forceResort);
+    const pinnedSyms = STATE.pinned.map(p => p.sym);
     const topSyms = [...new Set([
-      ...(STATE.scan?.top3 || []).map(x => x.sym),
-      ...(STATE.scan?.coils || []).slice(0, 6).map(x => x.sym),
-      STATE.chartSym
-    ])].slice(0, CONFIG.topOptionLeaders);
+      ...pinnedSyms,
+      ...getOrderedTop5().map(x => x.sym),
+      ...STATE.scan.items.slice(0, CONFIG.topOptionLeaders).map(x => x.sym)
+    ])].slice(0, CONFIG.topOptionLeaders + pinnedSyms.length);
 
-    // Fetch live Option + Futures quotes for Top Leaders (sequentially, respecting rate limits)
-    const nfoTokens = [];
-    if (STATE.master.niftyFut?.token) nfoTokens.push(STATE.master.niftyFut.token);
-    for (const sym of topSyms) {
-      const f = STATE.master.futBySym[sym];
-      if (f?.token) nfoTokens.push(f.token);
-      const q = STATE.quotesMap.get(STATE.master.eqBySym[sym]?.token);
-      const opts = STATE.master.nfoBySym[sym] || [];
-      if (q && opts.length >= 3) {
-        for (const t of ['CE', 'PE']) {
-          const typed = opts.filter(c => c.type === t).sort((a, b) => a.strike - b.strike);
-          if (typed.length < 3) continue;
-          let atm = 0, md = Infinity;
-          for (let i = 0; i < typed.length; i++) {
-            const d = Math.abs(typed[i].strike - q.ltp);
-            if (d < md) { md = d; atm = i; }
-          }
-          nfoTokens.push(typed[atm].token);
-          const otmIdx = t === 'CE' ? Math.min(typed.length - 1, atm + 2) : Math.max(0, atm - 2);
-          if (typed[otmIdx]) nfoTokens.push(typed[otmIdx].token);
-        }
-      }
-    }
-    if (nfoTokens.length) {
-      const nfoQuotes = await api.fetchQuotes('NFO', nfoTokens);
-      const t2 = Date.now();
-      for (const q of nfoQuotes) {
-        STATE.quotesMap.set(q.symbolToken, q);
-        STATE.fetchedAtMap.set(q.symbolToken, t2);
-      }
-    }
+    await fetchDerivativesForSymbols(topSyms, true, true);
+    recompute(forceResort);
+    renderAll();
 
+    // Sequential candle fetch (NO Promise.all bursts — fixes BHEL / PATANJALI INSUFFICIENT_DATA!)
     if (forceCandles || Date.now() - STATE.lastCandleSync > CONFIG.candleRefreshMs) {
       STATE.lastCandleSync = Date.now();
-      STATE.nifty15m = await api.fetchCandles('NSE', STATE.master.niftySpotToken, 'FIFTEEN_MINUTE', 5).catch(() => []);
+      try { STATE.nifty15m = await api.fetchCandles('NSE', STATE.master.niftySpotToken, 'FIFTEEN_MINUTE', 5); } catch {}
       if (STATE.master.niftyFut?.token) {
-        STATE.niftyFut5m = await api.fetchCandles('NFO', STATE.master.niftyFut.token, 'FIVE_MINUTE', 2).catch(() => []);
+        try { STATE.niftyFut5m = await api.fetchCandles('NFO', STATE.master.niftyFut.token, 'FIVE_MINUTE', 2); } catch {}
       }
-      for (const sym of topSyms.slice(0, 6)) {
-        const eq = STATE.master.eqBySym[sym];
-        if (!eq) continue;
-        const [c5, c15, cDay] = await Promise.all([
-          api.fetchCandles('NSE', eq.token, 'FIVE_MINUTE', 3).catch(() => []),
-          api.fetchCandles('NSE', eq.token, 'FIFTEEN_MINUTE', 7).catch(() => []),
-          api.fetchCandles('NSE', eq.token, 'ONE_DAY', 45).catch(() => [])
-        ]);
-        if (c5.length) STATE.candles5mMap.set(sym, c5);
-        if (c15.length) STATE.candles15mMap.set(sym, c15);
-        if (cDay.length) STATE.candlesDayMap.set(sym, cDay);
+      const candleTargets = [...new Set([...pinnedSyms, ...getOrderedTop5().map(x => x.sym), ...STATE.scan.items.slice(0, 5).map(x => x.sym)])]
+        .slice(0, CONFIG.topCandleLeaders);
+      for (const sym of candleTargets) {
+        await fetchCandlesSequential(sym, false);
       }
+      recompute(false);
     }
 
-    STATE.lastSyncMsg = `Synced ${nseQuotes.length} quotes at ${nowIstParts().timeStr} IST`;
-    recompute();
+    STATE.lastSyncMsg = `Synced ${nseQuotes.length} NSE + NFO at ${nowIstParts().timeStr} IST`;
     renderAll();
   } catch (err) {
-    toast(`Live sync issue: ${err.message}`);
+    toast(`Sync issue: ${err.message}`);
   } finally {
     STATE.polling = false;
   }
 }
 
+async function syncSingleSymbol(sym, extraContractToken = null) {
+  if (STATE.isDemo || !STATE.master) {
+    toast(`Showing DEMO data for ${sym}. Connect Live for Angel One ticks.`);
+    return;
+  }
+  toast(`Fetching live Angel One data for ${sym}...`);
+  const eqTok = STATE.master.eqBySym[sym]?.token;
+  if (eqTok) {
+    const q = await api.fetchQuotes('NSE', [eqTok]);
+    const ts = Date.now();
+    q.forEach(x => { STATE.quotesMap.set(x.symbolToken, x); STATE.fetchedAtMap.set(x.symbolToken, ts); });
+  }
+  if (extraContractToken) {
+    const q = await api.fetchQuotes('NFO', [extraContractToken]);
+    const ts = Date.now();
+    q.forEach(x => { STATE.quotesMap.set(x.symbolToken, x); STATE.fetchedAtMap.set(x.symbolToken, ts); });
+  }
+  await fetchDerivativesForSymbols([sym], true, true);
+  await fetchCandlesSequential(sym, true);
+  recompute(false);
+  renderAll();
+  toast(`${sym} live quotes & candles updated!`);
+}
+
 function startLivePolling() {
   if (STATE.pollTimer) clearInterval(STATE.pollTimer);
   STATE.pollTimer = setInterval(() => {
-    if (!STATE.isDemo && !document.hidden && isMarketOpen()) runLiveCycle(false);
+    if (!STATE.isDemo && !document.hidden && isMarketOpen()) runLiveCycle(false, false);
   }, CONFIG.livePollMs);
+}
+
+/* ---------------- UNIVERSAL PIN / CHECK ANY STOCK OR STRIKE ---------------- */
+async function pinFromInput() {
+  const raw = $('inpLookupCode').value.trim();
+  if (!raw) { $('lookupMsg').textContent = 'Type a stock or option code (e.g. KEI, KEI 4200 CE, HINDALCO25JAN27920CE).'; return; }
+  const res = resolveUserQuery(raw, STATE.master);
+  if (!res) {
+    $('lookupMsg').textContent = `Could not find "${raw}" in active NSE F&O ScripMaster.`;
+    return;
+  }
+  const avgVal = $('inpLookupAvg').value !== '' ? Number($('inpLookupAvg').value) : null;
+  const qtyVal = $('inpLookupQty').value !== '' ? Number($('inpLookupQty').value) : null;
+  const selKind = $('selLookupKind').value;
+  const kind = selKind !== 'AUTO' ? selKind : (res.kind === 'STOCK' ? 'OPTION' : res.kind);
+
+  const contract = res.contract || null;
+  const pinObj = {
+    id: `${res.sym}_${kind}_${contract?.symbol || 'ATM'}`,
+    sym: res.sym,
+    kind,
+    contractToken: contract?.token || null,
+    contractSymbol: contract?.symbol || null,
+    strike: contract?.strike || null,
+    optType: contract?.type || null,
+    avgEntry: Number.isFinite(avgVal) && avgVal > 0 ? avgVal : null,
+    qty: Number.isFinite(qtyVal) && qtyVal > 0 ? qtyVal : null
+  };
+
+  const existingIdx = STATE.pinned.findIndex(p => p.id === pinObj.id);
+  if (existingIdx >= 0) STATE.pinned[existingIdx] = pinObj;
+  else STATE.pinned.unshift(pinObj);
+  savePinned();
+
+  $('lookupMsg').textContent = res.note
+    ? `Pinned ${res.sym} (${res.note}). Fetching live quotes...`
+    : `Pinned ${pinObj.contractSymbol || pinObj.sym} (${pinObj.kind}). Locked — will NOT vanish on live ticks!`;
+  $('inpLookupCode').value = '';
+  $('inpLookupAvg').value = '';
+  $('inpLookupQty').value = '';
+
+  renderPinnedSection();
+  await syncSingleSymbol(res.sym, contract?.token || null);
+}
+
+function pinSymbolQuick(sym, kind = 'OPTION') {
+  const item = STATE.scan?.items?.find(x => x.sym === sym);
+  const contract = kind === 'OPTION' ? item?.opt?.buyLeg : kind === 'FUTURE' ? item?.future : null;
+  const pinObj = {
+    id: `${sym}_${kind}_${contract?.symbol || 'ATM'}`,
+    sym,
+    kind,
+    contractToken: contract?.token || null,
+    contractSymbol: contract?.symbol || null,
+    strike: contract?.strike || null,
+    optType: contract?.type || null,
+    avgEntry: null,
+    qty: contract?.lotsize || contract?.lotSize || item?.opt?.lotSize || 1
+  };
+  if (!STATE.pinned.some(p => p.id === pinObj.id)) {
+    STATE.pinned.unshift(pinObj);
+    savePinned();
+  }
+  renderPinnedSection();
+  toast(`Pinned ${pinObj.contractSymbol || sym} — locked at top!`);
 }
 
 /* ---------------- RENDERERS ---------------- */
@@ -363,618 +496,527 @@ function verdictBadge(v) {
   return `<span class="badge b-bad">${esc(v)}</span>`;
 }
 
+function feedMiniBadge(status, ts) {
+  const cls = status === 'LIVE' ? 'b-ok' : status === 'EOD' || status === 'DEMO' ? 'b-info' : status === 'THIN' ? 'b-warn' : 'b-bad';
+  return `<span class="badge ${cls}">${esc(status)}</span>${ts ? ` <span class="dim mono" style="font-size:9.5px;">${esc(fmtTimeOnly(ts))}</span>` : ''}`;
+}
+
 function renderHeader() {
   const ist = nowIstParts();
   const phase = getMarketPhase();
   const exp = getActiveNseMonthlyExpiry();
-  const feedStatus = STATE.isDemo ? 'DEMO' : (STATE.regime?.niftyFresh?.status || 'WAIT');
-  const feedCls = feedStatus === 'LIVE' ? 'b-ok' : feedStatus === 'EOD' || feedStatus === 'DEMO' ? 'b-info' : 'b-bad';
-
-  $('feedBadge').className = `badge ${feedCls}`;
-  $('feedBadge').textContent = feedStatus === 'DEMO' ? 'DEMO PREVIEW' : feedStatus;
+  const status = STATE.isDemo ? 'DEMO' : (STATE.regime?.niftyFresh?.status || 'WAIT');
+  $('feedBadge').className = `badge ${status === 'LIVE' ? 'b-ok' : status === 'EOD' || status === 'DEMO' ? 'b-info' : 'b-bad'}`;
+  $('feedBadge').textContent = status === 'DEMO' ? 'DEMO' : status;
   $('istClock').textContent = `${ist.timeStr} IST · ${phase.label}`;
-
-  $('hdrNifty').textContent = STATE.niftyQuote ? `${STATE.niftyQuote.ltp.toLocaleString('en-IN', { maximumFractionDigits: 1 })}` : '—';
+  $('hdrNifty').textContent = STATE.niftyQuote ? STATE.niftyQuote.ltp.toLocaleString('en-IN', { maximumFractionDigits: 1 }) : '—';
   const np = STATE.regime?.niftyPct;
   $('hdrNiftyPct').textContent = fmtPct(np);
   $('hdrNiftyPct').className = `mono ${np >= 0 ? 'up' : 'dn'}`;
-
   $('hdrVix').textContent = STATE.regime?.vix ? STATE.regime.vix.toFixed(2) : '—';
   $('hdrRegime').textContent = STATE.regime?.state || 'WAIT';
   $('hdrRegime').className = `badge ${STATE.regime?.state === 'UP' ? 'b-ok' : STATE.regime?.state === 'DOWN' ? 'b-bad' : 'b-warn'}`;
   $('hdrExpiry').textContent = `${exp.angelExp} (${exp.sessions}d)`;
+  $('futExpLabel').textContent = exp.angelExp;
+
+  $('btnLockOrder').textContent = STATE.orderLocked ? '🔒 Locked' : '🔓 Live Sort';
+  $('btnLockOrder').className = `btn-xs ${STATE.orderLocked ? 'btn-ok' : 'btn-warn'}`;
 
   const banner = $('topBanner');
   if (STATE.isDemo) {
     banner.className = 'banner demo';
-    banner.innerHTML = `
-      <span><strong>DEMO / OFFLINE PREVIEW</strong> — Sample prices shown so you can explore Top 3 Picks, interactive charts, T-1 Coils, Stock Futures &amp; ASTRA+Omni agent. Connect your private Cloudflare Worker for live Angel One SmartAPI streaming.</span>
-      <button class="btn-xs primary" id="bannerConnectBtn">Connect Live Worker</button>
-    `;
-    $('bannerConnectBtn').onclick = () => $('connectModal').classList.add('open');
+    banner.innerHTML = `<span><strong>DEMO PREVIEW</strong> — Sample data shown (incl. HINDALCO &amp; KEI). Tap <strong>Live</strong> to stream real Angel One quotes.</span><button class="btn-xs primary" id="bConn">Connect Live</button>`;
+    $('bConn').onclick = () => $('connectModal').classList.add('open');
   } else {
     banner.className = `banner ${isMarketOpen() ? 'ok' : 'demo'}`;
-    banner.innerHTML = `
-      <span><strong>${isMarketOpen() ? 'LIVE STREAM ACTIVE' : 'POST-CLOSE EOD SNAPSHOT'}</strong> · ${esc(STATE.lastSyncMsg || 'Ready')} · Active NSE Expiry: <strong>${exp.angelExp}</strong> (Republic Day adjusted) · API Rate-Limit Hits: ${api.rateLimitHits}</span>
-      <button class="btn-xs" id="bannerRefreshBtn">Refresh Now</button>
-    `;
-    $('bannerRefreshBtn').onclick = () => runLiveCycle(true);
+    banner.innerHTML = `<span><strong>${isMarketOpen() ? 'LIVE STREAM' : 'EOD SNAPSHOT'}</strong> · ${esc(STATE.lastSyncMsg || 'Streaming')} · Order ${STATE.orderLocked ? 'FROZEN (cards never vanish)' : 'Auto-Sort'}</span><button class="btn-xs" id="bRef">↻ Sync Now</button>`;
+    $('bRef').onclick = () => runLiveCycle(true, false);
   }
 }
 
-function renderTop3Tab() {
-  const s = STATE.scan?.summary;
-  const top3 = STATE.scan?.top3 || [];
-  const exp = getActiveNseMonthlyExpiry();
+function renderPinnedSection() {
+  const sec = $('pinnedSection');
+  const grid = $('pinnedGrid');
+  if (!STATE.pinned.length) {
+    sec.style.display = 'none';
+    return;
+  }
+  sec.style.display = 'block';
+  $('pinnedCount').textContent = String(STATE.pinned.length);
 
-  $('kCap').textContent = fmtRs(STATE.capital);
-  $('kCapSub').textContent = `Fresh Portfolio · ${STATE.paperPositions.length} open`;
-  $('kRisk').textContent = fmtRs(s?.riskBudget || 0);
-  $('kRiskSub').textContent = `${STATE.riskPct}%/trade · Breaker ${getDailyLossesCount()}/${CONFIG.dailyMaxLosses}`;
-  $('kExec').textContent = `${top3.length} / ${CONFIG.maxActivePicks}`;
-  $('kExecSub').textContent = `${s?.execCount || 0} passed (${s?.coilCount || 0} T-1 coils)`;
-  $('kTraps').textContent = `${s?.trapCount || 0}`;
-  $('kTrapsSub').textContent = `Circuits / chases / traps filtered`;
+  grid.innerHTML = STATE.pinned.map(pin => {
+    const item = STATE.scan?.items?.find(x => x.sym === pin.sym);
+    const spotLtp = item?.ltp ?? STATE.quotesMap.get(STATE.master?.eqBySym?.[pin.sym]?.token)?.ltp ?? null;
+    const spotPct = item?.pct ?? null;
 
-  const grid = $('top3Grid');
-  if (!top3.length) {
-    grid.innerHTML = `<div class="panel" style="grid-column:1/-1;text-align:center;padding:34px;">
-      <div class="badge b-warn" style="margin-bottom:8px;">NO_TRADE — FAIL-CLOSED</div>
-      <div class="muted">Zero setups cleared all strict risk, liquidity, anti-chase, and regime gates right now. Switch Signal Mode or check T-1 Coils.</div>
-    </div>`;
-  } else {
-    grid.innerHTML = top3.map((p, idx) => {
-      const codeAngel = p.bestVehicle === 'OPTION' ? p.opt?.angelBuy
-        : p.bestVehicle === 'SPREAD' ? `${p.opt?.label} / ${p.opt?.sellLabel}`
-          : p.bestVehicle === 'FUTURE' ? p.future?.symbol
-            : `${p.sym}-EQ`;
-      const kiteCode = p.bestVehicle === 'OPTION' || p.bestVehicle === 'SPREAD' ? (p.opt?.kiteBuy || `${p.sym}-EQ`)
-        : p.bestVehicle === 'FUTURE' ? (p.future?.symbol || `${p.sym}-EQ`)
-          : `${p.sym}-EQ`;
-      const lotNote = p.bestVehicle === 'OPTION' ? `${p.nakedLots} lot · Prem ${fmtRs(p.nakedPremUsed)}`
-        : p.bestVehicle === 'SPREAD' ? `${p.hedgeLots} lot · Debit ${fmtRs(p.hedgeCapUsed)}`
-          : p.bestVehicle === 'FUTURE' ? `1 lot · Margin ~${fmtRs(p.future?.estMargin)}`
-            : `${p.cashQty} sh · Value ${fmtRs(p.cashVal)}`;
+    let displayCode = pin.contractSymbol || `${pin.sym}-EQ`;
+    let liveLtp = spotLtp;
+    let feedStatus = item?.freshInfo?.status || 'NO DATA';
+    let feedTime = STATE.quotesMap.get(STATE.master?.eqBySym?.[pin.sym]?.token)?.exchFeedTime || null;
+    let bidAskStr = '';
+    let lotSize = pin.qty || 1;
 
-      return `
-      <article class="pick-card">
+    if (pin.kind === 'OPTION') {
+      const qOpt = pin.contractToken ? STATE.quotesMap.get(pin.contractToken) : null;
+      if (qOpt) {
+        displayCode = pin.contractSymbol;
+        liveLtp = qOpt.ltp;
+        feedStatus = qOpt.isDemo ? 'DEMO' : (isMarketOpen() ? 'LIVE' : 'EOD');
+        feedTime = qOpt.exchFeedTime;
+        if (qOpt.hasDepth) bidAskStr = `Bid ₹${qOpt.bestBid} / Ask ₹${qOpt.bestAsk}`;
+        lotSize = pin.qty || item?.opt?.lotSize || 1;
+      } else if (item?.opt?.nakedReady) {
+        displayCode = item.opt.angelBuy;
+        liveLtp = item.opt.ltp;
+        feedStatus = item.opt.feedStatus;
+        feedTime = item.opt.exchFeedTime;
+        if (item.opt.hasDepth) bidAskStr = `Bid ₹${item.opt.bid} / Ask ₹${item.opt.ask}`;
+        lotSize = pin.qty || item.opt.lotSize || 1;
+      } else {
+        liveLtp = null;
+        displayCode = pin.contractSymbol || `${pin.sym} ATM OPT`;
+      }
+    } else if (pin.kind === 'FUTURE' && item?.future) {
+      displayCode = item.future.symbol;
+      liveLtp = item.future.ltp;
+      feedStatus = item.future.feedStatus;
+      feedTime = item.future.exchFeedTime;
+      lotSize = pin.qty || item.future.lotSize || 1;
+    }
+
+    const strat = liveLtp ? computePositionStrategy({
+      avgEntry: pin.avgEntry,
+      liveLtp,
+      qty: lotSize,
+      kind: pin.kind,
+      dir: item?.dir || 'LONG',
+      spotPlan: item?.plan || null
+    }) : null;
+
+    return `
+      <article class="pick-card pinned">
         <div class="pick-head">
-          <div>
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
-              <span class="badge b-neutral">#${idx + 1}</span>
-              <span class="badge ${p.dir === 'LONG' ? 'b-ok' : 'b-bad'}">${p.dir}</span>
-              <span class="badge b-info">${p.bestVehicle}</span>
-              ${verdictBadge(p.verdict)}
+          <div class="pick-left">
+            <div class="pick-badges">
+              <span class="badge b-info">📌 PINNED</span>
+              <span class="badge b-neutral">${esc(pin.kind)}</span>
+              ${strat ? `<span class="badge b-${strat.actionTone}">${esc(strat.action)}</span>` : '<span class="badge b-warn">SYNCING</span>'}
             </div>
-            <div class="pick-sym">${esc(p.sym)}</div>
-            <div class="pick-meta">${esc(p.sector)} · Coil: <strong>${esc(p.coil.pattern)}</strong> (${p.coil.coilScore}) · Alpha <span class="${p.alpha >= 0 ? 'up' : 'dn'}">${fmtPct(p.alpha)}</span></div>
+            <div class="pick-sym">${esc(pin.sym)} <span class="mono dim" style="font-size:11.5px;">${fmtPrice(spotLtp)}</span></div>
+            <div class="pick-sub">${esc(displayCode)} ${spotPct !== null ? `· Spot <span class="${spotPct >= 0 ? 'up' : 'dn'}">${fmtPct(spotPct)}</span>` : ''}</div>
           </div>
-          <div class="pick-price">
-            <div class="ltp">${fmtPrice(p.ltp)}</div>
-            <div class="mono ${p.pct >= 0 ? 'up' : 'dn'}" style="font-size:12px;">${fmtPct(p.pct)}</div>
-            <div class="dim" style="font-size:10.5px;">Surety <strong style="color:var(--text);">${p.surety}%</strong></div>
+          <div class="pick-right">
+            <div class="pick-ltp">${fmtPrice(liveLtp)}</div>
+            ${strat?.hasAvg ? `<div class="mono ${strat.pnlRs >= 0 ? 'up' : 'dn'}" style="font-size:11.5px;font-weight:600;">${fmtRs(strat.pnlRs)} (${fmtPct(strat.pnlPct)})</div>` : `<div class="dim" style="font-size:10.5px;">Add Avg ₹ below</div>`}
           </div>
         </div>
 
-        <div class="levels-grid">
-          <div class="lvl-cell"><div class="ll">Trigger</div><div class="lv sky">${fmtPrice(p.plan.trigger)}</div></div>
-          <div class="lvl-cell"><div class="ll">Stop-Loss</div><div class="lv dn">${fmtPrice(p.plan.sl)}</div></div>
-          <div class="lvl-cell"><div class="ll">Target 1</div><div class="lv up">${fmtPrice(p.plan.t1)}</div></div>
-          <div class="lvl-cell"><div class="ll">Target 2</div><div class="lv up">${fmtPrice(p.plan.t2)}</div></div>
-        </div>
-
-        <div class="contract-bar">
-          <div>
-            <div class="dim" style="font-size:10px;text-transform:uppercase;">Angel / Kite Contract (${exp.angelExp})</div>
-            <div class="mono" style="font-weight:600;">${esc(codeAngel)}</div>
-            <div class="dim" style="font-size:10.5px;">${esc(lotNote)}</div>
+        <div class="opt-verify-box">
+          <div class="opt-meta-line">
+            ${feedMiniBadge(feedStatus, feedTime)}
+            ${bidAskStr ? `<span>${esc(bidAskStr)}</span>` : ''}
+            <span>Qty: <strong>${lotSize}</strong></span>
           </div>
-          <button class="btn-xs" data-copy="${esc(kiteCode)}" data-label="Kite">Copy</button>
+          ${strat ? `
+            <div class="levels-4">
+              <div class="lvl"><div class="ll">${strat.hasAvg ? 'Avg Entry' : 'LTP Ref'}</div><div class="lv sky">${fmtPrice(strat.basis)}</div></div>
+              <div class="lvl"><div class="ll">${strat.trailSl > strat.hardSl ? 'Trail SL' : 'Hard SL'}</div><div class="lv dn">${fmtPrice(strat.slTrigger)}</div><div class="lp">Lim ${fmtPrice(strat.slLimit)}</div></div>
+              <div class="lvl"><div class="ll">Target 1</div><div class="lv up">${fmtPrice(strat.t1)}</div><div class="lp">${pin.kind === 'OPTION' ? '+30% Book 50%' : '1.65R'}</div></div>
+              <div class="lvl"><div class="ll">Target 2</div><div class="lv up">${fmtPrice(strat.t2)}</div><div class="lp">${pin.kind === 'OPTION' ? '+55% Runner' : '2.65R'}</div></div>
+            </div>
+            <div class="muted" style="font-size:11px;">${esc(strat.note)}</div>
+          ` : `<div class="amber" style="font-size:11px;">Live quote not loaded yet — tap Sync to fetch directly from Angel One.</div>`}
         </div>
 
-        <div style="font-size:11.5px;color:var(--text-2);line-height:1.4;">
-          ${esc(p.coil.reasons[0])}. ${p.opt?.nakedReady ? `ATM Opt LTP <strong>${fmtPrice(p.opt.ltp)}</strong> (SL ${fmtPrice(p.opt.slTrigger)} / T1 ${fmtPrice(p.opt.t1)}, R:R ${p.opt.nakedRR}).` : ''}
-        </div>
-
-        <div class="pick-actions">
-          <button class="btn-xs primary" data-chart="${esc(p.sym)}">Inspect Chart</button>
-          <button class="btn-xs btn-ok" data-paper="${esc(p.sym)}">+ Paper Trade</button>
-          <button class="btn-xs" data-copy="${esc(codeAngel)}" data-label="Angel">Copy Angel</button>
+        <div class="pick-actions" style="align-items:center;">
+          <input class="lookup-mini mono" style="width:82px;" type="number" step="0.05" placeholder="Avg ₹" value="${pin.avgEntry ?? ''}" data-pin-avg="${esc(pin.id)}" />
+          <input class="lookup-mini mono" style="width:68px;" type="number" step="1" placeholder="Qty" value="${pin.qty ?? ''}" data-pin-qty="${esc(pin.id)}" />
+          <button class="btn-xs primary" data-pin-save="${esc(pin.id)}">Save</button>
+          <button class="btn-xs" data-pin-sync="${esc(pin.sym)}" data-pin-tok="${esc(pin.contractToken || '')}">↻</button>
+          <button class="btn-xs" data-chart="${esc(pin.sym)}">Chart</button>
+          <button class="btn-xs btn-bad" data-pin-rm="${esc(pin.id)}">Unpin</button>
         </div>
       </article>`;
+  }).join('');
+
+  grid.querySelectorAll('[data-pin-save]').forEach(b => b.onclick = () => {
+    const id = b.dataset.pinSave;
+    const pin = STATE.pinned.find(p => p.id === id);
+    if (!pin) return;
+    const avg = Number(grid.querySelector(`[data-pin-avg="${id}"]`)?.value);
+    const qty = Number(grid.querySelector(`[data-pin-qty="${id}"]`)?.value);
+    pin.avgEntry = Number.isFinite(avg) && avg > 0 ? avg : null;
+    pin.qty = Number.isFinite(qty) && qty > 0 ? qty : pin.qty;
+    savePinned();
+    renderPinnedSection();
+    toast(`Updated ${pin.sym} Avg/Qty!`);
+  });
+  grid.querySelectorAll('[data-pin-sync]').forEach(b => b.onclick = () => syncSingleSymbol(b.dataset.pinSync, b.dataset.pinTok || null));
+  grid.querySelectorAll('[data-pin-rm]').forEach(b => b.onclick = () => {
+    STATE.pinned = STATE.pinned.filter(p => p.id !== b.dataset.pinRm);
+    savePinned();
+    renderPinnedSection();
+    toast('Unpinned.');
+  });
+  grid.querySelectorAll('[data-chart]').forEach(b => b.onclick = () => openChartModal(b.dataset.chart));
+}
+
+function renderTop5Tab() {
+  const top5 = getOrderedTop5();
+  $('top5Meta').textContent = `${top5.length} / ${CONFIG.maxActivePicks} Picks · ${STATE.orderLocked ? 'Order Locked' : 'Auto-Sort'}`;
+
+  const grid = $('top5Grid');
+  if (!top5.length) {
+    grid.innerHTML = `<div class="panel" style="grid-column:1/-1;text-align:center;padding:24px;">No picks cleared all gates yet. Check tabs 2–5 or tap <strong>↻ Rank</strong>.</div>`;
+  } else {
+    grid.innerHTML = top5.map((p, idx) => {
+      const opt = p.opt;
+      const hasOpt = Boolean(opt?.nakedReady);
+      const bidAsk = opt?.hasDepth ? `Bid ₹${opt.bid} / Ask ₹${opt.ask} (${opt.buySpreadPct}%)` : (hasOpt ? `No depth (${opt.feedStatus})` : '');
+      return `
+        <article class="pick-card">
+          <div class="pick-head">
+            <div class="pick-left">
+              <div class="pick-badges">
+                <span class="badge b-neutral">#${idx + 1}</span>
+                <span class="badge ${p.dir === 'LONG' ? 'b-ok' : 'b-bad'}">${p.dir}</span>
+                ${verdictBadge(p.verdict)}
+              </div>
+              <div class="pick-sym">${esc(p.sym)}</div>
+              <div class="pick-sub">${esc(p.sector)} · Alpha <span class="${p.alpha >= 0 ? 'up' : 'dn'}">${fmtPct(p.alpha)}</span> · Coil: ${esc(p.coil.pattern)} (${p.coil.coilScore})</div>
+            </div>
+            <div class="pick-right">
+              <div class="pick-ltp">${fmtPrice(p.ltp)}</div>
+              <div class="mono ${p.pct >= 0 ? 'up' : 'dn'}" style="font-size:11.5px;">${fmtPct(p.pct)}</div>
+              <div class="dim" style="font-size:10px;">Surety <strong style="color:var(--text);">${p.surety}%</strong></div>
+            </div>
+          </div>
+
+          <div class="opt-verify-box">
+            <div class="opt-verify-head">
+              <span class="opt-sym">${esc(hasOpt ? `${opt.strike} ${opt.optType} · ${opt.angelBuy}` : (opt?.angelBuy || `${p.sym} OPT`))}</span>
+              <span class="opt-ltp-big ${hasOpt ? (opt.optPct >= 0 ? 'up' : 'dn') : 'amber'}">${hasOpt ? fmtPrice(opt.ltp) : 'Sync Opt'}</span>
+            </div>
+            <div class="opt-meta-line">
+              ${hasOpt ? feedMiniBadge(opt.feedStatus, opt.exchFeedTime) : '<span class="badge b-warn">NO OPT QUOTE</span>'}
+              ${bidAsk ? `<span>${esc(bidAsk)}</span>` : ''}
+              ${hasOpt ? `<span>Lots: <strong>${p.nakedLots}</strong> (${fmtRs(p.nakedPremUsed)})</span>` : ''}
+            </div>
+            ${hasOpt ? `
+              <div class="levels-4">
+                <div class="lvl"><div class="ll">Opt Entry</div><div class="lv sky">${fmtPrice(opt.entry)}</div><div class="lp">Ask / LTP</div></div>
+                <div class="lvl"><div class="ll">Opt SL</div><div class="lv dn">${fmtPrice(opt.slTrigger)}</div><div class="lp">${opt.slPct}% (Lim ${opt.slLimit})</div></div>
+                <div class="lvl"><div class="ll">Opt T1</div><div class="lv up">${fmtPrice(opt.t1)}</div><div class="lp">+${opt.t1Pct}% (50%)</div></div>
+                <div class="lvl"><div class="ll">Opt T2</div><div class="lv up">${fmtPrice(opt.t2)}</div><div class="lp">+${opt.t2Pct}% (R:R ${opt.nakedRR})</div></div>
+              </div>
+            ` : `<div class="muted" style="font-size:11px;">Tap ↻ Sync below to fetch live Angel One option LTP, Bid/Ask &amp; SL/T1/T2.</div>`}
+          </div>
+
+          <div class="spot-ref-row">
+            <span><strong>SPOT</strong> ${fmtPrice(p.ltp)}</span>
+            <span>TRG ${fmtPrice(p.plan.trigger)}</span>
+            <span class="dn">SL ${fmtPrice(p.plan.sl)}</span>
+            <span class="up">T1 ${fmtPrice(p.plan.t1)}</span>
+          </div>
+
+          <div class="pick-actions">
+            <button class="btn-xs primary" data-pin-quick="${esc(p.sym)}">📌 Pin</button>
+            <button class="btn-xs" data-chart="${esc(p.sym)}">Chart</button>
+            ${hasOpt ? `<button class="btn-xs" data-copy="${esc(opt.kiteBuy)}" data-lbl="Kite">Kite</button>` : ''}
+            ${hasOpt ? `<button class="btn-xs" data-copy="${esc(opt.angelBuy)}" data-lbl="Angel">Angel</button>` : ''}
+            <button class="btn-xs" data-sync-one="${esc(p.sym)}">↻ Sync</button>
+          </div>
+        </article>`;
     }).join('');
   }
 
-  // Omni-style comparison table for the #1 pick
-  const focusItem = top3[0] || STATE.scan?.items?.[0];
-  $('omniCompareTitle').textContent = focusItem ? `Vehicle Comparison (Omni-Style) — ${focusItem.sym}` : 'Vehicle Comparison';
-  if (focusItem) {
-    const cmp = buildVehicleComparison(focusItem);
-    $('omniCompareBody').innerHTML = cmp.map(r => `
-      <tr>
-        <td><strong>${esc(r.vehicle)}</strong> ${r.recommended ? '<span class="badge b-ok">BEST</span>' : ''}</td>
-        <td class="mono">${esc(r.label)}</td>
-        <td class="num">${fmtRs(r.capitalAtRisk)}</td>
-        <td class="num dn">${fmtRs(r.slRiskRs)}</td>
-        <td class="num up">${fmtRs(r.targetGainRs)}</td>
-        <td class="num">${esc(r.breakeven)}</td>
-        <td class="num">${r.rr}</td>
-        <td><span class="badge ${r.thetaRisk === 'NONE' ? 'b-ok' : r.thetaRisk === 'LOW' ? 'b-info' : 'b-warn'}">${esc(r.thetaRisk)}</span></td>
-        <td class="muted">${esc(r.fitNote)}</td>
-      </tr>
-    `).join('');
-  }
-
-  // Bind card buttons
-  grid.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy, b.dataset.label));
-  grid.querySelectorAll('[data-chart]').forEach(b => b.onclick = () => {
-    STATE.chartSym = b.dataset.chart;
-    switchTab('tab-chart');
-  });
-  grid.querySelectorAll('[data-paper]').forEach(b => b.onclick = () => addPaperTrade(b.dataset.paper));
-}
-
-function renderChartTab() {
-  const items = STATE.scan?.items || [];
-  const sel = $('chartSymSelect');
-  if (sel) {
-    sel.innerHTML = items.map(x => `<option value="${esc(x.sym)}" ${x.sym === STATE.chartSym ? 'selected' : ''}>${esc(x.sym)} (${fmtPct(x.pct)})</option>`).join('');
-  }
-  const item = items.find(x => x.sym === STATE.chartSym) || items[0];
-  if (!item) return;
-
-  const candles = STATE.chartTf === '5m' ? item.c5 : STATE.chartTf === '15m' ? item.c15 : item.cDay;
-  $('chartMeta').innerHTML = `
-    <strong>${esc(item.sym)}</strong> · ${fmtPrice(item.ltp)} <span class="${item.pct >= 0 ? 'up' : 'dn'}">${fmtPct(item.pct)}</span>
-    · ${verdictBadge(item.verdict)} · RSI(14): <span class="mono">${item.plan.rsi14}</span>
-    · MACD Hist: <span class="mono ${item.plan.macdHist >= 0 ? 'up' : 'dn'}">${item.plan.macdHist}</span>
-    · VWAP: <span class="mono sky">${fmtPrice(item.plan.vwap)}</span>
-  `;
-  renderCandlestickChart($('candleChart'), $('chartReadout'), candles, item.plan, STATE.chartTf);
-  renderOscillatorChart($('oscChart'), candles);
-  renderPayoffChart($('payoffChart'), item);
-
-  const cmp = buildVehicleComparison(item);
-  $('chartVehicleSummary').innerHTML = cmp.map(r => `
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:11.5px;">
-      <span><strong>${esc(r.vehicle)}</strong> ${r.recommended ? '<span class="badge b-ok">REC</span>' : ''}</span>
-      <span class="mono">Cap ${fmtRs(r.capitalAtRisk)} · SL <span class="dn">${fmtRs(r.slRiskRs)}</span> · T1 <span class="up">${fmtRs(r.targetGainRs)}</span></span>
-    </div>
-  `).join('');
-
-  $('chartCoilBox').innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <strong>${esc(item.coil.pattern)}</strong>
-      <span class="badge ${item.coil.coilScore >= 70 ? 'b-ok' : 'b-info'}">Score ${item.coil.coilScore}/100</span>
-    </div>
-    <ul class="list-clean">${item.coil.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-    ${item.trapFlags.length ? `<div style="margin-top:8px;"><span class="badge b-bad">TRAP / RISK FLAG</span><ul class="list-clean">${item.trapFlags.map(t => `<li class="dn">${esc(t)}</li>`).join('')}</ul></div>` : ''}
-  `;
-}
-
-function renderCoilsTab() {
-  const coils = STATE.scan?.coils || [];
-  $('coilsBody').innerHTML = coils.map(c => `
+  // Full F&O table (always populated!)
+  const q = STATE.search.toUpperCase();
+  const list = getOrderedItems(STATE.scan?.items || []).filter(x => !q || x.sym.includes(q) || x.sector.includes(q));
+  $('allFnoCount').textContent = `${list.length} stocks`;
+  $('allFnoBody').innerHTML = list.slice(0, 80).map(x => `
     <tr>
-      <td><strong>${esc(c.sym)}</strong><div class="dim" style="font-size:10.5px;">${esc(c.sector)}</div></td>
-      <td class="num">${fmtPrice(c.ltp)}</td>
-      <td class="num ${c.pct >= 0 ? 'up' : 'dn'}">${fmtPct(c.pct)}</td>
-      <td><span class="badge ${c.coil.isNr7 ? 'b-ok' : c.coil.volDryUp ? 'b-info' : 'b-neutral'}">${esc(c.coil.pattern)}</span></td>
-      <td class="num"><strong>${c.coil.coilScore}</strong></td>
-      <td class="num">${c.coil.lastRangePct ?? '—'}%</td>
-      <td class="num">${c.coil.volDryRatio ?? '—'}x</td>
-      <td class="num">${c.coil.rsi2 ?? '—'} / ${c.coil.ibsVal ?? '—'}</td>
-      <td class="num">${c.coil.near52wPct !== null ? `${c.coil.near52wPct}%` : '—'}</td>
-      <td class="muted wrap">${esc(c.coil.reasons[0])}</td>
-      <td><button class="btn-xs" data-chart="${esc(c.sym)}">Chart</button></td>
-    </tr>
-  `).join('');
+      <td><strong>${esc(x.sym)}</strong> <span class="dim">${x.dir}</span></td>
+      <td class="num">${fmtPrice(x.ltp)}</td>
+      <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
+      <td class="mono">${esc(x.opt?.angelBuy || '—')}</td>
+      <td class="num"><strong>${x.opt?.nakedReady ? fmtPrice(x.opt.ltp) : '—'}</strong></td>
+      <td class="mono">${x.opt?.nakedReady ? `<span class="dn">${x.opt.slTrigger}</span> / <span class="up">${x.opt.t1}</span> / <span class="up">${x.opt.t2}</span>` : '—'}</td>
+      <td>${x.opt?.nakedReady ? feedMiniBadge(x.opt.feedStatus, x.opt.exchFeedTime) : `<button class="btn-xs" data-sync-one="${esc(x.sym)}">Sync Opt</button>`}</td>
+      <td class="num"><strong>${x.surety}%</strong></td>
+      <td>${verdictBadge(x.verdict)}</td>
+      <td><button class="btn-xs" data-pin-quick="${esc(x.sym)}">📌</button> <button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
+    </tr>`).join('');
 
-  $('coilsBody').querySelectorAll('[data-chart]').forEach(b => b.onclick = () => {
-    STATE.chartSym = b.dataset.chart;
-    switchTab('tab-chart');
-  });
-
-  $('caseStudiesGrid').innerHTML = REAL_CASE_STUDIES.map(cs => `
-    <div class="case-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span class="badge ${cs.severity === 'HIGH' ? 'b-bad' : cs.severity === 'INFO' ? 'b-info' : 'b-ok'}">${esc(cs.tag)}</span>
-        <span class="dim mono" style="font-size:10.5px;">${esc(cs.date)}</span>
-      </div>
-      <h4>${esc(cs.sym)} — ${esc(cs.headline)}</h4>
-      <p>${esc(cs.lesson)}</p>
-    </div>
-  `).join('');
-
-  const traps = STATE.scan?.traps || [];
-  $('liveTrapsBody').innerHTML = traps.length
-    ? traps.map(t => `
-      <tr>
-        <td><strong>${esc(t.sym)}</strong></td>
-        <td class="num">${fmtPrice(t.ltp)}</td>
-        <td class="num ${t.pct >= 0 ? 'up' : 'dn'}">${fmtPct(t.pct)}</td>
-        <td class="dn wrap">${esc(t.trapFlags.join(' · '))}</td>
-        <td><span class="badge b-bad">SKIP / DO NOT CHASE</span></td>
-      </tr>
-    `).join('')
-    : `<tr><td colspan="5" class="muted" style="text-align:center;padding:18px;">No extreme circuit / anomaly / chase traps detected in current scan.</td></tr>`;
+  bindCardAndRowActions(document.getElementById('tab-top5'));
 }
 
-function renderScannersTab() {
-  const q = STATE.scannerSearch.toUpperCase();
-  let list = STATE.scannerMode === 'btst' ? (STATE.scan?.btstList || []) : (STATE.scan?.items || []);
-  if (q) list = list.filter(x => x.sym.includes(q) || x.sector.includes(q));
-  if (STATE.scannerFilter === 'EXEC') list = list.filter(x => x.verdict === 'EXECUTE NOW' || x.verdict === 'EXECUTE SMALL' || x.btstVerdict === 'BTST READY');
-  if (STATE.scannerFilter === 'NIFTY50') list = list.filter(x => x.isNifty50);
+function renderFuturesTab() {
+  const q = STATE.search.toUpperCase();
+  const list = getOrderedItems(STATE.scan?.items || [])
+    .filter(x => x.future)
+    .filter(x => !q || x.sym.includes(q) || x.sector.includes(q));
 
-  const head = $('scannerHead');
-  const body = $('scannerBody');
+  $('futuresBody').innerHTML = list.length ? list.map(x => {
+    const f = x.future;
+    return `
+      <tr>
+        <td><strong>${esc(x.sym)}</strong> <span class="dim">${x.dir}</span></td>
+        <td class="mono">${esc(f.symbol)}</td>
+        <td class="num"><strong>${fmtPrice(f.ltp)}</strong></td>
+        <td>${f.hasLiveFut ? feedMiniBadge(f.feedStatus, f.exchFeedTime) : '<span class="badge b-warn">SPOT REF</span>'}</td>
+        <td class="num">${fmtPct(f.basisPct)}</td>
+        <td class="num">${f.lotSize}</td>
+        <td class="num">${fmtRs(f.estMargin)}</td>
+        <td class="num dn">${fmtPrice(f.futSl)}</td>
+        <td class="num up">${fmtPrice(f.futT1)}</td>
+        <td class="num up">${fmtPrice(f.futT2)}</td>
+        <td class="num"><strong>${x.surety}%</strong></td>
+        <td>${verdictBadge(x.verdict)}</td>
+        <td><button class="btn-xs" data-pin-fut="${esc(x.sym)}">📌</button> <button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
+      </tr>`;
+  }).join('') : '<tr><td colspan="13" class="muted" style="text-align:center;padding:20px;">No FUTSTK contracts matched filter.</td></tr>';
 
-  if (STATE.scannerMode === 'naked') {
-    head.innerHTML = '<tr><th>Symbol</th><th class="num">Spot ₹</th><th class="num">%</th><th class="num">Alpha</th><th>Option (25JAN27)</th><th class="num">Opt LTP</th><th class="num">SL / T1</th><th class="num">Spread</th><th class="num">Lots</th><th class="num">Surety</th><th>Verdict</th><th></th></tr>';
-    body.innerHTML = list.map(x => `
+  bindCardAndRowActions(document.getElementById('tab-futures'));
+}
+
+function renderHedgeTab() {
+  const q = STATE.search.toUpperCase();
+  const list = getOrderedItems(STATE.scan?.items || [])
+    .filter(x => x.opt)
+    .filter(x => !q || x.sym.includes(q) || x.sector.includes(q));
+
+  $('hedgeBody').innerHTML = list.length ? list.map(x => {
+    const o = x.opt;
+    return `
       <tr>
         <td><strong>${esc(x.sym)}</strong> <span class="dim">${x.dir}</span></td>
         <td class="num">${fmtPrice(x.ltp)}</td>
-        <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
-        <td class="num ${x.alpha >= 0 ? 'up' : 'dn'}">${fmtPct(x.alpha)}</td>
-        <td class="mono">${esc(x.opt?.angelBuy || '—')}</td>
-        <td class="num">${x.opt?.nakedReady ? fmtPrice(x.opt.ltp) : '—'}</td>
-        <td class="num">${x.opt?.nakedReady ? `${x.opt.slTrigger} / ${x.opt.t1}` : '—'}</td>
-        <td class="num">${x.opt?.buySpreadPct !== null && x.opt?.buySpreadPct !== undefined ? `${x.opt.buySpreadPct}%` : '<span class="amber">N/A</span>'}</td>
-        <td class="num">${x.nakedLots}</td>
-        <td class="num"><strong>${x.surety}%</strong></td>
-        <td>${verdictBadge(x.verdict)}</td>
-        <td><button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
-      </tr>`).join('');
-  } else if (STATE.scannerMode === 'spread') {
-    head.innerHTML = '<tr><th>Symbol</th><th class="num">Spot ₹</th><th>Spread Legs</th><th class="num">Net Debit</th><th class="num">Max Profit</th><th class="num">Breakeven</th><th class="num">Lots</th><th class="num">Surety</th><th>Verdict</th></tr>';
-    body.innerHTML = list.map(x => `
-      <tr>
-        <td><strong>${esc(x.sym)}</strong></td>
-        <td class="num">${fmtPrice(x.ltp)}</td>
-        <td class="mono">${x.opt?.hedgeReady ? `${esc(x.opt.label)} / ${esc(x.opt.sellLabel)}` : '—'}</td>
-        <td class="num">${x.opt?.netDebit ? fmtPrice(x.opt.netDebit) : '—'}</td>
-        <td class="num up">${x.opt?.maxProfitPerUnit ? fmtPrice(x.opt.maxProfitPerUnit) : '—'}</td>
-        <td class="num">${x.opt?.spreadBreakeven ? fmtPrice(x.opt.spreadBreakeven) : '—'}</td>
+        <td class="mono">${esc(o.label)} / ${esc(o.sellLabel)}</td>
+        <td class="mono">${o.nakedReady ? fmtPrice(o.ltp) : '—'} / ${o.sellLtp ? fmtPrice(o.sellLtp) : '—'}</td>
+        <td class="num"><strong>${o.hedgeReady ? fmtPrice(o.netDebit) : `<button class="btn-xs" data-sync-one="${esc(x.sym)}">Sync</button>`}</strong></td>
+        <td class="num up">${o.hedgeReady ? fmtPrice(o.maxProfitPerUnit) : '—'}</td>
+        <td class="mono">${o.hedgeReady ? `<span class="dn">${fmtPrice(o.spreadSl)}</span> / <span class="up">${fmtPrice(o.spreadT1)}</span>` : '—'}</td>
+        <td class="num">${o.spreadBreakeven ? fmtPrice(o.spreadBreakeven) : '—'}</td>
         <td class="num">${x.hedgeLots}</td>
         <td class="num"><strong>${x.surety}%</strong></td>
         <td>${verdictBadge(x.verdict)}</td>
-      </tr>`).join('');
-  } else if (STATE.scannerMode === 'future') {
-    head.innerHTML = '<tr><th>Symbol</th><th>Future Contract</th><th class="num">Fut LTP</th><th class="num">Basis %</th><th class="num">Lot Size</th><th class="num">Est Margin</th><th class="num">SL Risk/Lot</th><th class="num">T1</th><th>Fit</th><th></th></tr>';
-    body.innerHTML = list.map(x => `
+        <td><button class="btn-xs" data-pin-quick="${esc(x.sym)}">📌</button> <button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
+      </tr>`;
+  }).join('') : '<tr><td colspan="12" class="muted" style="text-align:center;padding:20px;">No spreads matched filter.</td></tr>';
+
+  bindCardAndRowActions(document.getElementById('tab-hedge'));
+}
+
+function renderBtstFnoTab() {
+  const vix = STATE.regime?.vix;
+  $('btstFnoGate').textContent = vix !== null ? `VIX ${vix.toFixed(2)} (${vix > CONFIG.vixBtstBlock ? 'HIGH — Prefer Cash/Hedge' : 'OK'})` : 'VIX —';
+  $('btstFnoGate').className = `badge ${vix !== null && vix > CONFIG.vixBtstBlock ? 'b-bad' : 'b-ok'}`;
+
+  const q = STATE.search.toUpperCase();
+  const list = getOrderedItems(STATE.scan?.btstList || [])
+    .filter(x => !q || x.sym.includes(q) || x.sector.includes(q));
+
+  $('btstFnoBody').innerHTML = list.slice(0, 60).map(x => {
+    const useOpt = Boolean(x.opt?.nakedReady);
+    const contract = useOpt ? x.opt.angelBuy : (x.future?.symbol || `${x.sym}-EQ`);
+    const ltp = useOpt ? fmtPrice(x.opt.ltp) : (x.future ? fmtPrice(x.future.ltp) : fmtPrice(x.ltp));
+    const lvl = useOpt
+      ? `<span class="dn">${x.opt.slTrigger}</span> / <span class="up">${x.opt.t1}</span> / <span class="up">${x.opt.t2}</span>`
+      : `<span class="dn">${x.plan.sl}</span> / <span class="up">${x.plan.t1}</span> / <span class="up">${x.plan.t2}</span>`;
+    return `
       <tr>
         <td><strong>${esc(x.sym)}</strong> <span class="dim">${x.dir}</span></td>
-        <td class="mono">${esc(x.future?.symbol || '—')}</td>
-        <td class="num">${x.future ? fmtPrice(x.future.ltp) : '—'}</td>
-        <td class="num">${x.future ? fmtPct(x.future.basisPct) : '—'}</td>
-        <td class="num">${x.future?.lotSize || '—'}</td>
-        <td class="num">${x.future ? fmtRs(x.future.estMargin) : '—'}</td>
-        <td class="num dn">${x.future ? fmtRs(x.future.riskPerLotRs) : '—'}</td>
-        <td class="num up">${fmtPrice(x.plan.t1)}</td>
-        <td>${x.future?.fitsBudget ? '<span class="badge b-ok">FITS</span>' : '<span class="badge b-warn">HIGH RISK</span>'}</td>
-        <td><button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
-      </tr>`).join('');
-  } else if (STATE.scannerMode === 'btst') {
-    head.innerHTML = '<tr><th>Symbol</th><th class="num">Spot ₹</th><th class="num">%</th><th class="num">Close Pos</th><th class="num">BTST Score</th><th>SL / T1</th><th>Pref Mode</th><th>Verdict</th></tr>';
-    body.innerHTML = list.map(x => `
-      <tr>
-        <td><strong>${esc(x.sym)}</strong></td>
         <td class="num">${fmtPrice(x.ltp)}</td>
         <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
         <td class="num">${x.closePos}%</td>
+        <td class="mono">${esc(contract)}</td>
+        <td class="num"><strong>${ltp}</strong></td>
+        <td class="mono">${lvl}</td>
         <td class="num"><strong>${x.btstScore}</strong></td>
-        <td class="mono">${fmtPrice(x.plan.sl)} / ${fmtPrice(x.plan.t1)}</td>
-        <td><span class="badge b-info">${x.preferHedge ? 'SPREAD / CASH' : x.bestVehicle}</span></td>
         <td>${verdictBadge(x.btstVerdict)}</td>
-      </tr>`).join('');
-  } else {
-    head.innerHTML = '<tr><th>Symbol</th><th>Sector</th><th class="num">Spot ₹</th><th class="num">%</th><th class="num">Trigger</th><th class="num">SL</th><th class="num">T1</th><th class="num">Qty</th><th class="num">Capital</th><th>Verdict</th></tr>';
-    body.innerHTML = list.map(x => `
+        <td><button class="btn-xs" data-pin-quick="${esc(x.sym)}">📌</button> <button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
+      </tr>`;
+  }).join('');
+
+  bindCardAndRowActions(document.getElementById('tab-btst-fno'));
+}
+
+function renderCashTab() {
+  const q = STATE.search.toUpperCase();
+  const base = STATE.cashMode === 'btst' ? (STATE.scan?.btstList || []) : (STATE.scan?.items || []);
+  const list = getOrderedItems(base).filter(x => !q || x.sym.includes(q) || x.sector.includes(q));
+  $('cashCount').textContent = `${list.length} stocks`;
+
+  if (STATE.cashMode === 'btst') {
+    $('cashHead').innerHTML = '<tr><th>Symbol</th><th>Sector</th><th class="num">LTP ₹</th><th class="num">%</th><th class="num">Close Pos</th><th>Coil</th><th class="num">Qty</th><th class="num">SL</th><th class="num">T1</th><th class="num">T2</th><th class="num">Score</th><th>Verdict</th><th></th></tr>';
+    $('cashBody').innerHTML = list.slice(0, 120).map(x => `
       <tr>
         <td><strong>${esc(x.sym)}</strong></td>
         <td class="muted">${esc(x.sector)}</td>
-        <td class="num">${fmtPrice(x.ltp)}</td>
+        <td class="num"><strong>${fmtPrice(x.ltp)}</strong></td>
         <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
+        <td class="num">${x.closePos}%</td>
+        <td><span class="badge b-neutral">${esc(x.coil.pattern)}</span></td>
+        <td class="num">${x.cashQty}</td>
+        <td class="num dn">${fmtPrice(x.plan.sl)}</td>
+        <td class="num up">${fmtPrice(x.plan.t1)}</td>
+        <td class="num up">${fmtPrice(x.plan.t2)}</td>
+        <td class="num"><strong>${x.btstScore}</strong></td>
+        <td>${verdictBadge(x.btstVerdict)}</td>
+        <td><button class="btn-xs" data-pin-cash="${esc(x.sym)}">📌</button> <button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
+      </tr>`).join('');
+  } else {
+    $('cashHead').innerHTML = '<tr><th>Symbol</th><th>Sector</th><th class="num">LTP ₹</th><th class="num">%</th><th class="num">Alpha</th><th class="num">Trigger</th><th class="num">SL</th><th class="num">T1</th><th class="num">T2</th><th class="num">Qty</th><th class="num">Capital</th><th>Verdict</th><th></th></tr>';
+    $('cashBody').innerHTML = list.slice(0, 120).map(x => `
+      <tr>
+        <td><strong>${esc(x.sym)}</strong></td>
+        <td class="muted">${esc(x.sector)}</td>
+        <td class="num"><strong>${fmtPrice(x.ltp)}</strong></td>
+        <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
+        <td class="num ${x.alpha >= 0 ? 'up' : 'dn'}">${fmtPct(x.alpha)}</td>
         <td class="num sky">${fmtPrice(x.plan.trigger)}</td>
         <td class="num dn">${fmtPrice(x.plan.sl)}</td>
         <td class="num up">${fmtPrice(x.plan.t1)}</td>
+        <td class="num up">${fmtPrice(x.plan.t2)}</td>
         <td class="num">${x.cashQty}</td>
         <td class="num">${fmtRs(x.cashVal)}</td>
         <td>${verdictBadge(x.verdict)}</td>
+        <td><button class="btn-xs" data-pin-cash="${esc(x.sym)}">📌</button> <button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
       </tr>`).join('');
   }
-
-  body.querySelectorAll('[data-chart]').forEach(b => b.onclick = () => {
-    STATE.chartSym = b.dataset.chart;
-    switchTab('tab-chart');
-  });
+  bindCardAndRowActions(document.getElementById('tab-cash'));
 }
 
-function addPaperTrade(sym) {
-  const item = STATE.scan?.items?.find(x => x.sym === sym);
+function bindCardAndRowActions(root) {
+  if (!root) return;
+  root.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy, b.dataset.lbl));
+  root.querySelectorAll('[data-chart]').forEach(b => b.onclick = () => openChartModal(b.dataset.chart));
+  root.querySelectorAll('[data-pin-quick]').forEach(b => b.onclick = () => pinSymbolQuick(b.dataset.pinQuick, 'OPTION'));
+  root.querySelectorAll('[data-pin-fut]').forEach(b => b.onclick = () => pinSymbolQuick(b.dataset.pinFut, 'FUTURE'));
+  root.querySelectorAll('[data-pin-cash]').forEach(b => b.onclick = () => pinSymbolQuick(b.dataset.pinCash, 'CASH'));
+  root.querySelectorAll('[data-sync-one]').forEach(b => b.onclick = () => syncSingleSymbol(b.dataset.syncOne));
+}
+
+function openChartModal(sym) {
+  STATE.chartSym = sym;
+  $('chartModal').classList.add('open');
+  renderChartModal();
+}
+
+function renderChartModal() {
+  const item = STATE.scan?.items?.find(x => x.sym === STATE.chartSym);
   if (!item) return;
-  if (STATE.paperPositions.length >= CONFIG.maxActivePicks) {
-    toast(`Max ${CONFIG.maxActivePicks} concurrent picks reached — close one first!`);
-    return;
-  }
-  const code = item.bestVehicle === 'OPTION' ? (item.opt?.angelBuy || `${sym}-EQ`)
-    : item.bestVehicle === 'FUTURE' ? (item.future?.symbol || `${sym}-EQ`) : `${sym}-EQ`;
-  const entry = item.bestVehicle === 'OPTION' ? (item.opt?.entry || item.ltp) : item.ltp;
-  const qty = item.bestVehicle === 'OPTION' ? Math.max(1, item.nakedLots) * (item.opt?.lotSize || 1)
-    : item.bestVehicle === 'FUTURE' ? (item.future?.lotSize || 1) : item.cashQty;
-  const sl = item.bestVehicle === 'OPTION' ? (item.opt?.slTrigger || entry * 0.78) : item.plan.sl;
-  const t1 = item.bestVehicle === 'OPTION' ? (item.opt?.t1 || entry * 1.30) : item.plan.t1;
-
-  STATE.paperPositions.unshift({
-    id: String(Date.now()),
-    sym,
-    vehicle: item.bestVehicle,
-    code,
-    dir: item.dir,
-    qty,
-    entry,
-    sl,
-    t1,
-    openedAt: nowIstParts().isoDate
-  });
-  savePaper();
-  renderTop3Tab();
-  renderPortfolioTab();
-  toast(`Paper-traded ${code} (${qty} qty @ ${fmtPrice(entry)})`);
-}
-
-function renderPortfolioTab() {
-  $('walletBadge').textContent = STATE.wallet.state === 'KNOWN' ? `WALLET: ${fmtRs(STATE.wallet.cash)}` : 'WALLET: UNKNOWN (≠ ₹0)';
-  $('walletBadge').className = `badge ${STATE.wallet.state === 'KNOWN' ? 'b-ok' : 'b-warn'}`;
-  $('btnResetPaper').textContent = `Reset Fresh (${STATE.paperPositions.length})`;
-
-  const pBody = $('paperPosBody');
-  if (!STATE.paperPositions.length) {
-    pBody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px;">Fresh Portfolio — 0 open positions. Click <strong>+ Paper Trade</strong> on any Top 3 Pick to track GTT SL/T1 &amp; simulated MTM.</td></tr>';
-  } else {
-    pBody.innerHTML = STATE.paperPositions.map(p => {
-      const liveItem = STATE.scan?.items?.find(x => x.sym === p.sym);
-      const ltp = p.vehicle === 'OPTION' ? (liveItem?.opt?.ltp || p.entry) : (liveItem?.ltp || p.entry);
-      const mult = p.dir === 'SHORT' && p.vehicle !== 'OPTION' ? -1 : 1;
-      const mtm = Math.round((ltp - p.entry) * p.qty * mult);
-      return `
-        <tr>
-          <td><strong>${esc(p.sym)}</strong><div class="dim" style="font-size:10.5px;">${esc(p.vehicle)}</div></td>
-          <td class="mono">${esc(p.code)}</td>
-          <td class="num">${p.qty}</td>
-          <td class="num">${fmtPrice(p.entry)}</td>
-          <td class="num">${fmtPrice(ltp)}</td>
-          <td class="num">${fmtPrice(p.sl)} / ${fmtPrice(p.t1)}</td>
-          <td class="num ${mtm >= 0 ? 'up' : 'dn'}"><strong>${fmtRs(mtm)}</strong></td>
-          <td><button class="btn-xs btn-bad" data-close-paper="${esc(p.id)}">Close</button></td>
-        </tr>`;
-    }).join('');
-    pBody.querySelectorAll('[data-close-paper]').forEach(b => b.onclick = () => {
-      const id = b.dataset.closePaper;
-      const pos = STATE.paperPositions.find(x => x.id === id);
-      if (pos) {
-        const liveItem = STATE.scan?.items?.find(x => x.sym === pos.sym);
-        const exit = pos.vehicle === 'OPTION' ? (liveItem?.opt?.ltp || pos.entry) : (liveItem?.ltp || pos.entry);
-        const mult = pos.dir === 'SHORT' && pos.vehicle !== 'OPTION' ? -1 : 1;
-        const gross = (exit - pos.entry) * pos.qty * mult;
-        const chg = pos.vehicle === 'OPTION'
-          ? calcOptionCharges({ buyTurnover: pos.entry * pos.qty, sellTurnover: exit * pos.qty, qty: pos.qty }).total
-          : pos.vehicle === 'FUTURE'
-            ? calcFutureCharges({ buyTurnover: pos.entry * pos.qty, sellTurnover: exit * pos.qty, qty: pos.qty }).total
-            : calcEquityCharges({ buyTurnover: pos.entry * pos.qty, sellTurnover: exit * pos.qty, qty: pos.qty }).total;
-        STATE.journal.unshift({ date: nowIstParts().isoDate, sym: pos.sym, vehicle: pos.vehicle, qty: pos.qty, charges: Math.round(chg), netPnl: Math.round(gross - chg) });
-        saveJournal();
-      }
-      STATE.paperPositions = STATE.paperPositions.filter(x => x.id !== id);
-      savePaper();
-      recompute();
-      renderAll();
-      toast('Closed & logged to Journal with FY26–27 charges.');
-    });
-  }
-
-  $('journalBody').innerHTML = STATE.journal.length
-    ? STATE.journal.map(j => `
-      <tr>
-        <td class="mono">${esc(j.date)}</td>
-        <td><strong>${esc(j.sym)}</strong></td>
-        <td>${esc(j.vehicle)}</td>
-        <td class="num">${j.qty}</td>
-        <td class="num">${fmtRs(j.charges)}</td>
-        <td class="num ${j.netPnl >= 0 ? 'up' : 'dn'}"><strong>${fmtRs(j.netPnl)}</strong></td>
-      </tr>`).join('')
-    : '<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">No closed trades yet.</td></tr>';
-
-  updateChargesCalc();
-}
-
-function updateChargesCalc() {
-  const mode = $('ccMode').value;
-  const qty = Math.max(1, Number($('ccQty').value) || 1);
-  const buy = Math.max(0, Number($('ccBuy').value) || 0);
-  const sell = Math.max(0, Number($('ccSell').value) || 0);
-  const buyT = buy * qty;
-  const sellT = sell * qty;
-  const chg = mode === 'OPT' ? calcOptionCharges({ buyTurnover: buyT, sellTurnover: sellT, orders: 2, qty })
-    : mode === 'FUT' ? calcFutureCharges({ buyTurnover: buyT, sellTurnover: sellT, orders: 2, qty })
-      : calcEquityCharges({ buyTurnover: buyT, sellTurnover: sellT, delivery: mode === 'CNC', orders: 2, qty });
-  const gross = (sell - buy) * qty;
-  const net = gross - chg.total;
-  $('ccOut').innerHTML = `
-    <div style="display:flex;flex-wrap:wrap;gap:14px;font-family:var(--font-mono);font-size:12px;">
-      <span>Gross: <b class="${gross >= 0 ? 'up' : 'dn'}">${fmtRs(gross)}</b></span>
-      <span>STT: <b>₹${chg.stt}</b></span>
-      <span>Brok: <b>₹${chg.brokerage}</b></span>
-      <span>Exch+SEBI+Stamp+GST: <b>₹${(chg.exchTxn + chg.sebi + chg.stamp + chg.gst).toFixed(2)}</b></span>
-      <span>Total Charges: <b class="amber">₹${chg.total.toFixed(2)}</b></span>
-      <span>Net P&amp;L: <b class="${net >= 0 ? 'up' : 'dn'}">${fmtRs(net)}</b></span>
-      <span>BE: <b>₹${chg.breakevenPts} pts</b></span>
-    </div>
-  `;
-}
-
-function renderAgentTab() {
-  if (!STATE.scan || !STATE.regime) return;
-  const brief = buildLocalAgentBrief(STATE.scan, STATE.regime, STATE.wallet);
-  $('agentLocalOut').innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <strong>${esc(brief.headline)}</strong>
-      <span class="badge b-info">${esc(brief.phase.code)}</span>
-    </div>
-    <ul class="list-clean">
-      ${brief.picks.map(p => `<li><strong>#${p.rank} ${esc(p.sym)} (${esc(p.vehicle)})</strong> — ${esc(p.rationale)} <span class="mono sky">[${esc(p.contract)}]</span></li>`).join('') || '<li>No qualified picks — holding cash.</li>'}
-    </ul>
-    <div style="margin-top:9px;font-size:11.5px;">
-      <strong class="amber">Active Guardrails &amp; Warnings:</strong>
-      <ul class="list-clean">${brief.warnings.map(w => `<li>${esc(w)}</li>`).join('') || '<li>All clear.</li>'}</ul>
-    </div>
-    <div class="dim" style="margin-top:8px;font-size:11px;">${esc(brief.disclaimer)}</div>
-  `;
-
-  if (STATE.llmResult) {
-    $('agentLlmOut').innerHTML = `
-      <div class="badge b-ok" style="margin-bottom:6px;">VALIDATED BY RISK GATES</div>
-      <div style="margin-bottom:6px;"><strong>${esc(STATE.llmResult.headline)}</strong></div>
-      <ul class="list-clean">
-        ${STATE.llmResult.accepted.map(a => `<li><strong>${esc(a.sym)} (${esc(a.vehicle)})</strong>: ${esc(a.thesis)} <span class="dim">(${esc(a.riskNote)})</span></li>`).join('')}
+  const candles = STATE.chartTf === '5m' ? item.c5 : STATE.chartTf === '15m' ? item.c15 : item.cDay;
+  $('chartModalTitle').textContent = `${item.sym} — ${STATE.chartTf} Chart`;
+  $('chartModalMeta').innerHTML = `Spot <strong>${fmtPrice(item.ltp)}</strong> <span class="${item.pct >= 0 ? 'up' : 'dn'}">${fmtPct(item.pct)}</span> · VWAP <span class="sky">${fmtPrice(item.plan.vwap)}</span> · RSI(14) <strong>${item.plan.rsi14}</strong> ${item.opt?.nakedReady ? `· Opt <strong>${esc(item.opt.angelBuy)} @ ${fmtPrice(item.opt.ltp)}</strong>` : ''}`;
+  renderCandlestickChart($('candleChart'), $('chartReadout'), candles, item.plan, STATE.chartTf);
+  renderOscillatorChart($('oscChart'), candles);
+  renderPayoffChart($('payoffChart'), item);
+  $('chartModalCoil').innerHTML = `
+    <div style="font-size:12px;">
+      <strong>Coil Pattern: ${esc(item.coil.pattern)}</strong> <span class="badge b-info">${item.coil.coilScore}/100</span>
+      <ul style="margin:6px 0 0;padding-left:16px;color:var(--text-2);font-size:11.5px;">
+        ${item.coil.reasons.map(r => `<li>${esc(r)}</li>`).join('')}
       </ul>
-      ${STATE.llmResult.rejected.length ? `<div style="margin-top:6px;" class="dn">Code-rejected: ${STATE.llmResult.rejected.map(r => `${esc(r.sym)} [${esc(r.reason)}]`).join(', ')}</div>` : ''}
-    `;
-  }
+    </div>
+  `;
 }
 
 function renderAll() {
   renderHeader();
-  renderTop3Tab();
-  renderChartTab();
-  renderCoilsTab();
-  renderScannersTab();
-  renderPortfolioTab();
-  renderAgentTab();
+  renderPinnedSection();
+  renderTop5Tab();
+  renderFuturesTab();
+  renderHedgeTab();
+  renderBtstFnoTab();
+  renderCashTab();
+  if ($('chartModal').classList.contains('open')) renderChartModal();
 }
 
 function switchTab(id) {
   STATE.activeTab = id;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === id));
-  if (id === 'tab-chart') renderChartTab();
 }
 
 function bindEvents() {
   document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  $('btnLockOrder').onclick = () => {
+    STATE.orderLocked = !STATE.orderLocked;
+    if (STATE.orderLocked && STATE.scan) {
+      STATE.lockedTop5 = STATE.scan.top5.map(x => x.sym);
+      STATE.lockedAll = STATE.scan.items.map(x => x.sym);
+    }
+    renderAll();
+    toast(STATE.orderLocked ? 'Order LOCKED — cards stay fixed in place!' : 'Auto-Sort enabled.');
+  };
+  $('btnResortNow').onclick = () => {
+    recompute(true);
+    renderAll();
+    toast('Re-ranked all tabs by live Surety!');
+  };
+  $('btnLookupPin').onclick = pinFromInput;
+  $('inpLookupCode').addEventListener('keydown', e => { if (e.key === 'Enter') pinFromInput(); });
+  $('btnSyncPinned').onclick = async () => {
+    for (const p of STATE.pinned) await syncSingleSymbol(p.sym, p.contractToken || null);
+  };
+  $('btnSyncFut').onclick = async () => {
+    if (STATE.isDemo) { toast('Connect Live Worker first.'); return; }
+    const syms = STATE.scan.items.slice(0, 25).map(x => x.sym);
+    toast('Syncing live Futures quotes...');
+    await fetchDerivativesForSymbols(syms, true, false);
+    recompute(false); renderFuturesTab(); toast('Top 25 Futures synced!');
+  };
+  $('btnSyncHedge').onclick = async () => {
+    if (STATE.isDemo) { toast('Connect Live Worker first.'); return; }
+    const syms = STATE.scan.items.slice(0, 20).map(x => x.sym);
+    toast('Syncing live Option Spread quotes...');
+    await fetchDerivativesForSymbols(syms, false, true);
+    recompute(false); renderHedgeTab(); toast('Top 20 Spreads synced!');
+  };
+
+  $('globalSearch').oninput = e => { STATE.search = e.target.value.trim(); renderAll(); };
+  $('selCapital').onchange = e => { STATE.capital = Number(e.target.value) || CONFIG.defaultCapital; savePrefs(); recompute(false); renderAll(); };
+  $('selRisk').onchange = e => { STATE.riskPct = Number(e.target.value) || CONFIG.defaultRiskPct; savePrefs(); recompute(false); renderAll(); };
+  $('selDir').onchange = e => { STATE.dirMode = e.target.value; savePrefs(); recompute(true); renderAll(); };
+  $('selSignalMode').onchange = e => { STATE.signalMode = e.target.value; savePrefs(); recompute(true); renderAll(); };
+
+  document.querySelectorAll('[data-cashmode]').forEach(b => b.onclick = () => {
+    STATE.cashMode = b.dataset.cashmode;
+    document.querySelectorAll('[data-cashmode]').forEach(x => x.classList.toggle('active', x === b));
+    renderCashTab();
+  });
+  document.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => {
+    STATE.chartTf = b.dataset.tf;
+    document.querySelectorAll('[data-tf]').forEach(x => x.classList.toggle('active', x === b));
+    renderChartModal();
+  });
+  $('btnCloseChart').onclick = () => $('chartModal').classList.remove('open');
+
   $('btnSettings').onclick = () => $('connectModal').classList.add('open');
   $('btnCloseModal').onclick = () => $('connectModal').classList.remove('open');
   $('btnSaveConnect').onclick = connectAndSyncLive;
   $('btnForgetAuth').onclick = () => {
-    try {
-      localStorage.removeItem(STORAGE_KEYS.devicePass);
-      sessionStorage.removeItem(STORAGE_KEYS.sessionPass);
-    } catch {}
-    STATE.appPass = '';
-    $('inAppPass').value = '';
-    $('connectStatus').textContent = 'Saved APP_PASS cleared from this device.';
+    try { localStorage.removeItem(STORAGE_KEYS.devicePass); sessionStorage.removeItem(STORAGE_KEYS.sessionPass); } catch {}
+    STATE.appPass = ''; $('inAppPass').value = '';
     if (STATE.pollTimer) { clearInterval(STATE.pollTimer); STATE.pollTimer = null; }
-    loadDemoMode();
-    toast('Device passphrase forgotten — switched to DEMO mode.');
+    loadDemoMode(); toast('Saved APP_PASS cleared.');
   };
-  $('btnUseDemo').onclick = () => { loadDemoMode(); $('connectModal').classList.remove('open'); toast('Loaded DEMO preview mode.'); };
-
-  $('selCapital').onchange = e => {
-    STATE.capital = Number(e.target.value) || CONFIG.defaultCapital;
-    savePrefs();
-    recompute();
-    renderAll();
-  };
-  $('selRisk').onchange = e => {
-    STATE.riskPct = Number(e.target.value) || CONFIG.defaultRiskPct;
-    savePrefs();
-    recompute();
-    renderAll();
-  };
-  $('selDir').onchange = e => {
-    STATE.dirMode = e.target.value;
-    savePrefs();
-    recompute();
-    renderAll();
-  };
-  $('selSignalMode').onchange = e => {
-    STATE.signalMode = e.target.value;
-    savePrefs();
-    recompute();
-    renderAll();
-  };
-
-  $('chartSymSelect').onchange = e => { STATE.chartSym = e.target.value; renderChartTab(); };
-  document.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => {
-    STATE.chartTf = b.dataset.tf;
-    document.querySelectorAll('[data-tf]').forEach(x => x.classList.toggle('active', x === b));
-    renderChartTab();
-  });
-
-  document.querySelectorAll('[data-scmode]').forEach(b => b.onclick = () => {
-    STATE.scannerMode = b.dataset.scmode;
-    document.querySelectorAll('[data-scmode]').forEach(x => x.classList.toggle('active', x === b));
-    renderScannersTab();
-  });
-  $('scannerSearch').oninput = e => { STATE.scannerSearch = e.target.value; renderScannersTab(); };
-  $('scannerFilter').onchange = e => { STATE.scannerFilter = e.target.value; renderScannersTab(); };
-
-  ['ccMode', 'ccQty', 'ccBuy', 'ccSell'].forEach(id => { $(id).oninput = updateChargesCalc; });
-
-  $('btnExportJournal').onclick = () => {
-    const csv = ['date,sym,vehicle,qty,charges,netPnl']
-      .concat(STATE.journal.map(r => `${r.date},${r.sym},${r.vehicle},${r.qty},${r.charges},${r.netPnl}`))
-      .join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = `fortress_journal_${nowIstParts().isoDate}.csv`;
-    a.click();
-  };
-  $('btnResetPaper').onclick = () => {
-    STATE.paperPositions = [];
-    savePaper();
-    renderTop3Tab();
-    renderPortfolioTab();
-    toast('Reset to fresh 0-position portfolio.');
-  };
+  $('btnUseDemo').onclick = () => { loadDemoMode(); $('connectModal').classList.remove('open'); };
 
   $('btnPushWatchlist').onclick = async () => {
-    if (STATE.isDemo) { toast('Connect live Cloudflare Worker first to sync 24/7 Telegram alerts.'); $('connectModal').classList.add('open'); return; }
-    const items = (STATE.scan?.top3 || []).map(p => ({
-      sym: p.sym,
-      token: STATE.master?.eqBySym?.[p.sym]?.token,
-      optToken: p.opt?.buyLeg?.token || null,
-      optSymbol: p.opt?.angelBuy || null,
-      trigger: p.plan.trigger,
-      sl: p.plan.sl,
-      t1: p.plan.t1,
-      dir: p.dir
-    }));
+    if (STATE.isDemo) { toast('Connect Live Worker first to sync 24/7 Telegram alerts.'); $('connectModal').classList.add('open'); return; }
+    const merged = [...STATE.pinned.map(p => p.sym), ...getOrderedTop5().map(x => x.sym)];
+    const uniqueSyms = [...new Set(merged)].slice(0, 10);
+    const items = uniqueSyms.map(sym => {
+      const it = STATE.scan.items.find(x => x.sym === sym);
+      return it ? { sym: it.sym, token: STATE.master?.eqBySym?.[it.sym]?.token, optSymbol: it.opt?.angelBuy || null, trigger: it.plan.trigger, sl: it.plan.sl, t1: it.plan.t1, dir: it.dir } : null;
+    }).filter(Boolean);
     try {
       await api.syncWatchlist(items);
-      toast(`Synced ${items.length} Top Picks to 24/7 Worker Cron!`);
-    } catch (err) {
-      toast(`Sync failed: ${err.message}`);
-    }
-  };
-
-  $('btnRunAgentLlm').onclick = async () => {
-    if (STATE.isDemo) {
-      toast('Using deterministic quant brief in DEMO mode (connect Worker + HF/OpenAI token for LLM).');
-      return;
-    }
-    $('agentLlmOut').textContent = 'Running ASTRA+Omni LLM proposal + deterministic guardrail validation...';
-    try {
-      const messages = buildLlmPromptPayload(STATE.scan, STATE.regime);
-      const res = await api.askLlmAdvisor(messages);
-      const content = typeof res === 'string' ? res : (res?.data ?? res);
-      STATE.llmResult = validateLlmProposals(content, STATE.scan);
-      renderAgentTab();
-    } catch (err) {
-      $('agentLlmOut').textContent = `LLM unavailable (${err.message}). Deterministic Quant Engine remains active.`;
-    }
+      toast(`Synced ${items.length} picks to 24/7 Worker alerts!`);
+    } catch (err) { toast(`Alert sync: ${err.message}`); }
   };
 }
 
@@ -988,11 +1030,7 @@ function boot() {
   $('selSignalMode').value = STATE.signalMode;
   $('verLabel').textContent = `v${APP_VERSION}`;
   bindEvents();
-
-  // Always load honest DEMO preview immediately so UI is alive & inspectable on first load
   loadDemoMode();
-
-  // If user already has device credentials saved (or used #pass=... bookmark), auto-connect seamlessly
   if (STATE.workerUrl && STATE.appPass) {
     toast('Auto-connecting to live Angel One feed...');
     connectAndSyncLive().then(() => {

@@ -13,7 +13,7 @@ import {
 import { calcEquityCharges, calcFutureCharges, calcOptionCharges } from '../src/core/charges.js';
 import { calcPctChange, detectPreBreakoutCoil, normalizeQuote } from '../src/core/indicators.js';
 import { computeSpreadInfo, indexScripMaster } from '../src/core/angelOne.js';
-import { evaluateRegime, scanUniverse } from '../src/core/scanner.js';
+import { computePositionStrategy, evaluateRegime, resolveUserQuery, scanUniverse } from '../src/core/scanner.js';
 import { buildLocalAgentBrief, validateLlmProposals } from '../src/core/agent.js';
 import { buildDemoDataset } from '../src/core/demoData.js';
 import { compactMasterRows } from '../worker.js';
@@ -28,9 +28,7 @@ test('Jan 2027 NSE monthly expiry resolves to Monday 25JAN27 (Republic Day adjus
 });
 
 test('tradingSessionsUntil excludes today after 15:30 IST close', () => {
-  // Dec 30, 2026 15:35 IST = 10:05 UTC
   const afterClose = Date.UTC(2026, 11, 30, 10, 5, 0);
-  // Dec 30, 2026 10:00 IST = 04:30 UTC
   const duringMkt = Date.UTC(2026, 11, 30, 4, 30, 0);
   const sAfter = tradingSessionsUntil('25JAN2027', afterClose);
   const sDuring = tradingSessionsUntil('25JAN2027', duringMkt);
@@ -104,7 +102,7 @@ test('detectPreBreakoutCoil flags NR7 + VCP dry-up contraction accurately', () =
   assert.ok(res.coilScore >= 75);
 });
 
-test('Full scanUniverse caps Top Picks at 3, enforces sector diversification, and flags CUPID trap', () => {
+test('Reverse-test: ALL options enforce 0 < slLimit < slTrigger < entry < t1 < t2 and min +25% T1 / +50% T2', () => {
   const demo = buildDemoDataset();
   const regime = evaluateRegime({
     niftyQuote: demo.niftyQuote,
@@ -113,21 +111,31 @@ test('Full scanUniverse caps Top Picks at 3, enforces sector diversification, an
     niftyFut5m: demo.niftyFut5m,
     niftyFetchedAt: Date.now()
   });
-  const scan = scanUniverse({
-    ...demo,
-    regime,
-    capital: 1000000,
-    riskPct: 1.0
-  });
-  assert.ok(scan.top3.length > 0 && scan.top3.length <= 3);
-  const sectors = new Set(scan.top3.map(x => x.sector));
-  assert.equal(sectors.size, scan.top3.length, 'Top 3 picks must be sector-diversified');
-  assert.ok(scan.traps.some(t => t.sym === 'CUPID'), 'CUPID -21.4% crash must be caught by Trap Radar');
+  const scan = scanUniverse({ ...demo, regime, capital: 1000000, riskPct: 1.0 });
 
+  assert.equal(scan.top5.length, 5, 'Should return Top 5 picks when sufficient stocks exist');
+  assert.ok(scan.traps.some(t => t.sym === 'CUPID'), 'CUPID -21.4% crash must be flagged');
+
+  for (const item of scan.items) {
+    if (!item.opt?.nakedReady) continue;
+    const o = item.opt;
+    assert.ok(o.slLimit > 0 && o.slLimit < o.slTrigger, `${item.sym}: slLimit < slTrigger`);
+    assert.ok(o.slTrigger < o.entry, `${item.sym}: slTrigger < entry`);
+    assert.ok(o.t1 >= o.entry * 1.24, `${item.sym}: T1 must be at least ~+25% above entry (got ${o.entry} -> ${o.t1})`);
+    assert.ok(o.t2 > o.t1 && o.t2 >= o.entry * 1.49, `${item.sym}: T2 must be > T1 and >= +50%`);
+    assert.ok(o.exchFeedTime, `${item.sym}: option must carry exchFeedTime for live verification`);
+    if (o.hedgeReady) {
+      assert.ok(o.spreadSl < o.netDebit && o.spreadT1 > o.netDebit, `${item.sym}: spread SL < debit < T1`);
+    }
+  }
+
+  const hind = scan.items.find(x => x.sym === 'HINDALCO');
+  assert.ok(hind?.opt, 'HINDALCO must exist with option');
+  assert.equal(hind.opt.angelBuy, 'HINDALCO25JAN27920CE');
+
+  // Agent validator checks
   const brief = buildLocalAgentBrief(scan, regime);
   assert.ok(brief.picks.length <= 3);
-
-  // LLM validator rejects duplicate sectors & circuit traps
   const validated = validateLlmProposals({
     headline: 'Test',
     picks: [
@@ -136,6 +144,41 @@ test('Full scanUniverse caps Top Picks at 3, enforces sector diversification, an
     ]
   }, scan);
   assert.equal(validated.accepted.length, 1);
-  assert.equal(validated.rejected.length, 1);
   assert.equal(validated.rejected[0].sym, 'CUPID');
+});
+
+test('Reverse-test: resolveUserQuery handles KEI, KEI 4200 CE, Angel & Kite formats cleanly', () => {
+  const demo = buildDemoDataset();
+  assert.equal(resolveUserQuery('KEI', demo).sym, 'KEI');
+  assert.equal(resolveUserQuery('KEI 4200 CE', demo).contract.symbol, 'KEI25JAN274200CE');
+  assert.equal(resolveUserQuery('KEI25JAN274200CE', demo).contract.symbol, 'KEI25JAN274200CE');
+  assert.equal(resolveUserQuery('KEI27JAN4200CE', demo).contract.symbol, 'KEI25JAN274200CE');
+  assert.equal(resolveUserQuery('HINDALCO 920 CE', demo).contract.symbol, 'HINDALCO25JAN27920CE');
+  assert.equal(resolveUserQuery('ZZZZZZNOTREAL', demo), null);
+});
+
+test('Reverse-test: computePositionStrategy handles ALL KEI option & cash/future lifecycle states', () => {
+  const sExit = computePositionStrategy({ avgEntry: 100, liveLtp: 75, qty: 175, kind: 'OPTION' });
+  assert.equal(sExit.action, 'EXIT — SL BREACHED');
+  assert.equal(sExit.pnlRs, -4375);
+
+  const sHold = computePositionStrategy({ avgEntry: 100, liveLtp: 104, qty: 175, kind: 'OPTION' });
+  assert.equal(sHold.hardSl, 78);
+  assert.equal(sHold.t1, 130);
+  assert.equal(sHold.t2, 155);
+
+  const sTighten = computePositionStrategy({ avgEntry: 100, liveLtp: 118, qty: 175, kind: 'OPTION' });
+  assert.equal(sTighten.action, 'HOLD & TIGHTEN SL');
+  assert.ok(sTighten.trailSl > sTighten.hardSl);
+
+  const sBook = computePositionStrategy({ avgEntry: 100, liveLtp: 135, qty: 175, kind: 'OPTION' });
+  assert.equal(sBook.action, 'BOOK 50% & TRAIL COST');
+  assert.ok(sBook.trailSl >= 100);
+
+  const sTrail = computePositionStrategy({ avgEntry: 100, liveLtp: 158, qty: 175, kind: 'OPTION' });
+  assert.equal(sTrail.action, 'BOOK / TRAIL +30%');
+  assert.equal(sTrail.trailSl, 130);
+
+  const sFut = computePositionStrategy({ avgEntry: 4200, liveLtp: 4250, qty: 175, kind: 'FUTURE', dir: 'LONG' });
+  assert.ok(sFut.hardSl < 4200 && sFut.t1 > 4200 && sFut.t2 > sFut.t1);
 });

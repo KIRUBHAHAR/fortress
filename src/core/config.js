@@ -3,7 +3,7 @@
  * Strictly read-only & freeware. Zero secrets or hardcoded credentials.
  */
 
-export const APP_VERSION = '13.0.0';
+export const APP_VERSION = '13.1.0';
 
 export const CHARGES_FY2627 = Object.freeze({
   brokeragePerOrder: 20,
@@ -26,8 +26,8 @@ export const CONFIG = Object.freeze({
   // Fresh portfolio defaults
   defaultCapital: 1000000,   // ₹10,00,000 editable
   defaultRiskPct: 1.0,       // 1% risk per trade
-  maxActivePicks: 3,         // Max 3 high-conviction picks at once
-  maxPerSector: 1,
+  maxActivePicks: 5,         // Top 5 Execute picks ranked by surety
+  maxPerSector: 2,
   maxOpenRiskPct: 3.0,
   maxCapitalDeployPct: 30.0, // Max 30% in options premium / debit
   cashMaxPositionPct: 25.0,  // Max 25% of capital per cash swing
@@ -48,10 +48,11 @@ export const CONFIG = Object.freeze({
   optionThinMaxSec: 240,
   quoteBatchSize: 40,        // Safe below 50-token combined limit
   quoteSpacingMs: 1150,      // Safe sequential spacing to avoid AB1004 / 429
-  candleSpacingMs: 450,
+  candleSpacingMs: 550,
   backoffBaseMs: 2500,
   livePollMs: 10000,         // 10s quote poll (stays well inside Angel limits)
-  candleRefreshMs: 120000,   // 2 min deep candle sync
+  candleRefreshMs: 180000,   // 3 min intraday candle sync
+  dailyCandleTtlMs: 900000,  // 15 min cache for daily candles
 
   // VIX gates
   vixHalfRiskJumpPct: 8.0,
@@ -60,8 +61,8 @@ export const CONFIG = Object.freeze({
   vixBtstBlock: 18.0,
 
   // Scan depth
-  topOptionLeaders: 18,
-  topCandleLeaders: 12,
+  topOptionLeaders: 24,
+  topCandleLeaders: 10,
   cuesMaxAgeMs: 21600000
 });
 

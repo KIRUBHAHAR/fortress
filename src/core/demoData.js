@@ -93,6 +93,8 @@ export function buildDemoDataset() {
     { sym: 'LT', sector: 'INFRA', ltp: 3748, pct: 1.24, lot: 150, step: 20, optLtp: 98.5, profile: 'strong', seed: 77 },
     { sym: 'TCS', sector: 'IT', ltp: 4082, pct: -0.95, lot: 175, step: 20, optLtp: 84.0, profile: 'flush', seed: 88 },
     { sym: 'BSE', sector: 'CAPMKT', ltp: 4325, pct: 1.72, lot: 125, step: 50, optLtp: 142.0, profile: 'nr7', seed: 99 },
+    { sym: 'HINDALCO', sector: 'METAL', ltp: 917.65, pct: 4.87, lot: 700, step: 10, optLtp: 24.70, profile: 'strong', seed: 105 },
+    { sym: 'KEI', sector: 'CAPGOODS', ltp: 4218.0, pct: 1.54, lot: 175, step: 50, optLtp: 132.50, profile: 'vcp', seed: 108 },
     { sym: 'SBIN', sector: 'BANK', ltp: 1126, pct: 0.94, lot: 750, step: 10, optLtp: 27.6, profile: 'vcp', seed: 110 },
     { sym: 'BAJFINANCE', sector: 'FIN', ltp: 1084, pct: -1.62, lot: 750, step: 20, optLtp: 34.2, profile: 'flush', seed: 121 },
     { sym: 'HAL', sector: 'DEFENCE', ltp: 4688, pct: 0.72, lot: 150, step: 50, optLtp: 128.4, profile: 'nr7', seed: 132 },
@@ -206,6 +208,14 @@ export function buildDemoDataset() {
     candlesDayMap.set(s.sym, cDay);
   });
 
+  const kiteIndex = {};
+  for (const sym of Object.keys(nfoBySym)) {
+    for (const c of nfoBySym[sym]) {
+      kiteIndex[c.symbol] = c;
+      kiteIndex[`${c.name}27JAN${c.strike}${c.type}`] = c;
+    }
+  }
+
   return {
     isDemo: true,
     exp,
@@ -213,6 +223,7 @@ export function buildDemoDataset() {
     eqBySym,
     futBySym,
     nfoBySym,
+    kiteIndex,
     quotesMap,
     fetchedAtMap,
     candles5mMap,
