@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Fortress v13.3 — Live Angel One SmartAPI NSE/NFO terminal: inline Copy buttons next to every strike, exact zero-space Kite codes (BSE NFO safe), Auto CE/PE switching, Top 5 Execute, Futures, F&O Hedge, BTST, and Cash." />
-  <title>Fortress v13.3 — F&amp;O, Futures, Hedge, BTST &amp; Cash Terminal</title>
+  <meta name="description" content="Fortress v13.4 — Live Angel One SmartAPI NSE/NFO terminal: Theta-aware ₹50k/1-Lot BTST Top 5 cards, inline Copy buttons, zero-space Kite codes, Top 5 Execute, Futures, F&O Hedge, and Cash." />
+  <title>Fortress v13.4 — F&amp;O, Futures, Hedge, BTST &amp; Cash Terminal</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111722' stroke='%2310b981' stroke-width='2'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%2310b981'%3EF%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -411,6 +411,27 @@ button.copy-inline.copied {
   font-family: var(--font-mono);
 }
 
+.btst-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.theta-strip {
+  font-size: 11px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  background: rgba(245, 158, 11, 0.08);
+  color: #fde68a;
+  line-height: 1.38;
+}
+.theta-strip.safe {
+  border-color: rgba(16, 185, 129, 0.30);
+  background: rgba(16, 185, 129, 0.08);
+  color: #a7f3d0;
+}
+
 .pick-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
 
 /* Tables */
@@ -559,7 +580,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
       <div class="brand-row">
         <div class="brand-mark">F</div>
         <div>
-          <h1 class="brand-title">FORTRESS <span id="verLabel" class="dim mono" style="font-size:10.5px;font-weight:500;">v13.3</span></h1>
+          <h1 class="brand-title">FORTRESS <span id="verLabel" class="dim mono" style="font-size:10.5px;font-weight:500;">v13.4</span></h1>
           <div id="istClock" class="brand-sub mono">IST Clock</div>
         </div>
       </div>
@@ -712,18 +733,50 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
       </div>
     </section>
 
-    <!-- TAB 4: BTST F&O -->
+    <!-- TAB 4: BTST F&O (THETA-AWARE · 1 LOT MAX · ₹50K DEFAULT CAP) -->
     <section id="tab-btst-fno" class="pane">
+      <div id="btstThetaBanner" class="banner warn" style="margin-bottom:8px;">
+        <span>Checking overnight / weekend theta window...</span>
+      </div>
+
+      <div class="controls-row" style="margin-bottom:8px;">
+        <div class="controls-group">
+          <select id="selBtstBudget" aria-label="Max BTST Budget">
+            <option value="25000">BTST Cap: ₹25k</option>
+            <option value="50000" selected>BTST Cap: ₹50k</option>
+            <option value="75000">BTST Cap: ₹75k</option>
+            <option value="100000">BTST Cap: ₹1L</option>
+          </select>
+          <span class="badge b-ok">1 Lot Max (No 2-Lot Risk)</span>
+          <span id="btstFnoGate" class="badge b-info">VIX Check</span>
+        </div>
+        <div class="controls-group">
+          <span id="btstTop5Meta" class="badge b-neutral">0/5</span>
+        </div>
+      </div>
+
+      <div class="btst-rules">
+        <span class="badge b-neutral">1) Strong Close ≥ 70%</span>
+        <span class="badge b-neutral">2) Fri→Mon = 3d Theta → Spread / Cash Only</span>
+        <span class="badge b-neutral">3) Strictly 1 Lot ≤ ₹50k</span>
+        <span class="badge b-neutral">4) Exit 09:20–10:15 IST</span>
+      </div>
+
+      <div class="panel-head" style="margin-bottom:8px;">
+        <h2 class="panel-title">Top 5 BTST Picks (Theta-Adjusted · Detailed SL / T1 / T2)</h2>
+      </div>
+      <div id="btstTop5Grid" class="picks-grid"></div>
+
       <div class="panel">
         <div class="panel-head">
-          <h2 class="panel-title">BTST F&amp;O (Overnight Momentum — Option &amp; Future)</h2>
-          <span id="btstFnoGate" class="badge b-info">VIX Check</span>
+          <h2 class="panel-title">All BTST Candidates (1-Lot Spread vs Option vs Zero-Theta Cash)</h2>
+          <span class="dim mono" id="btstTableCount" style="font-size:11px;"></span>
         </div>
         <div class="tbl-wrap">
           <table>
             <thead>
               <tr>
-                <th>Symbol</th><th class="num">Spot ₹</th><th class="num">%</th><th class="num">Close Pos</th><th>Best Contract</th><th class="num">Opt / Fut LTP</th><th class="num">SL / T1 / T2</th><th class="num">BTST Score</th><th>Verdict</th><th></th>
+                <th>Symbol</th><th class="num">Spot ₹</th><th class="num">%</th><th class="num">Close Pos</th><th>Best Vehicle</th><th>Contract</th><th class="num">Entry ₹</th><th class="num">1-Lot Cost</th><th class="num">Est Theta</th><th class="num">BE Gap</th><th class="num">SL / T1 / T2</th><th class="num">Score</th><th>Verdict</th><th></th>
               </tr>
             </thead>
             <tbody id="btstFnoBody"></tbody>
@@ -755,8 +808,8 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
     </section>
 
     <footer class="foot">
-      <span><strong>Fortress v13.3</strong> · Read-Only · Inline Copy Next to Strike · Exact Zero-Space Kite Codes · Expiry: <strong class="mono">25JAN27</strong></span>
-      <span>Every option price shows live Exchange Timestamp. For <strong>BSE</strong>, paste zero-space code and pick <strong>NFO</strong> (not BFO).</span>
+      <span><strong>Fortress v13.4</strong> · Read-Only · Theta-Aware ₹50k/1-Lot BTST · Inline Copy · Expiry: <strong class="mono">25JAN27</strong></span>
+      <span>Weekend Fri→Mon bleeds ~2.5× option theta — use 1-Lot Spread or Zero-Theta Cash. For <strong>BSE</strong>, pick <strong>NFO</strong> (not BFO).</span>
     </footer>
   </main>
 
@@ -825,7 +878,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
  * Fortress v13.0 — Core Configuration, FY 2026–27 Charges & Universe Metadata
  * Strictly read-only & freeware. Zero secrets or hardcoded credentials.
  */
-const APP_VERSION = '13.3.0';
+const APP_VERSION = '13.4.0';
 const CHARGES_FY2627 = Object.freeze({
   brokeragePerOrder: 20,
   sttOptionSellPct: 0.0015,     // 0.15% on option sell turnover (FY 2026–27)
@@ -851,6 +904,8 @@ const CONFIG = Object.freeze({
   maxOpenRiskPct: 3.0,
   maxCapitalDeployPct: 30.0, // Max 30% in options premium / debit
   cashMaxPositionPct: 25.0,  // Max 25% of capital per cash swing
+  btstDefaultBudget: 50000,  // ₹50,000 max per BTST trade (user rule)
+  btstMaxLots: 1,            // Strictly max 1 lot per BTST F&O trade (never 2 lots!)
   dailyMaxLosses: 2,         // 2-stop circuit breaker
   dailyMaxLossPct: 2.0,
 
@@ -1026,6 +1081,36 @@ function isBtstWindow(nowMs = Date.now()) {
 function isFridayNakedBan(nowMs = Date.now()) {
   const p = nowIstParts(nowMs);
   return isMarketOpen(nowMs) && p.dow === 5 && p.mins >= 870; // Friday >= 14:30 IST
+}
+
+/**
+ * Computes exact calendar days until the next NSE trading day (e.g. Fri -> Mon = 3 days)
+ * and the effective IV-adjusted theta decay multiplier for BTST option risk analysis.
+ */
+function getOvernightHoldInfo(nowMs = Date.now()) {
+  const p = nowIstParts(nowMs);
+  const start = new Date(p.isoDate + 'T00:00:00Z');
+  const next = new Date(start.getTime());
+  let calDays = 0;
+  do {
+    next.setUTCDate(next.getUTCDate() + 1);
+    calDays++;
+  } while (!isTradingDay(next.toISOString().slice(0, 10)) && calDays < 10);
+
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const nextDayName = dayNames[next.getUTCDay()];
+  const isWeekend = calDays >= 3;
+  // Option markets partially pre-price weekend theta on Fri afternoon (~1.8–2.5d effective bleed vs 1.0d weekday)
+  const effectiveThetaDays = calDays === 1 ? 1.0 : Number(Math.min(calDays, 1.0 + (calDays - 1) * 0.75).toFixed(2));
+  return {
+    calDays,
+    isWeekend,
+    effectiveThetaDays,
+    fromDay: dayNames[p.dow],
+    nextIso: next.toISOString().slice(0, 10),
+    nextDayName,
+    label: isWeekend ? `${calDays}-Day Weekend (${dayNames[p.dow]} → ${nextDayName})` : `Overnight (${dayNames[p.dow]} → ${nextDayName})`
+  };
 }
 function getMarketPhase(nowMs = Date.now()) {
   const p = nowIstParts(nowMs);
@@ -2066,6 +2151,252 @@ function buildOptionPackage(sym, spot, direction, spotPlan, nfoContracts = [], q
     worstSpreadPct
   };
 }
+
+/**
+ * Institutional BTST Planner (Max 1 Lot, Max ₹50,000 Default Cap, Weekend Theta-Aware)
+ * Compares 3 vehicles side-by-side:
+ *  - 1-Lot Debit Spread (~72% theta neutralized, ideal for Fri -> Mon or VIX >= 15.5)
+ *  - 1-Lot Naked Option (only when fits budget AND Mon–Thu normal overnight + low VIX)
+ *  - Zero-Theta Cash Equity (fallback when even 1 lot exceeds ₹50k or on weekend naked ban)
+ */
+function buildBtstPlan({
+  sym,
+  spot,
+  stockPct,
+  dir,
+  closePos,
+  plan,
+  opt,
+  volRatio,
+  vix,
+  vixBlocked,
+  isCircuit,
+  holdInfo,
+  btstWin,
+  friBan,
+  isDemo,
+  btstBudget = CONFIG.btstDefaultBudget
+}) {
+  const dirPos = dir === 'LONG' ? closePos : 100 - closePos;
+  const moveOk = (dir === 'LONG' ? stockPct : -stockPct);
+  const strongClose = dirPos >= 70 && moveOk >= 0.6;
+  const preferThetaSafe = holdInfo.isWeekend || friBan || (vix !== null && vix >= CONFIG.vixHedgeThreshold);
+
+  // Realistic ATM daily theta % scaled by remaining trading sessions (matches MCX ~2.0–2.6%/day at ~17-20 sessions)
+  const sessions = opt?.sessionsDte || 16;
+  const calDte = Math.max(4, Math.round(sessions * 1.4));
+  const dailyThetaPct = Math.max(0.012, Math.min(0.045, 0.5 / calDte));
+
+  let nakedCost1Lot = null;
+  let nakedThetaRs = 0;
+  let nakedThetaPerShare = 0;
+  let nakedBeGapPct = null;
+  let spreadCost1Lot = null;
+  let spreadThetaRs = 0;
+  let spreadThetaPerShare = 0;
+  let spreadBeGapPct = null;
+  let fitsNaked = false;
+  let fitsSpread = false;
+
+  if (opt?.nakedReady) {
+    nakedCost1Lot = Math.round(opt.entry * opt.lotSize);
+    nakedThetaPerShare = roundTick(opt.ltp * dailyThetaPct * holdInfo.effectiveThetaDays);
+    nakedThetaRs = Math.round(nakedThetaPerShare * opt.lotSize);
+    nakedBeGapPct = Number(((nakedThetaPerShare / Math.max(1, spot * 0.50)) * 100).toFixed(2));
+    fitsNaked = nakedCost1Lot <= btstBudget && opt.nakedLiquid;
+  }
+  if (opt?.hedgeReady && opt.netDebit > 0) {
+    spreadCost1Lot = Math.round(opt.netDebit * opt.lotSize);
+    // Short 2-step OTM leg cancels ~72% of long ATM theta decay
+    spreadThetaPerShare = roundTick(nakedThetaPerShare * 0.28);
+    spreadThetaRs = Math.round(spreadThetaPerShare * opt.lotSize);
+    spreadBeGapPct = Number(((spreadThetaPerShare / Math.max(1, spot * 0.28)) * 100).toFixed(2));
+    fitsSpread = spreadCost1Lot <= btstBudget && opt.hedgeLiquid;
+  }
+
+  const cashQty = Math.max(0, Math.floor(btstBudget / Math.max(1, spot)));
+  const cashCost = Math.round(cashQty * spot);
+
+  // Pick BEST theta-safe vehicle that respects the user's ₹50k & 1-lot-max rule!
+  let vehicle = 'CASH';
+  let vehicleLabel = 'BTST CASH (0% Theta)';
+  let contract = `${sym}-EQ`;
+  let kiteBuy = sym;
+  let kiteSell = null;
+  let angelBuy = `${sym}-EQ`;
+  let angelSell = null;
+  let entry = spot;
+  let ltp = spot;
+  let slTrigger = plan.sl;
+  let slLimit = roundTick(dir === 'LONG' ? plan.sl * 0.995 : plan.sl * 1.005);
+  let t1 = plan.t1;
+  let t2 = plan.t2;
+  let qty = cashQty;
+  let lots = 0;
+  let cost = cashCost;
+  let thetaRs = 0;
+  let beGapPct = 0;
+  let fitsBudget = cashQty >= 1 && cashCost <= btstBudget;
+  let thetaSavedPct = 100;
+
+  if (preferThetaSafe) {
+    // On Fri -> Mon weekend or high VIX: ALWAYS prioritize Spread (1 lot) or Zero-Theta Cash!
+    if (fitsSpread && opt?.hedgeReady) {
+      vehicle = 'SPREAD';
+      vehicleLabel = '1-LOT SPREAD (Theta-Safe)';
+      contract = `${opt.label} / ${opt.sellLabel}`;
+      kiteBuy = opt.kiteBuy;
+      kiteSell = opt.kiteSell;
+      angelBuy = opt.angelBuy;
+      angelSell = opt.sellLeg?.symbol || opt.kiteSell;
+      entry = opt.netDebit;
+      ltp = opt.netDebit;
+      slTrigger = roundTick(Math.max(0.05, entry * 0.72));
+      slLimit = roundTick(Math.max(0.05, slTrigger - Math.max(0.20, slTrigger * 0.03)));
+      t1 = roundTick(Math.max(entry + spreadThetaPerShare * 2.5, entry * 1.28, entry + (opt.maxProfitPerUnit || entry * 0.6) * 0.45));
+      t2 = roundTick(Math.max(t1 * 1.18, entry + (opt.maxProfitPerUnit || entry * 0.9) * 0.70));
+      qty = opt.lotSize;
+      lots = 1;
+      cost = spreadCost1Lot;
+      thetaRs = spreadThetaRs;
+      beGapPct = spreadBeGapPct ?? 0.35;
+      fitsBudget = true;
+      thetaSavedPct = 72;
+    } else if (cashQty >= 1) {
+      vehicle = 'CASH';
+      vehicleLabel = 'BTST CASH (0% Theta)';
+    }
+  } else if (fitsNaked && opt?.nakedReady && !vixBlocked) {
+    vehicle = 'OPTION';
+    vehicleLabel = '1-LOT OPTION';
+    contract = opt.angelBuy;
+    kiteBuy = opt.kiteBuy;
+    angelBuy = opt.angelBuy;
+    entry = opt.entry;
+    ltp = opt.ltp;
+    slTrigger = roundTick(Math.max(0.05, Math.min(entry * 0.80, entry - nakedThetaPerShare * 2.6)));
+    slLimit = roundTick(Math.max(0.05, Math.min(slTrigger - 0.05, slTrigger * 0.97)));
+    t1 = roundTick(Math.max(entry * 1.26, entry + nakedThetaPerShare * 2.8));
+    t2 = roundTick(Math.max(t1 * 1.18, entry * 1.52));
+    qty = opt.lotSize;
+    lots = 1;
+    cost = nakedCost1Lot;
+    thetaRs = nakedThetaRs;
+    beGapPct = nakedBeGapPct ?? 0.5;
+    fitsBudget = true;
+    thetaSavedPct = 0;
+  } else if (fitsSpread && opt?.hedgeReady) {
+    vehicle = 'SPREAD';
+    vehicleLabel = '1-LOT SPREAD (Fits ₹50k)';
+    contract = `${opt.label} / ${opt.sellLabel}`;
+    kiteBuy = opt.kiteBuy;
+    kiteSell = opt.kiteSell;
+    angelBuy = opt.angelBuy;
+    angelSell = opt.sellLeg?.symbol || opt.kiteSell;
+    entry = opt.netDebit;
+    ltp = opt.netDebit;
+    slTrigger = roundTick(Math.max(0.05, entry * 0.72));
+    slLimit = roundTick(Math.max(0.05, slTrigger - Math.max(0.20, slTrigger * 0.03)));
+    t1 = roundTick(Math.max(entry + spreadThetaPerShare * 2.5, entry * 1.28, entry + (opt.maxProfitPerUnit || entry * 0.6) * 0.45));
+    t2 = roundTick(Math.max(t1 * 1.18, entry + (opt.maxProfitPerUnit || entry * 0.9) * 0.70));
+    qty = opt.lotSize;
+    lots = 1;
+    cost = spreadCost1Lot;
+    thetaRs = spreadThetaRs;
+    beGapPct = spreadBeGapPct ?? 0.35;
+    fitsBudget = true;
+    thetaSavedPct = 72;
+  }
+
+  // Ensure monotonic Cash levels (mirror-safe for LONG/SHORT)
+  if (vehicle === 'CASH') {
+    const riskUnit = Math.max(spot * 0.012, Math.abs(spot - plan.sl));
+    slTrigger = roundTick(dir === 'LONG' ? spot - riskUnit : spot + riskUnit);
+    slLimit = roundTick(dir === 'LONG' ? slTrigger * 0.995 : slTrigger * 1.005);
+    t1 = roundTick(dir === 'LONG' ? spot + riskUnit * 1.45 : spot - riskUnit * 1.45);
+    t2 = roundTick(dir === 'LONG' ? spot + riskUnit * 2.35 : spot - riskUnit * 2.35);
+  }
+
+  const slPct = Number((((slTrigger - entry) / Math.max(0.05, entry)) * 100).toFixed(1));
+  const t1Pct = Number((((t1 - entry) / Math.max(0.05, entry)) * 100).toFixed(1));
+  const t2Pct = Number((((t2 - entry) / Math.max(0.05, entry)) * 100).toFixed(1));
+  const rr = Math.abs(entry - slLimit) > 0 ? Number((Math.abs(t1 - entry) / Math.abs(entry - slLimit)).toFixed(2)) : 0;
+
+  // BTST Composite Score (weights closing strength + momentum + trend + volume + theta efficiency + budget fit)
+  const fMove = Math.max(0, Math.min(1, moveOk / 3.0));
+  const fClose = Math.max(0, Math.min(1, (dirPos - 40) / 60));
+  const fTrend = plan.st15 === (dir === 'LONG' ? 1 : -1) ? 1 : 0.25;
+  const fVix = vixBlocked ? 0 : (vix !== null && vix < CONFIG.vixBtstIdeal ? 1 : 0.7);
+  const fVol = volRatio !== null ? (volRatio >= 1.5 ? 1 : volRatio >= 1.0 ? 0.75 : 0.45) : 0.6;
+  const fTheta = vehicle === 'CASH' ? 1.0 : vehicle === 'SPREAD' ? 0.88 : (holdInfo.isWeekend ? 0.2 : 0.68);
+  const score = Math.max(5, Math.min(98, Math.round(
+    28 * fClose + 24 * fMove + 14 * fTrend + 12 * fVol + 12 * fVix + 10 * fTheta -
+    (isCircuit ? 45 : 0) - (plan.isChased ? 14 : 0)
+  )));
+
+  let verdict = 'WATCH';
+  if (vixBlocked || isCircuit || score < 55) verdict = 'AVOID';
+  else if (holdInfo.isWeekend && vehicle === 'OPTION') verdict = 'SPREAD / CASH ONLY';
+  else if (score >= 70 && strongClose && (btstWin || isDemo || holdInfo.isWeekend)) {
+    verdict = vehicle === 'SPREAD' ? 'SPREAD READY' : vehicle === 'CASH' ? 'CASH BTST' : 'BTST READY';
+  } else if (score >= 62 && fitsBudget) verdict = 'WATCH';
+
+  const why = [];
+  if (dirPos >= 75) why.push(`Strong close (${dirPos}%)`);
+  if (holdInfo.isWeekend) why.push(`${holdInfo.calDays}d weekend theta — ${vehicle === 'CASH' ? '0% decay' : vehicle === 'SPREAD' ? '~72% theta hedged' : 'HIGH theta risk'}`);
+  if (opt?.nakedReady && nakedCost1Lot > btstBudget) why.push(`Naked 1-lot ₹${nakedCost1Lot.toLocaleString('en-IN')} > ₹${(btstBudget / 1000).toFixed(0)}k cap`);
+  if (!fitsBudget) why.push(`Exceeds ₹${btstBudget.toLocaleString('en-IN')} cap`);
+  if (volRatio && volRatio >= 1.3) why.push(`Vol ${volRatio}x 20D avg`);
+
+  return {
+    vehicle,
+    vehicleLabel,
+    contract,
+    kiteBuy,
+    kiteSell,
+    angelBuy,
+    angelSell,
+    entry,
+    ltp,
+    slTrigger,
+    slLimit,
+    t1,
+    t2,
+    slPct,
+    t1Pct,
+    t2Pct,
+    rr,
+    qty,
+    lots,
+    cost,
+    budgetMax: btstBudget,
+    fitsBudget,
+    thetaRs,
+    thetaSavedPct,
+    beGapPct,
+    holdDays: holdInfo.calDays,
+    holdLabel: holdInfo.label,
+    isWeekend: holdInfo.isWeekend,
+    effectiveThetaDays: holdInfo.effectiveThetaDays,
+    nakedCost1Lot,
+    nakedThetaRs,
+    nakedBeGapPct,
+    spreadCost1Lot,
+    spreadThetaRs,
+    spreadBeGapPct,
+    fitsNaked,
+    fitsSpread,
+    cashQty,
+    cashCost,
+    score,
+    verdict,
+    strongClose,
+    why,
+    exitRule: holdInfo.isWeekend
+      ? `Book 50% at ${holdInfo.nextDayName} 09:20–09:35 IST gap; exit remainder by 10:15 IST if flat.`
+      : `Book 50% at ${holdInfo.nextDayName} 09:20–09:35 IST; trail SL to cost or exit by 10:30 IST.`
+  };
+}
 function scanUniverse({
   universe = [],
   eqBySym = {},
@@ -2079,6 +2410,7 @@ function scanUniverse({
   regime,
   capital = CONFIG.defaultCapital,
   riskPct = CONFIG.defaultRiskPct,
+  btstBudget = CONFIG.btstDefaultBudget,
   dirMode = 'AUTO',
   signalMode = 'BALANCED',
   dailyLosses = 0,
@@ -2088,6 +2420,7 @@ function scanUniverse({
   const fnoWin = isFnoEntryWindow(nowMs);
   const btstWin = isBtstWindow(nowMs);
   const friBan = isFridayNakedBan(nowMs);
+  const holdInfo = getOvernightHoldInfo(nowMs);
   const effDir = dirMode === 'LONG' ? 'LONG' : dirMode === 'SHORT' ? 'SHORT' : (regime.state === 'DOWN' ? 'SHORT' : 'LONG');
   const rawRisk = capital * (riskPct / 100);
   const riskBudget = Math.max(1500, Math.round(rawRisk * (regime.vixJumpPct > CONFIG.vixHalfRiskJumpPct ? 0.5 : 1)));
@@ -2251,18 +2584,27 @@ function scanUniverse({
     else if (surety >= holdMin) verdict = 'WAIT / HOLD';
     else verdict = 'AVOID';
 
-    // BTST score
-    const dirPos = stockDir === 'LONG' ? closePos : 100 - closePos;
-    const btstScore = Math.max(5, Math.min(98, Math.round(
-      32 * Math.max(0, Math.min(1, (stockDir === 'LONG' ? stockPct : -stockPct) / 3.2)) +
-      32 * Math.max(0, Math.min(1, (dirPos - 35) / 65)) +
-      16 * (plan.st15 === (stockDir === 'LONG' ? 1 : -1) ? 1 : 0.25) +
-      20 * (vixBlocked ? 0 : (regime.vix !== null && regime.vix < CONFIG.vixBtstIdeal ? 1 : 0.7)) -
-      (isCircuit ? 45 : 0) - (plan.isChased ? 14 : 0)
-    )));
-    const btstVerdict = (vixBlocked || isCircuit || friBan || btstScore < 58)
-      ? 'AVOID'
-      : ((btstWin || freshInfo.status === 'DEMO') && btstScore >= 72 ? 'BTST READY' : 'WATCH');
+    // Institutional BTST plan (strictly max 1 lot, max ₹50k default, weekend/holiday theta-aware)
+    const btstPlan = buildBtstPlan({
+      sym,
+      spot: q.ltp,
+      stockPct,
+      dir: stockDir,
+      closePos,
+      plan,
+      opt,
+      volRatio,
+      vix: regime.vix,
+      vixBlocked,
+      isCircuit,
+      holdInfo,
+      btstWin,
+      friBan,
+      isDemo: freshInfo.status === 'DEMO',
+      btstBudget
+    });
+    const btstScore = btstPlan.score;
+    const btstVerdict = btstPlan.verdict;
 
     // Recommended best vehicle (Omni-style comparison)
     let bestVehicle = 'CASH';
@@ -2317,6 +2659,7 @@ function scanUniverse({
       cashCharges,
       btstScore,
       btstVerdict,
+      btstPlan,
       bestVehicle,
       preferHedge,
       gates,
@@ -2361,7 +2704,33 @@ function scanUniverse({
 
   const traps = items.filter(x => x.trapFlags.length > 0 || x.isCircuit || x.opt?.anomalyTick || x.plan.isChased);
 
-  const btstList = [...items].sort((a, b) => (a.isCircuit - b.isCircuit) || b.btstScore - a.btstScore || b.surety - a.surety);
+  const btstRank = { 'SPREAD READY': 0, 'BTST READY': 0, 'CASH BTST': 1, WATCH: 2, 'SPREAD / CASH ONLY': 3, AVOID: 4 };
+  const btstList = [...items].sort((a, b) =>
+    (a.isCircuit - b.isCircuit) ||
+    ((btstRank[a.btstVerdict] ?? 4) - (btstRank[b.btstVerdict] ?? 4)) ||
+    (Number(b.btstPlan.fitsBudget) - Number(a.btstPlan.fitsBudget)) ||
+    b.btstScore - a.btstScore ||
+    b.surety - a.surety
+  );
+  const btstTop5 = [];
+  const btstSectors = new Map();
+  for (const it of btstList) {
+    if (btstTop5.length >= CONFIG.maxActivePicks) break;
+    if (it.isCircuit || it.btstVerdict === 'AVOID') continue;
+    if (btstSectors.has(it.sector)) continue;
+    btstSectors.set(it.sector, 1);
+    btstTop5.push(it);
+  }
+  if (btstTop5.length < CONFIG.maxActivePicks) {
+    for (const it of btstList) {
+      if (btstTop5.length >= CONFIG.maxActivePicks) break;
+      if (btstTop5.includes(it) || it.isCircuit || it.btstVerdict === 'AVOID') continue;
+      const cnt = btstSectors.get(it.sector) || 0;
+      if (cnt >= CONFIG.maxPerSector) continue;
+      btstSectors.set(it.sector, cnt + 1);
+      btstTop5.push(it);
+    }
+  }
 
   return {
     items: rankedAll,
@@ -2370,19 +2739,22 @@ function scanUniverse({
     coils,
     traps,
     btstList,
+    btstTop5,
     summary: {
       total: items.length,
       execCount: items.filter(x => x.verdict === 'EXECUTE NOW' || x.verdict === 'EXECUTE SMALL').length,
       coilCount: coils.filter(x => x.coil.coilScore >= 65).length,
       trapCount: traps.length,
       riskBudget,
+      btstBudget,
       maxDeploy: Math.round(maxDeploy),
       breakerTripped,
       friBan,
       vixBlocked,
       preferHedge,
       mktOpen,
-      btstWin
+      btstWin,
+      holdInfo
     }
   };
 }
@@ -3335,6 +3707,7 @@ const STATE = {
   appPass: '',
   capital: CONFIG.defaultCapital,
   riskPct: CONFIG.defaultRiskPct,
+  btstBudget: CONFIG.btstDefaultBudget,
   dirMode: 'AUTO',
   signalMode: 'BALANCED',
   activeTab: 'tab-top5',
@@ -3443,6 +3816,7 @@ function loadLocalPrefs() {
     if (p) {
       if (p.capital >= 25000) STATE.capital = p.capital;
       if (p.riskPct > 0 && p.riskPct <= 5) STATE.riskPct = p.riskPct;
+      if (p.btstBudget >= 10000) STATE.btstBudget = p.btstBudget;
       if (p.signalMode) STATE.signalMode = p.signalMode;
       if (typeof p.orderLocked === 'boolean') STATE.orderLocked = p.orderLocked;
     }
@@ -3458,6 +3832,7 @@ function savePrefs() {
     localStorage.setItem(STORAGE_KEYS.prefs, JSON.stringify({
       capital: STATE.capital,
       riskPct: STATE.riskPct,
+      btstBudget: STATE.btstBudget,
       signalMode: STATE.signalMode,
       orderLocked: STATE.orderLocked
     }));
@@ -3515,6 +3890,7 @@ function recompute(forceResort = false) {
     regime: STATE.regime,
     capital: STATE.capital,
     riskPct: STATE.riskPct,
+    btstBudget: STATE.btstBudget,
     dirMode: STATE.dirMode,
     signalMode: STATE.signalMode
   });
@@ -3833,9 +4209,9 @@ function pinSymbolQuick(sym, kind = 'OPTION') {
 
 /* ---------------- RENDERERS ---------------- */
 function verdictBadge(v) {
-  if (v === 'EXECUTE NOW' || v === 'BTST READY') return `<span class="badge b-ok">${esc(v)}</span>`;
-  if (v === 'EXECUTE SMALL') return `<span class="badge b-info">${esc(v)}</span>`;
-  if (v === 'WAIT / HOLD' || v === 'WAIT' || v === 'WATCH') return `<span class="badge b-warn">${esc(v)}</span>`;
+  if (v === 'EXECUTE NOW' || v === 'BTST READY' || v === 'SPREAD READY') return `<span class="badge b-ok">${esc(v)}</span>`;
+  if (v === 'EXECUTE SMALL' || v === 'CASH BTST') return `<span class="badge b-info">${esc(v)}</span>`;
+  if (v === 'WAIT / HOLD' || v === 'WAIT' || v === 'WATCH' || v === 'SPREAD / CASH ONLY') return `<span class="badge b-warn">${esc(v)}</span>`;
   return `<span class="badge b-bad">${esc(v)}</span>`;
 }
 
@@ -4178,31 +4554,130 @@ function renderHedgeTab() {
 
 function renderBtstFnoTab() {
   const vix = STATE.regime?.vix;
-  $('btstFnoGate').textContent = vix !== null ? `VIX ${vix.toFixed(2)} (${vix > CONFIG.vixBtstBlock ? 'HIGH — Prefer Cash/Hedge' : 'OK'})` : 'VIX —';
+  const hold = STATE.scan?.summary?.holdInfo;
+  const budget = STATE.btstBudget || CONFIG.btstDefaultBudget;
+  const budgetLbl = `₹${Math.round(budget / 1000)}k`;
+
+  const banner = $('btstThetaBanner');
+  if (banner && hold) {
+    banner.className = `banner ${hold.isWeekend ? 'warn' : 'ok'}`;
+    banner.innerHTML = hold.isWeekend
+      ? `<span><strong>${esc(hold.label)} — ~${hold.effectiveThetaDays}× OPTION THETA!</strong> Never hold naked options blindly over the weekend. Strictly <strong>1 lot ≤ ${budgetLbl}</strong>: prefer <strong>1-Lot Debit Spread (~72% theta hedged)</strong> or <strong>Zero-Theta Cash</strong>.</span>`
+      : `<span><strong>${esc(hold.label)}</strong> · Normal ~1.0× overnight theta. Strictly <strong>1 lot ≤ ${budgetLbl}</strong>. Strong closes (≥70%) only; exit 09:20–10:15 IST.</span>`;
+  }
+
+  $('btstFnoGate').textContent = vix !== null ? `VIX ${vix.toFixed(2)} (${vix > CONFIG.vixBtstBlock ? 'HIGH — Cash/Spread' : 'OK'})` : 'VIX —';
   $('btstFnoGate').className = `badge ${vix !== null && vix > CONFIG.vixBtstBlock ? 'b-bad' : 'b-ok'}`;
 
-  const list = getOrderedItems(STATE.scan?.btstList || []);
+  const top5 = STATE.scan?.btstTop5 || [];
+  $('btstTop5Meta').textContent = `${top5.length} / 5 Picks · Cap ${budgetLbl} · 1 Lot Max`;
 
+  const grid = $('btstTop5Grid');
+  if (!top5.length) {
+    grid.innerHTML = `<div class="panel" style="grid-column:1/-1;text-align:center;padding:22px;">No BTST setups cleared filters yet. Check the table below or adjust BTST cap.</div>`;
+  } else {
+    grid.innerHTML = top5.map((p, idx) => {
+      const b = p.btstPlan;
+      const isSpread = b.vehicle === 'SPREAD';
+      const isOpt = b.vehicle === 'OPTION';
+      const isCash = b.vehicle === 'CASH';
+      const vehCls = isCash ? 'b-info' : isSpread ? 'b-ok' : 'b-warn';
+      const hasFeed = !isCash && p.opt?.nakedReady;
+      const bidAsk = hasFeed && p.opt?.hasDepth ? `Bid ₹${p.opt.bid} / Ask ₹${p.opt.ask} (${p.opt.buySpreadPct}%)` : '';
+      const thetaMsg = isCash
+        ? `<strong>0% Theta Decay</strong> · Hold ${b.holdDays}d · Break-even gap: <strong>0.00%</strong>`
+        : isSpread
+          ? `Est Theta: <strong>-₹${b.thetaRs.toLocaleString('en-IN')}</strong> (${b.thetaSavedPct}% hedged vs naked -₹${b.nakedThetaRs.toLocaleString('en-IN')}) · BE Gap: <strong>+${b.beGapPct}%</strong>`
+          : `Est Theta: <strong>-₹${b.thetaRs.toLocaleString('en-IN')}</strong> (${b.holdDays}d hold) · BE Gap: <strong>+${b.beGapPct}%</strong>`;
+      return `
+        <article class="pick-card">
+          <div class="pick-head">
+            <div class="pick-left">
+              <div class="pick-badges">
+                <span class="badge b-neutral">#${idx + 1}</span>
+                ${sideBadge(p.dir, p.dirReason)}
+                ${verdictBadge(b.verdict)}
+                <span class="badge ${vehCls}">${esc(b.vehicleLabel)}</span>
+              </div>
+              <div class="pick-sym">${esc(p.sym)}</div>
+              <div class="pick-sub">${esc(p.sector)} · Close Pos <strong>${p.closePos}%</strong> · ${b.fitsBudget ? `<span class="up">✓ Fits ${budgetLbl}</span>` : `<span class="dn">Over ${budgetLbl}</span>`}</div>
+            </div>
+            <div class="pick-right">
+              <div class="pick-ltp">${fmtPrice(p.ltp)}</div>
+              <div class="mono ${p.pct >= 0 ? 'up' : 'dn'}" style="font-size:11.5px;">${fmtPct(p.pct)}</div>
+              <div class="dim" style="font-size:10px;">BTST <strong style="color:var(--text);">${b.score}</strong></div>
+            </div>
+          </div>
+
+          <div class="opt-verify-box">
+            <div class="opt-verify-head">
+              <div class="opt-sym-wrap">
+                <span class="opt-sym">${esc(b.contract)}</span>
+                ${isSpread
+                  ? `<button class="btn-xs btn-ok copy-inline" data-copy="${esc(b.kiteBuy)}" data-lbl="Buy Leg">📋 Buy</button><button class="btn-xs copy-inline" data-copy="${esc(b.kiteSell)}" data-lbl="Sell Leg">📋 Sell</button>`
+                  : `<button class="btn-xs btn-ok copy-inline" data-copy="${esc(b.kiteBuy)}" data-lbl="Kite">📋 Copy</button>`}
+                ${p.sym === 'BSE' && !isCash ? `<span class="badge b-warn">Pick NFO</span>` : ''}
+              </div>
+              <span class="opt-ltp-big sky">${fmtPrice(b.ltp)}</span>
+            </div>
+            <div class="opt-meta-line">
+              ${hasFeed ? feedMiniBadge(p.opt.feedStatus, p.opt.exchFeedTime) : '<span class="badge b-info">ZERO THETA</span>'}
+              <span>${isCash ? `Qty: <strong>${b.qty} sh</strong>` : `<strong>1 Lot</strong> (${b.qty})`} · Cost: <strong>${fmtRs(b.cost)}</strong></span>
+              ${bidAsk ? `<span>${esc(bidAsk)}</span>` : ''}
+            </div>
+            ${!isCash ? `<div class="opt-meta-line"><span>Kite: <strong>${esc(b.kiteBuy)}</strong>${isSpread ? ` / <strong>${esc(b.kiteSell)}</strong>` : ''}</span></div>` : ''}
+            <div class="theta-strip ${isCash || isSpread ? 'safe' : ''}">${thetaMsg}</div>
+            <div class="levels-4">
+              <div class="lvl"><div class="ll">${isSpread ? 'Net Debit' : 'BTST Entry'}</div><div class="lv sky">${fmtPrice(b.entry)}</div><div class="lp">${isCash ? 'Spot Ref' : '1 Lot Only'}</div></div>
+              <div class="lvl"><div class="ll">Hard SL</div><div class="lv dn">${fmtPrice(b.slTrigger)}</div><div class="lp">${b.slPct}% (Lim ${b.slLimit})</div></div>
+              <div class="lvl"><div class="ll">Target 1</div><div class="lv up">${fmtPrice(b.t1)}</div><div class="lp">+${b.t1Pct}% (Gap)</div></div>
+              <div class="lvl"><div class="ll">Target 2</div><div class="lv up">${fmtPrice(b.t2)}</div><div class="lp">+${b.t2Pct}% (R:R ${b.rr})</div></div>
+            </div>
+          </div>
+
+          <div class="spot-ref-row">
+            <span><strong>SPOT</strong> ${fmtPrice(p.ltp)}</span>
+            <span>TRG ${fmtPrice(p.plan.trigger)}</span>
+            <span class="dn">SL ${fmtPrice(p.plan.sl)}</span>
+            <span class="up">T1 ${fmtPrice(p.plan.t1)}</span>
+          </div>
+          <div class="dim" style="font-size:10.5px;line-height:1.35;">${esc(b.exitRule)}${b.why.length ? ` · ${esc(b.why.join(' · '))}` : ''}</div>
+
+          <div class="pick-actions">
+            <button class="btn-xs btn-ok" data-copy="${esc(b.kiteBuy)}" data-lbl="Kite">${isSpread ? '📋 Copy Buy' : '📋 Copy Kite'}</button>
+            ${isSpread ? `<button class="btn-xs" data-copy="${esc(b.kiteSell)}" data-lbl="Sell Leg">Copy Sell</button>` : (!isCash ? `<button class="btn-xs" data-copy="${esc(b.angelBuy)}" data-lbl="Angel">Copy Angel</button>` : '')}
+            <button class="btn-xs primary" ${isCash ? `data-pin-cash="${esc(p.sym)}"` : `data-pin-quick="${esc(p.sym)}"`}>📌 Pin</button>
+            <button class="btn-xs" data-chart="${esc(p.sym)}">Chart</button>
+            <button class="btn-xs" data-sync-one="${esc(p.sym)}">↻</button>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  const list = getOrderedItems(STATE.scan?.btstList || []);
+  $('btstTableCount').textContent = `${list.length} setups · Cap ${budgetLbl}`;
   $('btstFnoBody').innerHTML = list.slice(0, 60).map(x => {
-    const useOpt = Boolean(x.opt?.nakedReady);
-    const contract = useOpt ? x.opt.angelBuy : (x.future?.symbol || `${x.sym}-EQ`);
-    const copyStr = useOpt ? x.opt.kiteBuy : contract;
-    const ltp = useOpt ? fmtPrice(x.opt.ltp) : (x.future ? fmtPrice(x.future.ltp) : fmtPrice(x.ltp));
-    const lvl = useOpt
-      ? `<span class="dn">${x.opt.slTrigger}</span> / <span class="up">${x.opt.t1}</span> / <span class="up">${x.opt.t2}</span>`
-      : `<span class="dn">${x.plan.sl}</span> / <span class="up">${x.plan.t1}</span> / <span class="up">${x.plan.t2}</span>`;
+    const b = x.btstPlan;
+    const isSpread = b.vehicle === 'SPREAD';
+    const isCash = b.vehicle === 'CASH';
     return `
       <tr>
         <td><strong>${esc(x.sym)}</strong> ${sideBadge(x.dir, x.dirReason)}</td>
         <td class="num">${fmtPrice(x.ltp)}</td>
         <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
         <td class="num">${x.closePos}%</td>
-        <td class="mono">${esc(contract)} <button class="btn-xs btn-ok copy-inline" data-copy="${esc(copyStr)}" data-lbl="BTST">📋 Copy</button></td>
-        <td class="num"><strong>${ltp}</strong></td>
-        <td class="mono">${lvl}</td>
-        <td class="num"><strong>${x.btstScore}</strong></td>
-        <td>${verdictBadge(x.btstVerdict)}</td>
-        <td><button class="btn-xs" data-pin-quick="${esc(x.sym)}">📌</button> <button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
+        <td><span class="badge ${isCash ? 'b-info' : isSpread ? 'b-ok' : 'b-warn'}">${esc(b.vehicle)}</span></td>
+        <td class="mono">${esc(b.contract)} ${isSpread
+          ? `<button class="btn-xs btn-ok copy-inline" data-copy="${esc(b.kiteBuy)}" data-lbl="Buy Leg">📋B</button> <button class="btn-xs copy-inline" data-copy="${esc(b.kiteSell)}" data-lbl="Sell Leg">📋S</button>`
+          : `<button class="btn-xs btn-ok copy-inline" data-copy="${esc(b.kiteBuy)}" data-lbl="Kite">📋 Copy</button>`}</td>
+        <td class="num"><strong>${fmtPrice(b.entry)}</strong></td>
+        <td class="num ${b.fitsBudget ? 'up' : 'dn'}">${fmtRs(b.cost)}</td>
+        <td class="num ${isCash ? 'up' : isSpread ? 'amber' : 'dn'}">${isCash ? '₹0' : `-₹${b.thetaRs.toLocaleString('en-IN')}`}</td>
+        <td class="num">${isCash ? '0%' : `+${b.beGapPct}%`}</td>
+        <td class="mono"><span class="dn">${b.slTrigger}</span> / <span class="up">${b.t1}</span> / <span class="up">${b.t2}</span></td>
+        <td class="num"><strong>${b.score}</strong></td>
+        <td>${verdictBadge(b.verdict)}</td>
+        <td><button class="btn-xs" ${isCash ? `data-pin-cash="${esc(x.sym)}"` : `data-pin-quick="${esc(x.sym)}"`}>📌</button> <button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
       </tr>`;
   }).join('');
 
@@ -4212,10 +4687,11 @@ function renderBtstFnoTab() {
 function renderCashTab() {
   const base = STATE.cashMode === 'btst' ? (STATE.scan?.btstList || []) : (STATE.scan?.items || []);
   const list = getOrderedItems(base);
+  const bCap = `₹${Math.round((STATE.btstBudget || CONFIG.btstDefaultBudget) / 1000)}k`;
   $('cashCount').textContent = `${list.length} stocks`;
 
   if (STATE.cashMode === 'btst') {
-    $('cashHead').innerHTML = '<tr><th>Symbol</th><th>Sector</th><th class="num">LTP ₹</th><th class="num">%</th><th class="num">Close Pos</th><th>Coil</th><th class="num">Qty</th><th class="num">SL</th><th class="num">T1</th><th class="num">T2</th><th class="num">Score</th><th>Verdict</th><th></th></tr>';
+    $('cashHead').innerHTML = `<tr><th>Symbol</th><th>Sector</th><th class="num">LTP ₹</th><th class="num">%</th><th class="num">Close Pos</th><th>Coil</th><th class="num">Qty (≤${bCap})</th><th class="num">Cost ₹</th><th class="num">SL</th><th class="num">T1</th><th class="num">T2</th><th class="num">Score</th><th>Verdict</th><th></th></tr>`;
     $('cashBody').innerHTML = list.slice(0, 120).map(x => `
       <tr>
         <td><strong>${esc(x.sym)}</strong> <button class="btn-xs copy-inline" data-copy="${esc(x.sym)}" data-lbl="Sym">📋</button></td>
@@ -4224,7 +4700,8 @@ function renderCashTab() {
         <td class="num ${x.pct >= 0 ? 'up' : 'dn'}">${fmtPct(x.pct)}</td>
         <td class="num">${x.closePos}%</td>
         <td><span class="badge b-neutral">${esc(x.coil.pattern)}</span></td>
-        <td class="num">${x.cashQty}</td>
+        <td class="num">${x.btstPlan.cashQty}</td>
+        <td class="num">${fmtRs(x.btstPlan.cashCost)}</td>
         <td class="num dn">${fmtPrice(x.plan.sl)}</td>
         <td class="num up">${fmtPrice(x.plan.t1)}</td>
         <td class="num up">${fmtPrice(x.plan.t2)}</td>
@@ -4346,6 +4823,7 @@ function bindEvents() {
 
   $('selCapital').onchange = e => { STATE.capital = Number(e.target.value) || CONFIG.defaultCapital; savePrefs(); recompute(false); renderAll(); };
   $('selRisk').onchange = e => { STATE.riskPct = Number(e.target.value) || CONFIG.defaultRiskPct; savePrefs(); recompute(false); renderAll(); };
+  $('selBtstBudget').onchange = e => { STATE.btstBudget = Number(e.target.value) || CONFIG.btstDefaultBudget; savePrefs(); recompute(false); renderAll(); toast(`BTST Cap set to ₹${Math.round(STATE.btstBudget / 1000)}k (1 lot max)`); };
   $('selSignalMode').onchange = e => { STATE.signalMode = e.target.value; savePrefs(); recompute(true); renderAll(); };
 
   document.querySelectorAll('[data-cashmode]').forEach(b => b.onclick = () => {
@@ -4392,6 +4870,7 @@ function boot() {
   $('inAppPass').value = STATE.appPass;
   $('selCapital').value = String(STATE.capital);
   $('selRisk').value = String(STATE.riskPct);
+  if ($('selBtstBudget')) $('selBtstBudget').value = String(STATE.btstBudget);
   $('selSignalMode').value = STATE.signalMode;
   $('verLabel').textContent = `v${APP_VERSION}`;
   bindEvents();

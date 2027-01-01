@@ -8,6 +8,7 @@ import {
   formatAngelOptionSymbol,
   formatKiteMonthlyCode,
   getNseMonthlyExpiry,
+  getOvernightHoldInfo,
   tradingSessionsUntil
 } from '../src/core/calendar.js';
 import { calcEquityCharges, calcFutureCharges, calcOptionCharges } from '../src/core/charges.js';
@@ -240,4 +241,49 @@ test('Reverse-test: BSE zero-space Kite format, spaces, NFO prefix, and BSC typo
 
   const bseDemo = demo.universe.find(u => u.sym === 'BSE');
   assert.equal(bseDemo.lotSize, 200);
+});
+
+test('Reverse-test: v13.4 BTST enforces 1-lot max, ₹50k cap, and blocks naked options on Fri -> Mon weekend', () => {
+  // Friday, Jan 1, 2027 15:20 IST (09:50 UTC)
+  const friMs = Date.UTC(2027, 0, 1, 9, 50, 0);
+  const friHold = getOvernightHoldInfo(friMs);
+  assert.equal(friHold.calDays, 3);
+  assert.equal(friHold.isWeekend, true);
+  assert.equal(friHold.nextDayName, 'Mon');
+  assert.equal(friHold.effectiveThetaDays, 2.5);
+
+  // Monday, Jan 4, 2027 15:20 IST (09:50 UTC)
+  const monMs = Date.UTC(2027, 0, 4, 9, 50, 0);
+  const monHold = getOvernightHoldInfo(monMs);
+  assert.equal(monHold.calDays, 1);
+  assert.equal(monHold.isWeekend, false);
+  assert.equal(monHold.effectiveThetaDays, 1);
+
+  const demo = buildDemoDataset();
+  const regime = evaluateRegime({
+    niftyQuote: demo.niftyQuote,
+    vixQuote: demo.vixQuote,
+    nifty15m: demo.nifty15m,
+    niftyFut5m: demo.niftyFut5m,
+    niftyFetchedAt: friMs,
+    nowMs: friMs
+  });
+  const friScan = scanUniverse({ ...demo, regime, btstBudget: 50000, nowMs: friMs });
+  assert.ok(friScan.btstTop5.length >= 3, 'Should return BTST Top 5 cards');
+  assert.equal(friScan.summary.holdInfo.isWeekend, true);
+
+  for (const item of friScan.items) {
+    const b = item.btstPlan;
+    assert.ok(b.lots <= 1, `${item.sym}: BTST must NEVER exceed 1 lot`);
+    assert.notEqual(b.vehicle, 'OPTION', `${item.sym}: Friday weekend BTST must prefer SPREAD or CASH over naked OPTION`);
+    if (b.vehicle === 'SPREAD') {
+      assert.ok(b.cost <= 50000, `${item.sym}: BTST spread cost must fit ₹50k cap`);
+      assert.ok(b.thetaRs < b.nakedThetaRs, `${item.sym}: spread must reduce weekend theta vs naked`);
+      assert.ok(b.slLimit < b.slTrigger && b.slTrigger < b.entry && b.t1 > b.entry && b.t2 > b.t1, `${item.sym}: spread SL/T1/T2 ordered`);
+    }
+    if (b.vehicle === 'CASH') {
+      assert.equal(b.thetaRs, 0, `${item.sym}: cash BTST has zero theta`);
+      assert.ok(b.cost <= 50000, `${item.sym}: cash BTST cost must fit ₹50k cap`);
+    }
+  }
 });

@@ -3,7 +3,7 @@
  * Strictly read-only & freeware. Zero secrets or hardcoded credentials.
  */
 
-export const APP_VERSION = '13.3.0';
+export const APP_VERSION = '13.4.0';
 
 export const CHARGES_FY2627 = Object.freeze({
   brokeragePerOrder: 20,
@@ -31,6 +31,8 @@ export const CONFIG = Object.freeze({
   maxOpenRiskPct: 3.0,
   maxCapitalDeployPct: 30.0, // Max 30% in options premium / debit
   cashMaxPositionPct: 25.0,  // Max 25% of capital per cash swing
+  btstDefaultBudget: 50000,  // ₹50,000 max per BTST trade (user rule)
+  btstMaxLots: 1,            // Strictly max 1 lot per BTST F&O trade (never 2 lots!)
   dailyMaxLosses: 2,         // 2-stop circuit breaker
   dailyMaxLossPct: 2.0,
 

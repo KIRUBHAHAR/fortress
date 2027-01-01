@@ -15,6 +15,7 @@ import {
   formatAngelOptionSymbol,
   formatKiteMonthlyCode,
   formatShortStrike,
+  getOvernightHoldInfo,
   isBtstWindow,
   isFnoEntryWindow,
   isFridayNakedBan,
@@ -309,6 +310,252 @@ export function buildOptionPackage(sym, spot, direction, spotPlan, nfoContracts 
   };
 }
 
+/**
+ * Institutional BTST Planner (Max 1 Lot, Max ₹50,000 Default Cap, Weekend Theta-Aware)
+ * Compares 3 vehicles side-by-side:
+ *  - 1-Lot Debit Spread (~72% theta neutralized, ideal for Fri -> Mon or VIX >= 15.5)
+ *  - 1-Lot Naked Option (only when fits budget AND Mon–Thu normal overnight + low VIX)
+ *  - Zero-Theta Cash Equity (fallback when even 1 lot exceeds ₹50k or on weekend naked ban)
+ */
+export function buildBtstPlan({
+  sym,
+  spot,
+  stockPct,
+  dir,
+  closePos,
+  plan,
+  opt,
+  volRatio,
+  vix,
+  vixBlocked,
+  isCircuit,
+  holdInfo,
+  btstWin,
+  friBan,
+  isDemo,
+  btstBudget = CONFIG.btstDefaultBudget
+}) {
+  const dirPos = dir === 'LONG' ? closePos : 100 - closePos;
+  const moveOk = (dir === 'LONG' ? stockPct : -stockPct);
+  const strongClose = dirPos >= 70 && moveOk >= 0.6;
+  const preferThetaSafe = holdInfo.isWeekend || friBan || (vix !== null && vix >= CONFIG.vixHedgeThreshold);
+
+  // Realistic ATM daily theta % scaled by remaining trading sessions (matches MCX ~2.0–2.6%/day at ~17-20 sessions)
+  const sessions = opt?.sessionsDte || 16;
+  const calDte = Math.max(4, Math.round(sessions * 1.4));
+  const dailyThetaPct = Math.max(0.012, Math.min(0.045, 0.5 / calDte));
+
+  let nakedCost1Lot = null;
+  let nakedThetaRs = 0;
+  let nakedThetaPerShare = 0;
+  let nakedBeGapPct = null;
+  let spreadCost1Lot = null;
+  let spreadThetaRs = 0;
+  let spreadThetaPerShare = 0;
+  let spreadBeGapPct = null;
+  let fitsNaked = false;
+  let fitsSpread = false;
+
+  if (opt?.nakedReady) {
+    nakedCost1Lot = Math.round(opt.entry * opt.lotSize);
+    nakedThetaPerShare = roundTick(opt.ltp * dailyThetaPct * holdInfo.effectiveThetaDays);
+    nakedThetaRs = Math.round(nakedThetaPerShare * opt.lotSize);
+    nakedBeGapPct = Number(((nakedThetaPerShare / Math.max(1, spot * 0.50)) * 100).toFixed(2));
+    fitsNaked = nakedCost1Lot <= btstBudget && opt.nakedLiquid;
+  }
+  if (opt?.hedgeReady && opt.netDebit > 0) {
+    spreadCost1Lot = Math.round(opt.netDebit * opt.lotSize);
+    // Short 2-step OTM leg cancels ~72% of long ATM theta decay
+    spreadThetaPerShare = roundTick(nakedThetaPerShare * 0.28);
+    spreadThetaRs = Math.round(spreadThetaPerShare * opt.lotSize);
+    spreadBeGapPct = Number(((spreadThetaPerShare / Math.max(1, spot * 0.28)) * 100).toFixed(2));
+    fitsSpread = spreadCost1Lot <= btstBudget && opt.hedgeLiquid;
+  }
+
+  const cashQty = Math.max(0, Math.floor(btstBudget / Math.max(1, spot)));
+  const cashCost = Math.round(cashQty * spot);
+
+  // Pick BEST theta-safe vehicle that respects the user's ₹50k & 1-lot-max rule!
+  let vehicle = 'CASH';
+  let vehicleLabel = 'BTST CASH (0% Theta)';
+  let contract = `${sym}-EQ`;
+  let kiteBuy = sym;
+  let kiteSell = null;
+  let angelBuy = `${sym}-EQ`;
+  let angelSell = null;
+  let entry = spot;
+  let ltp = spot;
+  let slTrigger = plan.sl;
+  let slLimit = roundTick(dir === 'LONG' ? plan.sl * 0.995 : plan.sl * 1.005);
+  let t1 = plan.t1;
+  let t2 = plan.t2;
+  let qty = cashQty;
+  let lots = 0;
+  let cost = cashCost;
+  let thetaRs = 0;
+  let beGapPct = 0;
+  let fitsBudget = cashQty >= 1 && cashCost <= btstBudget;
+  let thetaSavedPct = 100;
+
+  if (preferThetaSafe) {
+    // On Fri -> Mon weekend or high VIX: ALWAYS prioritize Spread (1 lot) or Zero-Theta Cash!
+    if (fitsSpread && opt?.hedgeReady) {
+      vehicle = 'SPREAD';
+      vehicleLabel = '1-LOT SPREAD (Theta-Safe)';
+      contract = `${opt.label} / ${opt.sellLabel}`;
+      kiteBuy = opt.kiteBuy;
+      kiteSell = opt.kiteSell;
+      angelBuy = opt.angelBuy;
+      angelSell = opt.sellLeg?.symbol || opt.kiteSell;
+      entry = opt.netDebit;
+      ltp = opt.netDebit;
+      slTrigger = roundTick(Math.max(0.05, entry * 0.72));
+      slLimit = roundTick(Math.max(0.05, slTrigger - Math.max(0.20, slTrigger * 0.03)));
+      t1 = roundTick(Math.max(entry + spreadThetaPerShare * 2.5, entry * 1.28, entry + (opt.maxProfitPerUnit || entry * 0.6) * 0.45));
+      t2 = roundTick(Math.max(t1 * 1.18, entry + (opt.maxProfitPerUnit || entry * 0.9) * 0.70));
+      qty = opt.lotSize;
+      lots = 1;
+      cost = spreadCost1Lot;
+      thetaRs = spreadThetaRs;
+      beGapPct = spreadBeGapPct ?? 0.35;
+      fitsBudget = true;
+      thetaSavedPct = 72;
+    } else if (cashQty >= 1) {
+      vehicle = 'CASH';
+      vehicleLabel = 'BTST CASH (0% Theta)';
+    }
+  } else if (fitsNaked && opt?.nakedReady && !vixBlocked) {
+    vehicle = 'OPTION';
+    vehicleLabel = '1-LOT OPTION';
+    contract = opt.angelBuy;
+    kiteBuy = opt.kiteBuy;
+    angelBuy = opt.angelBuy;
+    entry = opt.entry;
+    ltp = opt.ltp;
+    slTrigger = roundTick(Math.max(0.05, Math.min(entry * 0.80, entry - nakedThetaPerShare * 2.6)));
+    slLimit = roundTick(Math.max(0.05, Math.min(slTrigger - 0.05, slTrigger * 0.97)));
+    t1 = roundTick(Math.max(entry * 1.26, entry + nakedThetaPerShare * 2.8));
+    t2 = roundTick(Math.max(t1 * 1.18, entry * 1.52));
+    qty = opt.lotSize;
+    lots = 1;
+    cost = nakedCost1Lot;
+    thetaRs = nakedThetaRs;
+    beGapPct = nakedBeGapPct ?? 0.5;
+    fitsBudget = true;
+    thetaSavedPct = 0;
+  } else if (fitsSpread && opt?.hedgeReady) {
+    vehicle = 'SPREAD';
+    vehicleLabel = '1-LOT SPREAD (Fits ₹50k)';
+    contract = `${opt.label} / ${opt.sellLabel}`;
+    kiteBuy = opt.kiteBuy;
+    kiteSell = opt.kiteSell;
+    angelBuy = opt.angelBuy;
+    angelSell = opt.sellLeg?.symbol || opt.kiteSell;
+    entry = opt.netDebit;
+    ltp = opt.netDebit;
+    slTrigger = roundTick(Math.max(0.05, entry * 0.72));
+    slLimit = roundTick(Math.max(0.05, slTrigger - Math.max(0.20, slTrigger * 0.03)));
+    t1 = roundTick(Math.max(entry + spreadThetaPerShare * 2.5, entry * 1.28, entry + (opt.maxProfitPerUnit || entry * 0.6) * 0.45));
+    t2 = roundTick(Math.max(t1 * 1.18, entry + (opt.maxProfitPerUnit || entry * 0.9) * 0.70));
+    qty = opt.lotSize;
+    lots = 1;
+    cost = spreadCost1Lot;
+    thetaRs = spreadThetaRs;
+    beGapPct = spreadBeGapPct ?? 0.35;
+    fitsBudget = true;
+    thetaSavedPct = 72;
+  }
+
+  // Ensure monotonic Cash levels (mirror-safe for LONG/SHORT)
+  if (vehicle === 'CASH') {
+    const riskUnit = Math.max(spot * 0.012, Math.abs(spot - plan.sl));
+    slTrigger = roundTick(dir === 'LONG' ? spot - riskUnit : spot + riskUnit);
+    slLimit = roundTick(dir === 'LONG' ? slTrigger * 0.995 : slTrigger * 1.005);
+    t1 = roundTick(dir === 'LONG' ? spot + riskUnit * 1.45 : spot - riskUnit * 1.45);
+    t2 = roundTick(dir === 'LONG' ? spot + riskUnit * 2.35 : spot - riskUnit * 2.35);
+  }
+
+  const slPct = Number((((slTrigger - entry) / Math.max(0.05, entry)) * 100).toFixed(1));
+  const t1Pct = Number((((t1 - entry) / Math.max(0.05, entry)) * 100).toFixed(1));
+  const t2Pct = Number((((t2 - entry) / Math.max(0.05, entry)) * 100).toFixed(1));
+  const rr = Math.abs(entry - slLimit) > 0 ? Number((Math.abs(t1 - entry) / Math.abs(entry - slLimit)).toFixed(2)) : 0;
+
+  // BTST Composite Score (weights closing strength + momentum + trend + volume + theta efficiency + budget fit)
+  const fMove = Math.max(0, Math.min(1, moveOk / 3.0));
+  const fClose = Math.max(0, Math.min(1, (dirPos - 40) / 60));
+  const fTrend = plan.st15 === (dir === 'LONG' ? 1 : -1) ? 1 : 0.25;
+  const fVix = vixBlocked ? 0 : (vix !== null && vix < CONFIG.vixBtstIdeal ? 1 : 0.7);
+  const fVol = volRatio !== null ? (volRatio >= 1.5 ? 1 : volRatio >= 1.0 ? 0.75 : 0.45) : 0.6;
+  const fTheta = vehicle === 'CASH' ? 1.0 : vehicle === 'SPREAD' ? 0.88 : (holdInfo.isWeekend ? 0.2 : 0.68);
+  const score = Math.max(5, Math.min(98, Math.round(
+    28 * fClose + 24 * fMove + 14 * fTrend + 12 * fVol + 12 * fVix + 10 * fTheta -
+    (isCircuit ? 45 : 0) - (plan.isChased ? 14 : 0)
+  )));
+
+  let verdict = 'WATCH';
+  if (vixBlocked || isCircuit || score < 55) verdict = 'AVOID';
+  else if (holdInfo.isWeekend && vehicle === 'OPTION') verdict = 'SPREAD / CASH ONLY';
+  else if (score >= 70 && strongClose && (btstWin || isDemo || holdInfo.isWeekend)) {
+    verdict = vehicle === 'SPREAD' ? 'SPREAD READY' : vehicle === 'CASH' ? 'CASH BTST' : 'BTST READY';
+  } else if (score >= 62 && fitsBudget) verdict = 'WATCH';
+
+  const why = [];
+  if (dirPos >= 75) why.push(`Strong close (${dirPos}%)`);
+  if (holdInfo.isWeekend) why.push(`${holdInfo.calDays}d weekend theta — ${vehicle === 'CASH' ? '0% decay' : vehicle === 'SPREAD' ? '~72% theta hedged' : 'HIGH theta risk'}`);
+  if (opt?.nakedReady && nakedCost1Lot > btstBudget) why.push(`Naked 1-lot ₹${nakedCost1Lot.toLocaleString('en-IN')} > ₹${(btstBudget / 1000).toFixed(0)}k cap`);
+  if (!fitsBudget) why.push(`Exceeds ₹${btstBudget.toLocaleString('en-IN')} cap`);
+  if (volRatio && volRatio >= 1.3) why.push(`Vol ${volRatio}x 20D avg`);
+
+  return {
+    vehicle,
+    vehicleLabel,
+    contract,
+    kiteBuy,
+    kiteSell,
+    angelBuy,
+    angelSell,
+    entry,
+    ltp,
+    slTrigger,
+    slLimit,
+    t1,
+    t2,
+    slPct,
+    t1Pct,
+    t2Pct,
+    rr,
+    qty,
+    lots,
+    cost,
+    budgetMax: btstBudget,
+    fitsBudget,
+    thetaRs,
+    thetaSavedPct,
+    beGapPct,
+    holdDays: holdInfo.calDays,
+    holdLabel: holdInfo.label,
+    isWeekend: holdInfo.isWeekend,
+    effectiveThetaDays: holdInfo.effectiveThetaDays,
+    nakedCost1Lot,
+    nakedThetaRs,
+    nakedBeGapPct,
+    spreadCost1Lot,
+    spreadThetaRs,
+    spreadBeGapPct,
+    fitsNaked,
+    fitsSpread,
+    cashQty,
+    cashCost,
+    score,
+    verdict,
+    strongClose,
+    why,
+    exitRule: holdInfo.isWeekend
+      ? `Book 50% at ${holdInfo.nextDayName} 09:20–09:35 IST gap; exit remainder by 10:15 IST if flat.`
+      : `Book 50% at ${holdInfo.nextDayName} 09:20–09:35 IST; trail SL to cost or exit by 10:30 IST.`
+  };
+}
+
 export function scanUniverse({
   universe = [],
   eqBySym = {},
@@ -322,6 +569,7 @@ export function scanUniverse({
   regime,
   capital = CONFIG.defaultCapital,
   riskPct = CONFIG.defaultRiskPct,
+  btstBudget = CONFIG.btstDefaultBudget,
   dirMode = 'AUTO',
   signalMode = 'BALANCED',
   dailyLosses = 0,
@@ -331,6 +579,7 @@ export function scanUniverse({
   const fnoWin = isFnoEntryWindow(nowMs);
   const btstWin = isBtstWindow(nowMs);
   const friBan = isFridayNakedBan(nowMs);
+  const holdInfo = getOvernightHoldInfo(nowMs);
   const effDir = dirMode === 'LONG' ? 'LONG' : dirMode === 'SHORT' ? 'SHORT' : (regime.state === 'DOWN' ? 'SHORT' : 'LONG');
   const rawRisk = capital * (riskPct / 100);
   const riskBudget = Math.max(1500, Math.round(rawRisk * (regime.vixJumpPct > CONFIG.vixHalfRiskJumpPct ? 0.5 : 1)));
@@ -494,18 +743,27 @@ export function scanUniverse({
     else if (surety >= holdMin) verdict = 'WAIT / HOLD';
     else verdict = 'AVOID';
 
-    // BTST score
-    const dirPos = stockDir === 'LONG' ? closePos : 100 - closePos;
-    const btstScore = Math.max(5, Math.min(98, Math.round(
-      32 * Math.max(0, Math.min(1, (stockDir === 'LONG' ? stockPct : -stockPct) / 3.2)) +
-      32 * Math.max(0, Math.min(1, (dirPos - 35) / 65)) +
-      16 * (plan.st15 === (stockDir === 'LONG' ? 1 : -1) ? 1 : 0.25) +
-      20 * (vixBlocked ? 0 : (regime.vix !== null && regime.vix < CONFIG.vixBtstIdeal ? 1 : 0.7)) -
-      (isCircuit ? 45 : 0) - (plan.isChased ? 14 : 0)
-    )));
-    const btstVerdict = (vixBlocked || isCircuit || friBan || btstScore < 58)
-      ? 'AVOID'
-      : ((btstWin || freshInfo.status === 'DEMO') && btstScore >= 72 ? 'BTST READY' : 'WATCH');
+    // Institutional BTST plan (strictly max 1 lot, max ₹50k default, weekend/holiday theta-aware)
+    const btstPlan = buildBtstPlan({
+      sym,
+      spot: q.ltp,
+      stockPct,
+      dir: stockDir,
+      closePos,
+      plan,
+      opt,
+      volRatio,
+      vix: regime.vix,
+      vixBlocked,
+      isCircuit,
+      holdInfo,
+      btstWin,
+      friBan,
+      isDemo: freshInfo.status === 'DEMO',
+      btstBudget
+    });
+    const btstScore = btstPlan.score;
+    const btstVerdict = btstPlan.verdict;
 
     // Recommended best vehicle (Omni-style comparison)
     let bestVehicle = 'CASH';
@@ -560,6 +818,7 @@ export function scanUniverse({
       cashCharges,
       btstScore,
       btstVerdict,
+      btstPlan,
       bestVehicle,
       preferHedge,
       gates,
@@ -604,7 +863,33 @@ export function scanUniverse({
 
   const traps = items.filter(x => x.trapFlags.length > 0 || x.isCircuit || x.opt?.anomalyTick || x.plan.isChased);
 
-  const btstList = [...items].sort((a, b) => (a.isCircuit - b.isCircuit) || b.btstScore - a.btstScore || b.surety - a.surety);
+  const btstRank = { 'SPREAD READY': 0, 'BTST READY': 0, 'CASH BTST': 1, WATCH: 2, 'SPREAD / CASH ONLY': 3, AVOID: 4 };
+  const btstList = [...items].sort((a, b) =>
+    (a.isCircuit - b.isCircuit) ||
+    ((btstRank[a.btstVerdict] ?? 4) - (btstRank[b.btstVerdict] ?? 4)) ||
+    (Number(b.btstPlan.fitsBudget) - Number(a.btstPlan.fitsBudget)) ||
+    b.btstScore - a.btstScore ||
+    b.surety - a.surety
+  );
+  const btstTop5 = [];
+  const btstSectors = new Map();
+  for (const it of btstList) {
+    if (btstTop5.length >= CONFIG.maxActivePicks) break;
+    if (it.isCircuit || it.btstVerdict === 'AVOID') continue;
+    if (btstSectors.has(it.sector)) continue;
+    btstSectors.set(it.sector, 1);
+    btstTop5.push(it);
+  }
+  if (btstTop5.length < CONFIG.maxActivePicks) {
+    for (const it of btstList) {
+      if (btstTop5.length >= CONFIG.maxActivePicks) break;
+      if (btstTop5.includes(it) || it.isCircuit || it.btstVerdict === 'AVOID') continue;
+      const cnt = btstSectors.get(it.sector) || 0;
+      if (cnt >= CONFIG.maxPerSector) continue;
+      btstSectors.set(it.sector, cnt + 1);
+      btstTop5.push(it);
+    }
+  }
 
   return {
     items: rankedAll,
@@ -613,19 +898,22 @@ export function scanUniverse({
     coils,
     traps,
     btstList,
+    btstTop5,
     summary: {
       total: items.length,
       execCount: items.filter(x => x.verdict === 'EXECUTE NOW' || x.verdict === 'EXECUTE SMALL').length,
       coilCount: coils.filter(x => x.coil.coilScore >= 65).length,
       trapCount: traps.length,
       riskBudget,
+      btstBudget,
       maxDeploy: Math.round(maxDeploy),
       breakerTripped,
       friBan,
       vixBlocked,
       preferHedge,
       mktOpen,
-      btstWin
+      btstWin,
+      holdInfo
     }
   };
 }

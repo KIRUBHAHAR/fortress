@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Fortress v13.3 — Live Angel One SmartAPI NSE/NFO terminal: inline Copy buttons next to every strike, exact zero-space Kite codes (BSE NFO safe), Auto CE/PE switching, Top 5 Execute, Futures, F&O Hedge, BTST, and Cash." />
-  <title>Fortress v13.3 — F&amp;O, Futures, Hedge, BTST &amp; Cash Terminal</title>
+  <meta name="description" content="Fortress v13.4 — Live Angel One SmartAPI NSE/NFO terminal: Theta-aware ₹50k/1-Lot BTST Top 5 cards, inline Copy buttons, zero-space Kite codes, Top 5 Execute, Futures, F&O Hedge, and Cash." />
+  <title>Fortress v13.4 — F&amp;O, Futures, Hedge, BTST &amp; Cash Terminal</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111722' stroke='%2310b981' stroke-width='2'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%2310b981'%3EF%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,7 +17,7 @@
       <div class="brand-row">
         <div class="brand-mark">F</div>
         <div>
-          <h1 class="brand-title">FORTRESS <span id="verLabel" class="dim mono" style="font-size:10.5px;font-weight:500;">v13.3</span></h1>
+          <h1 class="brand-title">FORTRESS <span id="verLabel" class="dim mono" style="font-size:10.5px;font-weight:500;">v13.4</span></h1>
           <div id="istClock" class="brand-sub mono">IST Clock</div>
         </div>
       </div>
@@ -170,18 +170,50 @@
       </div>
     </section>
 
-    <!-- TAB 4: BTST F&O -->
+    <!-- TAB 4: BTST F&O (THETA-AWARE · 1 LOT MAX · ₹50K DEFAULT CAP) -->
     <section id="tab-btst-fno" class="pane">
+      <div id="btstThetaBanner" class="banner warn" style="margin-bottom:8px;">
+        <span>Checking overnight / weekend theta window...</span>
+      </div>
+
+      <div class="controls-row" style="margin-bottom:8px;">
+        <div class="controls-group">
+          <select id="selBtstBudget" aria-label="Max BTST Budget">
+            <option value="25000">BTST Cap: ₹25k</option>
+            <option value="50000" selected>BTST Cap: ₹50k</option>
+            <option value="75000">BTST Cap: ₹75k</option>
+            <option value="100000">BTST Cap: ₹1L</option>
+          </select>
+          <span class="badge b-ok">1 Lot Max (No 2-Lot Risk)</span>
+          <span id="btstFnoGate" class="badge b-info">VIX Check</span>
+        </div>
+        <div class="controls-group">
+          <span id="btstTop5Meta" class="badge b-neutral">0/5</span>
+        </div>
+      </div>
+
+      <div class="btst-rules">
+        <span class="badge b-neutral">1) Strong Close ≥ 70%</span>
+        <span class="badge b-neutral">2) Fri→Mon = 3d Theta → Spread / Cash Only</span>
+        <span class="badge b-neutral">3) Strictly 1 Lot ≤ ₹50k</span>
+        <span class="badge b-neutral">4) Exit 09:20–10:15 IST</span>
+      </div>
+
+      <div class="panel-head" style="margin-bottom:8px;">
+        <h2 class="panel-title">Top 5 BTST Picks (Theta-Adjusted · Detailed SL / T1 / T2)</h2>
+      </div>
+      <div id="btstTop5Grid" class="picks-grid"></div>
+
       <div class="panel">
         <div class="panel-head">
-          <h2 class="panel-title">BTST F&amp;O (Overnight Momentum — Option &amp; Future)</h2>
-          <span id="btstFnoGate" class="badge b-info">VIX Check</span>
+          <h2 class="panel-title">All BTST Candidates (1-Lot Spread vs Option vs Zero-Theta Cash)</h2>
+          <span class="dim mono" id="btstTableCount" style="font-size:11px;"></span>
         </div>
         <div class="tbl-wrap">
           <table>
             <thead>
               <tr>
-                <th>Symbol</th><th class="num">Spot ₹</th><th class="num">%</th><th class="num">Close Pos</th><th>Best Contract</th><th class="num">Opt / Fut LTP</th><th class="num">SL / T1 / T2</th><th class="num">BTST Score</th><th>Verdict</th><th></th>
+                <th>Symbol</th><th class="num">Spot ₹</th><th class="num">%</th><th class="num">Close Pos</th><th>Best Vehicle</th><th>Contract</th><th class="num">Entry ₹</th><th class="num">1-Lot Cost</th><th class="num">Est Theta</th><th class="num">BE Gap</th><th class="num">SL / T1 / T2</th><th class="num">Score</th><th>Verdict</th><th></th>
               </tr>
             </thead>
             <tbody id="btstFnoBody"></tbody>
@@ -213,8 +245,8 @@
     </section>
 
     <footer class="foot">
-      <span><strong>Fortress v13.3</strong> · Read-Only · Inline Copy Next to Strike · Exact Zero-Space Kite Codes · Expiry: <strong class="mono">25JAN27</strong></span>
-      <span>Every option price shows live Exchange Timestamp. For <strong>BSE</strong>, paste zero-space code and pick <strong>NFO</strong> (not BFO).</span>
+      <span><strong>Fortress v13.4</strong> · Read-Only · Theta-Aware ₹50k/1-Lot BTST · Inline Copy · Expiry: <strong class="mono">25JAN27</strong></span>
+      <span>Weekend Fri→Mon bleeds ~2.5× option theta — use 1-Lot Spread or Zero-Theta Cash. For <strong>BSE</strong>, pick <strong>NFO</strong> (not BFO).</span>
     </footer>
   </main>
 

@@ -60,6 +60,36 @@ export function isFridayNakedBan(nowMs = Date.now()) {
   return isMarketOpen(nowMs) && p.dow === 5 && p.mins >= 870; // Friday >= 14:30 IST
 }
 
+/**
+ * Computes exact calendar days until the next NSE trading day (e.g. Fri -> Mon = 3 days)
+ * and the effective IV-adjusted theta decay multiplier for BTST option risk analysis.
+ */
+export function getOvernightHoldInfo(nowMs = Date.now()) {
+  const p = nowIstParts(nowMs);
+  const start = new Date(p.isoDate + 'T00:00:00Z');
+  const next = new Date(start.getTime());
+  let calDays = 0;
+  do {
+    next.setUTCDate(next.getUTCDate() + 1);
+    calDays++;
+  } while (!isTradingDay(next.toISOString().slice(0, 10)) && calDays < 10);
+
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const nextDayName = dayNames[next.getUTCDay()];
+  const isWeekend = calDays >= 3;
+  // Option markets partially pre-price weekend theta on Fri afternoon (~1.8–2.5d effective bleed vs 1.0d weekday)
+  const effectiveThetaDays = calDays === 1 ? 1.0 : Number(Math.min(calDays, 1.0 + (calDays - 1) * 0.75).toFixed(2));
+  return {
+    calDays,
+    isWeekend,
+    effectiveThetaDays,
+    fromDay: dayNames[p.dow],
+    nextIso: next.toISOString().slice(0, 10),
+    nextDayName,
+    label: isWeekend ? `${calDays}-Day Weekend (${dayNames[p.dow]} → ${nextDayName})` : `Overnight (${dayNames[p.dow]} → ${nextDayName})`
+  };
+}
+
 export function getMarketPhase(nowMs = Date.now()) {
   const p = nowIstParts(nowMs);
   if (!isTradingDay(p.isoDate)) return { code: 'CLOSED', label: 'Weekend / Holiday', color: 'info' };

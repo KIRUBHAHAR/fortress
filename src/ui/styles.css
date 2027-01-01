@@ -399,6 +399,27 @@ button.copy-inline.copied {
   font-family: var(--font-mono);
 }
 
+.btst-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.theta-strip {
+  font-size: 11px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  background: rgba(245, 158, 11, 0.08);
+  color: #fde68a;
+  line-height: 1.38;
+}
+.theta-strip.safe {
+  border-color: rgba(16, 185, 129, 0.30);
+  background: rgba(16, 185, 129, 0.08);
+  color: #a7f3d0;
+}
+
 .pick-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
 
 /* Tables */
