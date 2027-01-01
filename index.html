@@ -4685,14 +4685,18 @@ function renderBtstFnoTab() {
 }
 
 function renderCashTab() {
-  const base = STATE.cashMode === 'btst' ? (STATE.scan?.btstList || []) : (STATE.scan?.items || []);
+  const base = STATE.cashMode === 'btst'
+    ? (STATE.scan?.btstList || []).filter(x => x.dir === 'LONG')
+    : (STATE.scan?.items || []);
   const list = getOrderedItems(base);
   const bCap = `₹${Math.round((STATE.btstBudget || CONFIG.btstDefaultBudget) / 1000)}k`;
-  $('cashCount').textContent = `${list.length} stocks`;
+  $('cashCount').textContent = STATE.cashMode === 'btst' ? `${list.length} LONG CNC setups` : `${list.length} stocks`;
 
   if (STATE.cashMode === 'btst') {
     $('cashHead').innerHTML = `<tr><th>Symbol</th><th>Sector</th><th class="num">LTP ₹</th><th class="num">%</th><th class="num">Close Pos</th><th>Coil</th><th class="num">Qty (≤${bCap})</th><th class="num">Cost ₹</th><th class="num">SL</th><th class="num">T1</th><th class="num">T2</th><th class="num">Score</th><th>Verdict</th><th></th></tr>`;
-    $('cashBody').innerHTML = list.slice(0, 120).map(x => `
+    $('cashBody').innerHTML = list.slice(0, 120).map(x => {
+      const cashVerdict = x.isCircuit || x.btstScore < 55 ? 'AVOID' : (x.btstScore >= 70 && x.closePos >= 70 ? 'CASH BTST' : 'WATCH');
+      return `
       <tr>
         <td><strong>${esc(x.sym)}</strong> <button class="btn-xs copy-inline" data-copy="${esc(x.sym)}" data-lbl="Sym">📋</button></td>
         <td class="muted">${esc(x.sector)}</td>
@@ -4706,9 +4710,10 @@ function renderCashTab() {
         <td class="num up">${fmtPrice(x.plan.t1)}</td>
         <td class="num up">${fmtPrice(x.plan.t2)}</td>
         <td class="num"><strong>${x.btstScore}</strong></td>
-        <td>${verdictBadge(x.btstVerdict)}</td>
+        <td>${verdictBadge(cashVerdict)}</td>
         <td><button class="btn-xs" data-pin-cash="${esc(x.sym)}">📌</button> <button class="btn-xs" data-chart="${esc(x.sym)}">Chart</button></td>
-      </tr>`).join('');
+      </tr>`;
+    }).join('');
   } else {
     $('cashHead').innerHTML = '<tr><th>Symbol</th><th>Sector</th><th class="num">LTP ₹</th><th class="num">%</th><th class="num">Alpha</th><th class="num">Trigger</th><th class="num">SL</th><th class="num">T1</th><th class="num">T2</th><th class="num">Qty</th><th class="num">Capital</th><th>Verdict</th><th></th></tr>';
     $('cashBody').innerHTML = list.slice(0, 120).map(x => `
